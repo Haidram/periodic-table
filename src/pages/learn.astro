@@ -1,0 +1,37 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const planned = [
+  { title: 'Group Mnemonics', body: 'One memorable sentence per group, e.g. for group 1: H, Li, Na, K, Rb, Cs, Fr.' },
+  { title: 'Period Walkthroughs', body: 'Learn each row left to right with short stories and spaced repetition.' },
+  { title: 'Practice Quizzes', body: 'Symbol to name, name to position and blank-table challenges.' },
+];
+---
+
+<Layout title="Learn the Periodic Table with Tricks" description="Mnemonics and memory tricks to learn every group and period of the periodic table. Coming soon.">
+  <section class="relative isolate overflow-hidden">
+    <div class="mesh pointer-events-none absolute inset-x-0 -top-24 -z-10 mx-auto h-[360px] max-w-[900px] opacity-60 dark:opacity-35" aria-hidden="true"></div>
+    <div class="mx-auto max-w-[1200px] px-4 pt-20 pb-8 text-center sm:px-6">
+      <p class="eyebrow">Coming Soon</p>
+      <h1 class="mx-auto mt-4 max-w-2xl text-[36px] leading-10 font-semibold tracking-[-1.6px] text-balance md:text-display md:tracking-[-2.4px]">
+        Learn the table with tricks that stick.
+      </h1>
+      <p class="mx-auto mt-5 max-w-lg text-pretty text-body">
+        Mnemonics for every group and period are on the way. In the meantime, explore the interactive table.
+      </p>
+      <a href="/#table" class="mt-8 inline-flex h-11 items-center rounded-pill bg-ink px-5 font-medium text-on-ink transition-colors hover:bg-ink/85">
+        Explore the Table
+      </a>
+    </div>
+  </section>
+  <div class="mx-auto mt-12 grid max-w-[1200px] gap-4 px-4 sm:px-6 md:grid-cols-3">
+    {
+      planned.map((p) => (
+        <article class="rounded-md border border-hairline bg-elevated p-6">
+          <h2 class="text-xl font-semibold tracking-[-0.4px]">{p.title}</h2>
+          <p class="mt-2 text-sm text-body">{p.body}</p>
+        </article>
+      ))
+    }
+  </div>
+</Layout>

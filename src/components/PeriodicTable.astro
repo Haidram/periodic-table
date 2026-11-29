@@ -1,0 +1,596 @@
+---
+import { CATEGORIES, elements, position, rarity, slugOf, stateAt, type Category } from '../lib/elements';
+
+const DMIN = Math.log10(0.00008988);
+const DMAX = Math.log10(22.59);
+const densityLevel = (d: number | null) => (d === null ? null : (Math.log10(d) - DMIN) / (DMAX - DMIN));
+
+/**
+ * Heat ramp as % of ink mixed into the card color. The ramp skips the middle
+ * (35–65%) so a cell is either light enough for ink text or dark enough for
+ * inverted text: ≥5:1 contrast in both light and dark themes.
+ */
+const heat = (v: number) => (v < 0.5 ? (v / 0.5) * 35 : 65 + ((v - 0.5) / 0.5) * 30);
+
+const cells = elements.map((el) => {
+  const pos = position(el);
+  const dens = densityLevel(el.density);
+  const abund = rarity(el).level;
+  return {
+    el,
+    href: `/elements/${slugOf(el)}`,
+    style: [
+      `grid-row:${pos.row}`,
+      `grid-column:${pos.col}`,
+      `--cat:${CATEGORIES[el.category].color}`,
+      `--dens:${heat(dens ?? 0).toFixed(1)}%`,
+      `--abund:${heat(abund).toFixed(1)}%`,
+    ].join(';'),
+    densDark: dens !== null && dens >= 0.5,
+    densNone: dens === null,
+    abundDark: abund >= 0.5,
+    abundNone: !el.crust,
+    state: stateAt(el, 298),
+  };
+});
+
+const categoryList = Object.entries(CATEGORIES) as [Category, (typeof CATEGORIES)[Category]][];
+const views = [
+  { id: 'category', label: 'Category' },
+  { id: 'rarity', label: 'Rarity' },
+  { id: 'density', label: 'Density' },
+  { id: 'state', label: 'State' },
+];
+---
+
+<section id="table" class="mx-auto max-w-[1200px] px-4 sm:px-6" aria-labelledby="table-title">
+  <h2 id="table-title" class="sr-only">Interactive Periodic Table</h2>
+
+  <!-- Controls -->
+  <div class="mb-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+    <div class="relative w-full md:max-w-xs">
+      <label for="pt-search" class="sr-only">Search elements</label>
+      <svg class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-mute" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"></circle>
+        <path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
+      </svg>
+      <input
+        id="pt-search"
+        name="q"
+        type="search"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="Search name, symbol or number…"
+        class="h-10 w-full rounded-sm border border-hairline bg-elevated pr-10 pl-9 text-sm text-ink shadow-whisper placeholder:text-faint focus-visible:border-ink focus-visible:outline-none"
+      />
+      <kbd class="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 rounded border border-hairline bg-canvas px-1.5 font-mono text-[11px] text-mute">/</kbd>
+    </div>
+
+    <div class="flex flex-col items-start gap-2 md:items-end">
+      <div class="hidden w-full items-center md:w-auto md:min-w-80 gap-3 text-xs text-body" data-legend="rarity">
+        <span>Ultra-rare</span><span class="h-2 flex-1 rounded-full bg-linear-to-r from-elevated to-ink ring-1 ring-hairline" aria-hidden="true"></span><span>Very abundant</span>
+        <span class="ml-2 text-mute">Earth’s crust, log scale</span>
+      </div>
+      <div class="hidden w-full items-center md:w-auto md:min-w-80 gap-3 text-xs text-body" data-legend="density">
+        <span>Lightest</span><span class="h-2 flex-1 rounded-full bg-linear-to-r from-elevated to-ink ring-1 ring-hairline" aria-hidden="true"></span><span>Densest</span>
+        <span class="ml-2 text-mute">Log scale</span>
+      </div>
+      <div class="hidden flex-wrap items-center gap-4 text-xs text-body" data-legend="state">
+        <span class="flex items-center gap-2"><span class="size-3 rounded-[3px] border border-hairline bg-elevated"></span>Solid</span>
+        <span class="flex items-center gap-2"><span class="size-3 rounded-[3px] bg-link-soft"></span>Liquid</span>
+        <span class="flex items-center gap-2"><span class="size-3 rounded-[3px] bg-violet-soft"></span>Gas</span>
+        <span class="flex items-center gap-2"><span class="size-3 rounded-[3px] bg-hairline-soft"></span>Unknown</span>
+      </div>
+      <div role="group" aria-label="Color elements by" class="inline-flex rounded-pill border border-hairline bg-elevated p-1 shadow-whisper">
+        {
+          views.map((v, i) => (
+            <button
+              type="button"
+              data-view-btn={v.id}
+              aria-pressed={i === 0 ? 'true' : 'false'}
+              class="rounded-pill px-3 py-1 text-sm font-medium text-body transition-colors hover:text-ink aria-pressed:bg-ink aria-pressed:text-on-ink"
+            >
+              {v.label}
+            </button>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+
+  <div id="pt-temp" class="mb-4 hidden items-center gap-4 rounded-md border border-hairline bg-elevated px-4 py-3 shadow-whisper">
+    <label for="pt-temp-range" class="eyebrow shrink-0">Temperature</label>
+    <input id="pt-temp-range" type="range" min="0" max="6000" step="1" value="298" class="w-full accent-ink" />
+    <output id="pt-temp-out" for="pt-temp-range" class="w-40 shrink-0 text-right font-mono text-sm tabular-nums text-ink">298 <abbr title="kelvin">K</abbr> · <span class="u-uk">25 <abbr title="degrees Celsius">°C</abbr></span><span class="u-us">77 <abbr title="degrees Fahrenheit">°F</abbr></span></output>
+  </div>
+
+  <!-- Table -->
+  <div class="-mx-4 overflow-x-auto overscroll-x-contain px-4 pb-2 sm:mx-0 sm:px-0">
+    <div id="pt-grid" data-view="category" class="pt-grid grid min-w-[860px] grid-cols-18 gap-1">
+      {
+        cells.map((c) => (
+          <a
+            href={c.href}
+            class="cell"
+            style={c.style}
+            data-n={c.el.number}
+            data-cat={c.el.category}
+            data-state={c.state}
+            data-dens-dark={c.densDark ? '' : undefined}
+            data-dens-none={c.densNone ? '' : undefined}
+            data-abund-dark={c.abundDark ? '' : undefined}
+            data-abund-none={c.abundNone ? '' : undefined}
+            aria-label={`${c.el.name}, ${c.el.symbol}, atomic number ${c.el.number}`}
+          >
+            <span class="cell-num">{c.el.number}</span>
+            <span class="cell-sym" translate="no">{c.el.symbol}</span>
+          </a>
+        ))
+      }
+
+      <div class="cell-ph" style="grid-row:6;grid-column:3" aria-hidden="true">57–71</div>
+      <div class="cell-ph" style="grid-row:7;grid-column:3" aria-hidden="true">89–103</div>
+      <div style="grid-row:8;grid-column:1 / -1" class="h-3" aria-hidden="true"></div>
+
+      <!-- Inspector lives in the natural gap above the transition metals -->
+      <div
+        id="pt-inspector"
+        class="relative z-10 flex min-w-0 items-stretch gap-4 self-stretch rounded-md border border-hairline bg-elevated p-3 shadow-whisper lg:p-4"
+        style="grid-row:1 / 4;grid-column:3 / 13"
+        aria-live="polite"
+      >
+        <div class="flex flex-1 flex-col items-start justify-center gap-1.5" data-empty>
+          <p class="eyebrow">Element Inspector</p>
+          <p class="text-balance text-base font-semibold tracking-[-0.4px] text-ink lg:text-xl">
+            Hover or focus any element for instant facts.
+          </p>
+          <p class="text-xs text-mute lg:text-sm">
+            Name, density, top producing country &amp; rarity. Click to open the full profile. Use arrow keys to move.
+          </p>
+        </div>
+        <template id="pt-inspector-tpl">
+          <div class="ins-tile flex aspect-square h-full max-h-40 shrink-0 flex-col justify-between rounded-sm p-2 lg:p-3">
+            <span class="font-mono text-xs tabular-nums" data-f="number"></span>
+            <span class="text-3xl font-semibold tracking-[-1.2px] lg:text-5xl lg:tracking-[-2px]" data-f="symbol" translate="no"></span>
+            <span class="truncate font-mono text-[11px] tabular-nums" data-f="mass"></span>
+          </div>
+          <div class="flex min-w-0 flex-1 flex-col justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <p class="truncate text-lg font-semibold tracking-[-0.4px] lg:text-2xl lg:tracking-[-0.8px]" data-f="name"></p>
+                <span class="hidden shrink-0 items-center gap-1.5 rounded-full border border-hairline px-2 py-0.5 text-[11px] text-body sm:inline-flex">
+                  <span class="size-1.5 rounded-full" data-f="dot"></span><span data-f="category"></span>
+                </span>
+              </div>
+            </div>
+            <dl class="grid grid-cols-3 gap-x-3 gap-y-1 text-xs">
+              <div class="ins-stat min-w-0" data-stat="density">
+                <dt class="text-mute">Density</dt>
+                <dd class="truncate font-medium tabular-nums text-ink" data-f="density"></dd>
+              </div>
+              <div class="ins-stat min-w-0" data-stat="producer">
+                <dt class="text-mute">Top Supply</dt>
+                <dd class="truncate font-medium text-ink" data-f="producer"></dd>
+              </div>
+              <div class="ins-stat min-w-0" data-stat="third">
+                <dt class="text-mute" data-f="third-label">Abundance</dt>
+                <dd class="truncate font-medium text-ink" data-f="third"></dd>
+              </div>
+            </dl>
+            <div class="flex items-center gap-2" data-f="meter-row" aria-hidden="true">
+              <span class="text-[10px] text-mute" data-f="meter-lo">Rare</span>
+              <div class="flex h-1.5 flex-1 overflow-hidden rounded-full bg-hairline-soft">
+                <div class="h-full w-full origin-left rounded-full bg-ink transition-transform duration-300 motion-reduce:transition-none" data-f="meter"></div>
+              </div>
+              <span class="text-[10px] text-mute" data-f="meter-hi">Abundant</span>
+            </div>
+            <p class="hidden truncate text-[11px] tabular-nums text-mute" data-f="phase-row"></p>
+          </div>
+        </template>
+      </div>
+    </div>
+  </div>
+
+  <!-- Legends -->
+  <div class="mt-5" data-legend="category">
+    <ul class="flex flex-wrap gap-2" aria-label="Element categories">
+      {
+        categoryList.map(([id, c]) => (
+          <li>
+            <button
+              type="button"
+              data-cat-btn={id}
+              aria-pressed="false"
+              class="flex items-center gap-2 rounded-full border border-hairline bg-elevated px-3 py-1 text-xs text-body transition-colors hover:border-ink/30 hover:text-ink aria-pressed:border-ink aria-pressed:text-ink"
+            >
+              <span class="size-2 rounded-full" style={`background:${c.color}`} aria-hidden="true" />
+              {c.label}
+            </button>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+  <p id="pt-status" class="sr-only" role="status" aria-live="polite"></p>
+</section>
+
+<style>
+  .pt-grid {
+    grid-template-rows: repeat(7, auto) auto repeat(2, auto);
+  }
+
+  .cell {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    aspect-ratio: 1 / 1.08;
+    min-width: 0;
+    padding: 4px 5px;
+    border-radius: 6px;
+    border: 1px solid var(--color-hairline);
+    background: var(--color-elevated);
+    color: var(--color-ink);
+    transition:
+      transform 120ms ease,
+      opacity 150ms ease,
+      background-color 200ms ease,
+      box-shadow 150ms ease;
+  }
+  .cell-num {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.7;
+  }
+  .cell-sym {
+    align-self: center;
+    margin-bottom: 18%;
+    font-size: clamp(14px, 1.6vw, 20px);
+    font-weight: 600;
+    letter-spacing: -0.4px;
+    line-height: 1;
+  }
+  .cell:hover,
+  .cell:focus-visible,
+  .cell[data-active] {
+    z-index: 5;
+    transform: scale(1.12);
+    box-shadow: var(--shadow-float);
+    outline: none;
+  }
+  .cell:focus-visible {
+    box-shadow:
+      0 0 0 2px var(--color-elevated),
+      0 0 0 4px var(--color-link);
+  }
+  .cell[data-dim] {
+    opacity: 0.18;
+  }
+
+  .cell-ph {
+    display: grid;
+    place-items: center;
+    border-radius: 6px;
+    border: 1px dashed var(--color-hairline);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--color-mute);
+  }
+
+  /* Category view: faint tint + a 2px top stripe */
+  [data-view='category'] .cell {
+    background: color-mix(in srgb, var(--cat) 7%, var(--color-elevated));
+    box-shadow: inset 0 2px 0 var(--cat);
+  }
+  [data-view='category'] .cell:hover,
+  [data-view='category'] .cell[data-active] {
+    box-shadow:
+      inset 0 2px 0 var(--cat),
+      var(--shadow-float);
+  }
+
+  /* Heat views: monochrome ink ramp */
+  [data-view='density'] .cell {
+    background: color-mix(in srgb, var(--color-ink) var(--dens), var(--color-elevated));
+  }
+  [data-view='density'] .cell[data-dens-dark],
+  [data-view='rarity'] .cell[data-abund-dark] {
+    color: var(--color-canvas);
+    border-color: transparent;
+  }
+  [data-view='density'] .cell[data-dens-none],
+  [data-view='rarity'] .cell[data-abund-none] {
+    background: repeating-linear-gradient(135deg, var(--color-hairline-soft) 0 4px, var(--color-elevated) 4px 8px);
+    color: var(--color-faint);
+  }
+  [data-view='rarity'] .cell {
+    background: color-mix(in srgb, var(--color-ink) var(--abund), var(--color-elevated));
+  }
+
+  /* State-at-temperature view */
+  [data-view='state'] .cell[data-state='liquid'] {
+    background: var(--color-link-soft);
+    color: var(--color-link-deep);
+    border-color: transparent;
+  }
+  [data-view='state'] .cell[data-state='gas'] {
+    background: var(--color-violet-soft);
+    color: var(--color-violet);
+    border-color: transparent;
+  }
+  [data-view='state'] .cell[data-state='unknown'] {
+    background: var(--color-hairline-soft);
+    color: var(--color-faint);
+  }
+
+  /* Inspector: emphasize the stat that drives the current view */
+  .ins-stat[data-on] {
+    padding-left: 6px;
+    box-shadow: inset 2px 0 0 var(--color-ink);
+  }
+  .ins-stat[data-on] dt {
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cell {
+      transition: none;
+    }
+    .cell:hover,
+    .cell:focus-visible,
+    .cell[data-active] {
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  import { CATEGORIES, elements, formatMass, position, rarity, stateAt } from '../lib/elements';
+  import { ABBR, abbrHtml, currentUnits, density, measureHtml, spell, temp as tempOf } from '../lib/units';
+
+  const grid = document.getElementById('pt-grid')!;
+  const inspector = document.getElementById('pt-inspector')!;
+  const tpl = document.getElementById('pt-inspector-tpl') as HTMLTemplateElement;
+  const search = document.getElementById('pt-search') as HTMLInputElement;
+  const status = document.getElementById('pt-status')!;
+  const tempBox = document.getElementById('pt-temp')!;
+  const tempRange = document.getElementById('pt-temp-range') as HTMLInputElement;
+  const tempOut = document.getElementById('pt-temp-out') as HTMLOutputElement;
+  const cells = [...grid.querySelectorAll<HTMLAnchorElement>('a.cell')];
+  const byNumber = new Map(elements.map((e) => [e.number, e]));
+  const cellAt = new Map<string, HTMLAnchorElement>();
+  for (const c of cells) {
+    const p = position(byNumber.get(Number(c.dataset.n))!);
+    cellAt.set(`${p.row}:${p.col}`, c);
+  }
+
+  const DMIN = Math.log10(0.00008988);
+  const DMAX = Math.log10(22.59);
+  const densityLevel = (d: number | null) => (d === null ? null : (Math.log10(d) - DMIN) / (DMAX - DMIN));
+  const nf = new Intl.NumberFormat('en-US');
+
+  // ---------- Inspector ----------
+  const emptyState = inspector.querySelector('[data-empty]') as HTMLElement;
+  const content = document.createElement('div');
+  content.className = 'contents';
+  content.append(tpl.content.cloneNode(true));
+  const f = (k: string) => content.querySelector<HTMLElement>(`[data-f="${k}"]`)!;
+  let active: HTMLAnchorElement | null = null;
+
+  function show(cell: HTMLAnchorElement) {
+    const el = byNumber.get(Number(cell.dataset.n));
+    if (!el) return;
+    active?.removeAttribute('data-active');
+    active = cell;
+    if (!content.isConnected) {
+      emptyState.remove();
+      inspector.append(content);
+    }
+    const view = grid.dataset.view!;
+    const cat = CATEGORIES[el.category];
+    const r = rarity(el);
+    const tile = content.querySelector<HTMLElement>('.ins-tile')!;
+    if (view === 'category') {
+      tile.style.background = `color-mix(in srgb, ${cat.color} 12%, var(--color-elevated))`;
+      tile.style.color = '';
+      tile.style.boxShadow = `inset 0 3px 0 ${cat.color}`;
+    } else {
+      // Mirror the cell's color in the active view (heat ramp or state color)
+      const d = cell.dataset;
+      const STRIPES = 'repeating-linear-gradient(135deg, var(--color-hairline-soft) 0 4px, var(--color-elevated) 4px 8px)';
+      const STATE: Record<string, [string, string]> = {
+        solid: ['var(--color-elevated)', 'var(--color-ink)'],
+        liquid: ['var(--color-link-soft)', 'var(--color-link-deep)'],
+        gas: ['var(--color-violet-soft)', 'var(--color-violet)'],
+        unknown: ['var(--color-hairline-soft)', 'var(--color-faint)'],
+      };
+      let bg: string, fg: string;
+      if (view === 'state') {
+        [bg, fg] = STATE[stateAt(el, Number(tempRange.value))];
+      } else {
+        const key = view === 'density' ? 'dens' : 'abund';
+        const none = key === 'dens' ? 'densNone' : 'abundNone';
+        const dark = key === 'dens' ? 'densDark' : 'abundDark';
+        bg = none in d ? STRIPES : `color-mix(in srgb, var(--color-ink) var(--${key}), var(--color-elevated))`;
+        fg = none in d ? 'var(--color-faint)' : dark in d ? 'var(--color-canvas)' : 'var(--color-ink)';
+        tile.style.setProperty(`--${key}`, cell.style.getPropertyValue(`--${key}`));
+      }
+      tile.style.background = bg;
+      tile.style.color = fg;
+      tile.style.boxShadow = 'inset 0 0 0 1px var(--color-hairline)';
+    }
+    f('number').textContent = String(el.number);
+    f('symbol').textContent = el.symbol;
+    f('mass').textContent = formatMass(el.mass);
+    const units = currentUnits();
+    f('name').textContent = spell(el.name, units);
+    f('category').textContent = cat.label;
+    f('dot').style.background = cat.color;
+    f('density').innerHTML = measureHtml(density(el.density, units));
+    f('producer').textContent = el.producer;
+    f('producer').title = el.producer;
+
+    const temp = Number(tempRange.value);
+    const st = stateAt(el, temp);
+    f('third-label').innerHTML = view === 'state' ? `State at ${nf.format(temp)} ${abbrHtml(ABBR.K)}` : 'Abundance';
+    f('third').textContent = view === 'state' ? st[0].toUpperCase() + st.slice(1) : r.label;
+    const on = view === 'density' ? 'density' : view === 'rarity' || view === 'state' ? 'third' : null;
+    content.querySelectorAll<HTMLElement>('.ins-stat').forEach((s) => s.toggleAttribute('data-on', s.dataset.stat === on));
+
+    const isState = view === 'state';
+    f('meter-row').classList.toggle('hidden', isState);
+    f('meter-row').classList.toggle('flex', !isState);
+    f('phase-row').classList.toggle('hidden', !isState);
+    if (isState) {
+      f('phase-row').innerHTML = `Melts ${measureHtml(tempOf(el.melt, units))} · Boils ${measureHtml(tempOf(el.boil, units))}`;
+    } else if (view === 'density') {
+      f('meter-lo').textContent = 'Light';
+      f('meter-hi').textContent = 'Dense';
+      f('meter').style.transform = `scaleX(${densityLevel(el.density) ?? 0})`;
+    } else {
+      f('meter-lo').textContent = 'Rare';
+      f('meter-hi').textContent = 'Abundant';
+      f('meter').style.transform = `scaleX(${r.level})`;
+    }
+  }
+
+  grid.addEventListener('pointerover', (e) => {
+    const cell = (e.target as Element).closest<HTMLAnchorElement>('a.cell');
+    if (cell && (e as PointerEvent).pointerType === 'mouse') show(cell);
+  });
+  grid.addEventListener('focusin', (e) => {
+    const cell = (e.target as Element).closest<HTMLAnchorElement>('a.cell');
+    if (cell) show(cell);
+  });
+
+  // ---------- Keyboard navigation (arrow keys) ----------
+  grid.addEventListener('keydown', (e) => {
+    const cell = (e.target as Element).closest<HTMLAnchorElement>('a.cell');
+    if (!cell) return;
+    const d = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    let { row, col } = position(byNumber.get(Number(cell.dataset.n))!);
+    for (let i = 0; i < 18; i++) {
+      row += d[0];
+      col += d[1];
+      if (row === 8) row += d[0];
+      if (row < 1 || row > 10 || col < 1 || col > 18) return;
+      const next = cellAt.get(`${row}:${col}`);
+      if (next) return next.focus();
+    }
+  });
+
+  // ---------- Views + URL state ----------
+  const viewBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-view-btn]')];
+  const legends = [...document.querySelectorAll<HTMLElement>('[data-legend]')];
+  const VIEWS = ['category', 'rarity', 'density', 'state'];
+
+  function syncUrl() {
+    const url = new URL(location.href);
+    const view = grid.dataset.view!;
+    view === 'category' ? url.searchParams.delete('view') : url.searchParams.set('view', view);
+    view === 'state' && tempRange.value !== '298' ? url.searchParams.set('t', tempRange.value) : url.searchParams.delete('t');
+    history.replaceState(null, '', url);
+  }
+
+  function setView(view: string, push = true) {
+    if (!VIEWS.includes(view)) view = 'category';
+    grid.dataset.view = view;
+    viewBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.viewBtn === view)));
+    legends.forEach((l) => {
+      const on = l.dataset.legend === view;
+      l.classList.toggle('hidden', !on);
+      l.classList.toggle('flex', on && l.dataset.legend !== 'category');
+    });
+    tempBox.classList.toggle('hidden', view !== 'state');
+    tempBox.classList.toggle('flex', view === 'state');
+    if (active) show(active);
+    if (push) syncUrl();
+  }
+  viewBtns.forEach((b) => b.addEventListener('click', () => setView(b.dataset.viewBtn!)));
+
+  // ---------- Temperature ----------
+  function setTemp(k: number) {
+    tempOut.innerHTML = `${nf.format(k)} ${abbrHtml(ABBR.K)} · ${measureHtml(tempOf(k, currentUnits(), { round: true }))}`;
+    for (const c of cells) c.dataset.state = stateAt(byNumber.get(Number(c.dataset.n))!, k);
+    if (active) show(active);
+  }
+  tempRange.addEventListener('input', () => {
+    setTemp(Number(tempRange.value));
+    syncUrl();
+  });
+
+  // ---------- Search + category highlight ----------
+  let pinnedCat: string | null = null;
+  function applyFilter(hoverCat?: string | null) {
+    const q = search.value.trim().toLowerCase();
+    const cat = hoverCat ?? pinnedCat;
+    let matches = 0;
+    let first: HTMLAnchorElement | null = null;
+    for (const c of cells) {
+      const el = byNumber.get(Number(c.dataset.n))!;
+      const okQ =
+        !q ||
+        el.name.toLowerCase().includes(q) ||
+        spell(el.name, 'us').toLowerCase().includes(q) ||
+        el.symbol.toLowerCase() === q ||
+        String(el.number) === q;
+      const okC = !cat || el.category === cat;
+      const ok = okQ && okC;
+      c.toggleAttribute('data-dim', !ok);
+      if (ok) {
+        matches++;
+        first ??= c;
+      }
+    }
+    if (q) status.textContent = `${matches} element${matches === 1 ? '' : 's'} match “${search.value.trim()}”`;
+    return first;
+  }
+  search.addEventListener('input', () => {
+    const first = applyFilter();
+    if (first && search.value.trim()) show(first);
+  });
+  search.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const first = applyFilter();
+      if (first) location.href = first.href;
+    } else if (e.key === 'Escape') {
+      search.value = '';
+      applyFilter();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    const t = e.target as HTMLElement;
+    if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) && !t.isContentEditable) {
+      e.preventDefault();
+      search.focus();
+    }
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-cat-btn]').forEach((b) => {
+    const cat = b.dataset.catBtn!;
+    b.addEventListener('mouseenter', () => applyFilter(cat));
+    b.addEventListener('mouseleave', () => applyFilter());
+    b.addEventListener('focus', () => applyFilter(cat));
+    b.addEventListener('blur', () => applyFilter());
+    b.addEventListener('click', () => {
+      pinnedCat = pinnedCat === cat ? null : cat;
+      document
+        .querySelectorAll('[data-cat-btn]')
+        .forEach((o) => o.setAttribute('aria-pressed', String((o as HTMLElement).dataset.catBtn === pinnedCat)));
+      applyFilter();
+    });
+  });
+
+  // ---------- Init from URL ----------
+  const params = new URLSearchParams(location.search);
+  const t = Number(params.get('t'));
+  if (params.has('t') && t >= 0 && t <= 6000) tempRange.value = String(t);
+  setTemp(Number(tempRange.value));
+  document.addEventListener('unitschange', () => setTemp(Number(tempRange.value)));
+  setView(params.get('view') ?? 'category', false);
+</script>

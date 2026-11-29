@@ -1,0 +1,44 @@
+---
+import Logo from './Logo.astro';
+import ThemeSwitcher from './ThemeSwitcher.astro';
+import UnitSwitcher from './UnitSwitcher.astro';
+
+const path = Astro.url.pathname;
+const links = [
+  { href: '/', label: 'Table' },
+  { href: '/elements', label: 'All Elements' },
+  { href: '/learn', label: 'Learn', badge: 'Soon' },
+];
+const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+---
+
+<header class="sticky top-0 z-40 border-b border-hairline bg-canvas/85 backdrop-blur-md">
+  <nav class="mx-auto flex h-14 max-w-[1200px] items-center gap-2 px-4 sm:px-6" aria-label="Main">
+    <a href="/" class="mr-2 flex items-center gap-2 rounded-sm text-[15px] font-semibold tracking-[-0.3px] text-ink" translate="no">
+      <Logo class="size-5" />
+      <span class="max-sm:sr-only">Periodic Table Free</span>
+    </a>
+    <ul class="ml-auto flex items-center gap-1 text-sm text-body">
+      {
+        links.map((l) => (
+          <li>
+            <a
+              href={l.href}
+              aria-current={isActive(l.href) ? 'page' : undefined}
+              class="flex items-center gap-1.5 rounded-full px-2 py-1.5 sm:px-3 transition-colors hover:bg-hairline-soft hover:text-ink aria-[current=page]:text-ink aria-[current=page]:font-medium"
+            >
+              {l.label}
+              {l.badge && (
+                <span class="hidden rounded-full border border-hairline bg-elevated px-1.5 font-mono sm:inline text-[10px] leading-4 text-mute uppercase">
+                  {l.badge}
+                </span>
+              )}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <ThemeSwitcher name="theme-header" class="ml-1 hidden sm:inline-flex" />
+    <UnitSwitcher class="ml-1 shrink-0" />
+  </nav>
+</header>

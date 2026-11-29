@@ -1,0 +1,31 @@
+---
+/**
+ * A measurement rendered in both UK (metric) and US (customary) units; CSS
+ * shows the one matching <html data-units>. Units carry a full-form tooltip.
+ */
+import { measure, type Measure, type MeasureKind } from '../lib/units';
+
+interface Props {
+  kind: MeasureKind;
+  value: number | null;
+}
+const { kind, value } = Astro.props;
+const uk = measure(kind, value, 'uk');
+const us = measure(kind, value, 'us');
+const same = uk.value === us.value && uk.unit?.short === us.unit?.short;
+const variants: [string | null, Measure][] = same ? [[null, uk]] : [['u-uk', uk], ['u-us', us]];
+---
+
+{
+  variants.map(([cls, m]) => (
+    <span class={cls ?? undefined}>
+      {m.value}
+      {m.unit && (
+        <>
+          {' '}
+          <abbr title={m.unit.full}>{m.unit.short}</abbr>
+        </>
+      )}
+    </span>
+  ))
+}

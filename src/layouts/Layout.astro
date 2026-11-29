@@ -1,23 +1,112 @@
-<!doctype html>
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro Basics</title>
-	</head>
-	<body>
-		<slot />
-	</body>
-</html>
+---
+import { Font } from 'astro:assets';
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { SITE } from '../lib/elements';
 
-<style>
-	html,
-	body {
-		margin: 0;
-		width: 100%;
-		height: 100%;
-	}
-</style>
+interface Props {
+  title?: string;
+  description?: string;
+  jsonLd?: Record<string, unknown>[];
+}
+
+const { title, description = SITE.description, jsonLd = [] } = Astro.props;
+const fullTitle = title ? `${title} | ${SITE.name}` : `${SITE.name}: Interactive Periodic Table of Elements`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="en-GB" data-units="uk">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#fafafa" />
+    <!-- Resolve the theme before first paint to avoid a flash of the wrong colors. -->
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        const mq = matchMedia('(prefers-color-scheme: dark)');
+        const read = () => {
+          try {
+            const v = localStorage.getItem('theme');
+            return v === 'light' || v === 'dark' ? v : 'system';
+          } catch {
+            return 'system';
+          }
+        };
+        const apply = () => {
+          const pref = read();
+          const dark = pref === 'dark' || (pref === 'system' && mq.matches);
+          root.dataset.theme = dark ? 'dark' : 'light';
+          root.dataset.themePref = pref;
+          document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0a0a0a' : '#fafafa');
+        };
+        window.__setTheme = (pref) => {
+          try {
+            pref === 'system' ? localStorage.removeItem('theme') : localStorage.setItem('theme', pref);
+          } catch {}
+          apply();
+        };
+        mq.addEventListener('change', apply);
+        apply();
+      })();
+      // UK vs US English (spelling + units). Defaults to the browser's locale.
+      (() => {
+        const root = document.documentElement;
+        const read = () => {
+          try {
+            const v = localStorage.getItem('units');
+            if (v === 'uk' || v === 'us') return v;
+          } catch {}
+          return /^en-US$/i.test(navigator.language) ? 'us' : 'uk';
+        };
+        const apply = (u) => {
+          root.dataset.units = u;
+          root.lang = u === 'us' ? 'en-US' : 'en-GB';
+        };
+        window.__setUnits = (u) => {
+          try {
+            localStorage.setItem('units', u);
+          } catch {}
+          apply(u);
+          document.dispatchEvent(new CustomEvent('unitschange', { detail: u }));
+        };
+        apply(read());
+      })();
+    </script>
+    <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Periodic" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="generator" content={Astro.generator} />
+    <Font cssVariable="--font-geist" preload />
+    <Font cssVariable="--font-geist-mono" />
+    {jsonLd.map((data) => <script type="application/ld+json" set:html={JSON.stringify(data)} />)}
+  </head>
+  <body class="min-h-dvh">
+    <a
+      href="#main"
+      class="sr-only rounded-sm bg-ink px-3 py-2 text-sm text-on-ink focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
+    >
+      Skip to Content
+    </a>
+    <Header />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

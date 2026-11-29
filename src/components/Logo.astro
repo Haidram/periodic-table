@@ -1,0 +1,16 @@
+---
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+---
+
+<!-- Flask mark, matching the favicon. Ink tile + on-ink strokes, so it inverts in dark mode. -->
+<svg class={className} viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+  <rect width="24" height="24" rx="5.5" fill="currentColor"></rect>
+  <g fill="none" stroke="var(--color-on-ink)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9.8 5.5h4.4"></path>
+    <path d="M11 5.5V10l-3.6 7.3a.5.5 0 0 0 .45.7h8.3a.5.5 0 0 0 .45-.7L13 10V5.5"></path>
+    <path d="M8.7 14.8h6.6"></path>
+  </g>
+</svg>

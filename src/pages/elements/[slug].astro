@@ -1,0 +1,247 @@
+---
+import type { GetStaticPaths } from 'astro';
+import Layout from '../../layouts/Layout.astro';
+import {
+  CATEGORIES,
+  SITE,
+  block,
+  elements,
+  formatDensity,
+  formatMass,
+  position,
+  prettyConfig,
+  rarity,
+  slugOf,
+  stateAt,
+  type Element,
+} from '../../lib/elements';
+import { supply } from '../../data/supply';
+import Measure from '../../components/Measure.astro';
+import Spell from '../../components/Spell.astro';
+import { ABBR, BLOCK_NAMES, type MeasureKind } from '../../lib/units';
+
+export const getStaticPaths = (() =>
+  elements.map((el, i) => ({
+    params: { slug: slugOf(el) },
+    props: { el, prev: elements[i - 1] ?? null, next: elements[i + 1] ?? null },
+  }))) satisfies GetStaticPaths;
+
+interface Props {
+  el: Element;
+  prev: Element | null;
+  next: Element | null;
+}
+
+const { el, prev, next } = Astro.props;
+const cat = CATEGORIES[el.category];
+const r = rarity(el);
+const state = stateAt(el, 293.15);
+const stateLabel = { solid: 'Solid', liquid: 'Liquid', gas: 'Gas', unknown: 'Unknown' }[state];
+const synthetic = !el.crust;
+const sup = supply[el.symbol];
+const otherShare = sup ? 100 - sup.shares.reduce((sum, [, p]) => sum + p, 0) : 0;
+
+const blk = block(el);
+type Fact = { k: string; v?: string; m?: [MeasureKind, number | null]; abbr?: { short: string; full: string; suffix?: string } };
+const facts: Fact[] = [
+  { k: 'Atomic number', v: String(el.number) },
+  { k: 'Atomic mass', v: `${formatMass(el.mass)} `, abbr: ABBR.u },
+  { k: 'Group', v: el.group === null ? '—' : String(el.group) },
+  { k: 'Period', v: String(el.period) },
+  { k: 'Block', abbr: { short: blk, full: `${BLOCK_NAMES[blk]} (${blk}-block)` } },
+  { k: 'State at', v: stateLabel }, // label gets the 20 °C / 68 °F measure below
+  { k: 'Density', m: ['density', el.density] },
+  { k: 'Melting point', m: ['temp', el.melt] },
+  { k: 'Boiling point', m: ['temp', el.boil] },
+  { k: 'Electronegativity', v: el.electronegativity === null ? '—' : `${el.electronegativity} (Pauling)` },
+  { k: 'Discovered', v: el.discovered },
+  { k: 'Category', v: cat.label },
+];
+
+const description = `${el.name} (${el.symbol}), atomic number ${el.number}: density ${formatDensity(el.density)}, ${
+  synthetic ? 'synthetic element' : `${r.label.toLowerCase()} in Earth’s crust`
+}, top supply: ${el.producer}. ${el.use}.`;
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Periodic Table', item: SITE.url },
+      { '@type': 'ListItem', position: 2, name: 'Elements', item: `${SITE.url}/elements` },
+      { '@type': 'ListItem', position: 3, name: el.name, item: `${SITE.url}/elements/${slugOf(el)}` },
+    ],
+  },
+];
+
+const here = position(el);
+---
+
+<Layout title={`${el.name} (${el.symbol}) Element Facts`} description={description} jsonLd={jsonLd}>
+  <div class="mx-auto max-w-[1200px] px-4 pt-8 sm:px-6">
+    <nav aria-label="Breadcrumb" class="text-sm text-mute">
+      <ol class="flex flex-wrap items-center gap-1.5">
+        <li><a href="/" class="hover:text-ink">Periodic Table</a></li>
+        <li aria-hidden="true">/</li>
+        <li><a href="/elements" class="hover:text-ink">Elements</a></li>
+        <li aria-hidden="true">/</li>
+        <li aria-current="page" class="text-ink"><Spell text={el.name} /></li>
+      </ol>
+    </nav>
+
+    <!-- Header -->
+    <header class="mt-8 flex flex-col gap-8 md:flex-row md:items-end">
+      <div
+        class="flex size-36 shrink-0 flex-col justify-between rounded-lg border border-hairline p-4 md:size-44"
+        style={`background:color-mix(in srgb, ${cat.color} 8%, var(--color-elevated));box-shadow:inset 0 3px 0 ${cat.color}`}
+        aria-hidden="true"
+      >
+        <span class="font-mono text-sm tabular-nums">{el.number}</span>
+        <span class="text-6xl font-semibold tracking-[-2.4px] md:text-7xl" translate="no">{el.symbol}</span>
+        <span class="font-mono text-xs tabular-nums text-body">{formatMass(el.mass)}</span>
+      </div>
+      <div class="min-w-0">
+        <p class="eyebrow flex items-center gap-2">
+          <span class="size-2 rounded-full" style={`background:${cat.color}`}></span>
+          {cat.label} · Element {el.number}
+        </p>
+        <h1 class="mt-3 text-[40px] leading-[44px] font-semibold tracking-[-1.8px] md:text-display md:tracking-[-2.4px]"><Spell text={el.name} /></h1>
+        <p class="mt-3 max-w-xl text-pretty text-body">
+          <strong class="font-medium text-ink">Used for:</strong>{" "}<Spell text={el.use} />.
+        </p>
+      </div>
+    </header>
+
+    <div class="mt-12 grid gap-4 lg:grid-cols-[2fr_1fr]">
+      <!-- Properties -->
+      <section class="rounded-md border border-hairline bg-elevated lg:self-start" aria-labelledby="props">
+        <h2 id="props" class="border-b border-hairline px-6 py-4 text-xl font-semibold tracking-[-0.4px]">Properties</h2>
+        <dl class="grid sm:grid-cols-2">
+          {
+            facts.map((f) => (
+              <div class="flex items-baseline justify-between gap-4 border-b border-hairline-soft px-6 py-3 text-sm">
+                <dt class="text-body">
+                  {f.k}
+                  {f.k === 'State at' && <>{' '}<Measure kind="temp" value={293.15} /></>}
+                </dt>
+                <dd class="text-right font-medium tabular-nums text-ink">
+                  {f.v}
+                  {f.abbr && <abbr title={f.abbr.full}>{f.abbr.short}</abbr>}
+                  {f.m && <Measure kind={f.m[0]} value={f.m[1]} />}
+                </dd>
+              </div>
+            ))
+          }
+          <div class="flex flex-col gap-1 px-6 py-3 text-sm sm:col-span-2">
+            <dt class="text-body">Electron configuration</dt>
+            <dd class="font-mono text-ink" translate="no">{prettyConfig(el.config)}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- Supply -->
+      <section class="flex flex-col gap-4" aria-labelledby="supply">
+        <div class="rounded-md border border-hairline bg-elevated p-6">
+          <h2 id="supply" class="eyebrow">Supply &amp; Abundance</h2>
+          <p class="mt-4 text-sm text-body">Top supply</p>
+          <p class="mt-1 text-2xl font-semibold tracking-[-0.8px]">{el.producer}</p>
+          {
+            sup && (
+              <div class="mt-4">
+                <p class="text-xs text-mute"><Spell text={sup.basis} />, share of world total</p>
+                <ol class="mt-3 space-y-2.5">
+                  {sup.shares.map(([country, pct], i) => (
+                    <li class="text-sm">
+                      <div class="flex items-baseline justify-between gap-3">
+                        <span class="flex min-w-0 items-baseline gap-2">
+                          <span class="w-3 shrink-0 font-mono text-[11px] text-mute tabular-nums">{i + 1}</span>
+                          <span class:list={['truncate', i === 0 ? 'font-medium text-ink' : 'text-body']}>{country}</span>
+                        </span>
+                        <span class="shrink-0 font-medium text-ink tabular-nums">≈{pct}%</span>
+                      </div>
+                      <div class="mt-1 ml-5 h-1.5 overflow-hidden rounded-full bg-hairline-soft" aria-hidden="true">
+                        <div
+                          class:list={['h-full rounded-full', i === 0 ? 'bg-ink' : 'bg-mute']}
+                          style={`width:${pct}%`}
+                        />
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+                {otherShare >= 1 && (
+                  <p class="mt-3 ml-5 text-xs text-mute tabular-nums">Rest of world ≈{otherShare}%</p>
+                )}
+              </div>
+            )
+          }
+
+          <p class="mt-6 text-sm text-body">How common is it?</p>
+          <p class="mt-1 text-2xl font-semibold tracking-[-0.8px]">{r.label}</p>
+          <div class="mt-3 flex h-2 overflow-hidden rounded-full bg-hairline-soft" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(r.level * 100)} aria-label="Crustal abundance">
+            <div class="h-full rounded-full bg-ink" style={`width:${r.level * 100}%`}></div>
+          </div>
+          <div class="mt-1.5 flex justify-between text-[11px] text-mute"><span>Ultra-rare</span><span>Very abundant</span></div>
+          <p class="mt-4 text-sm text-body">
+            Crustal abundance: <span class="font-medium text-ink tabular-nums"><Measure kind="ppm" value={el.crust} /></span>
+          </p>
+        </div>
+        <p class="px-1 text-xs text-pretty text-mute">
+          Supply figures are approximate, rounded shares of recent (mostly 2023) world production from public geological survey summaries. Abundance is the average mass fraction in Earth’s crust.
+        </p>
+      </section>
+    </div>
+
+    <!-- Position mini-map -->
+    <section class="mt-4 rounded-md border border-hairline bg-elevated p-6" aria-labelledby="where">
+      <h2 id="where" class="eyebrow">Where It Sits</h2>
+      <p class="mt-2 text-sm text-body">
+        {el.group === null ? `${cat.label} series, period ${el.period}` : `Group ${el.group}, period ${el.period}`},{' '}
+        <abbr title={`${BLOCK_NAMES[blk]} block`}>{blk}</abbr>-block.
+      </p>
+      <div class="mt-4 overflow-x-auto">
+        <div class="grid max-w-xl min-w-[420px] grid-cols-18 gap-[3px]" aria-hidden="true" style="grid-template-rows:repeat(7,auto) 6px repeat(2,auto)">
+          {
+            elements.map((e) => {
+              const p = position(e);
+              const on = e.number === el.number;
+              return (
+                <a
+                  href={`/elements/${slugOf(e)}`}
+                  tabindex="-1"
+                  class:list={[
+                    'aspect-square rounded-[3px] transition-colors',
+                    on ? 'bg-ink' : p.row === here.row || (el.group !== null && p.col === here.col) ? 'bg-hairline' : 'bg-hairline-soft hover:bg-hairline',
+                  ]}
+                  style={`grid-row:${p.row};grid-column:${p.col}`}
+                  title={e.name}
+                />
+              );
+            })
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- Prev / Next -->
+    <nav class="mt-4 grid gap-4 sm:grid-cols-2" aria-label="Adjacent elements">
+      {
+        prev ? (
+          <a href={`/elements/${slugOf(prev)}`} rel="prev" class="rounded-md border border-hairline bg-elevated p-5 transition-colors hover:border-ink/30">
+            <span class="text-xs text-mute">← Previous · {prev.number}</span>
+            <span class="mt-1 block font-semibold"><Spell text={prev.name} /> ({prev.symbol})</span>
+          </a>
+        ) : (
+          <span />
+        )
+      }
+      {
+        next && (
+          <a href={`/elements/${slugOf(next)}`} rel="next" class="rounded-md border border-hairline bg-elevated p-5 text-right transition-colors hover:border-ink/30">
+            <span class="text-xs text-mute">Next · {next.number} →</span>
+            <span class="mt-1 block font-semibold"><Spell text={next.name} /> ({next.symbol})</span>
+          </a>
+        )
+      }
+    </nav>
+  </div>
+</Layout>

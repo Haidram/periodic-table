@@ -1,0 +1,45 @@
+---
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+
+const options = [
+  { value: 'uk', label: 'UK', title: 'UK English: metric units (grams, metres, °C)' },
+  { value: 'us', label: 'US', title: 'US English: US customary units (pounds, feet, °F)' },
+] as const;
+---
+
+<fieldset class:list={['unit-switcher inline-flex rounded-pill border border-hairline bg-elevated p-0.5', className]}>
+  <legend class="sr-only">Language and units</legend>
+  {
+    options.map((o) => (
+      <label
+        class="relative grid h-7 cursor-pointer place-items-center rounded-full px-2 font-mono text-[11px] font-medium text-mute transition-colors hover:text-ink has-checked:bg-hairline-soft has-checked:text-ink has-checked:ring-1 has-checked:ring-hairline has-focus-visible:outline-2 has-focus-visible:outline-link"
+        title={o.title}
+      >
+        <input type="radio" name="units" value={o.value} class="sr-only" data-units-option />
+        <span aria-hidden="true">{o.label}</span>
+        <span class="sr-only">{o.title}</span>
+      </label>
+    ))
+  }
+</fieldset>
+
+<script>
+  type Units = 'uk' | 'us';
+  const setUnits = (window as unknown as { __setUnits: (u: Units) => void }).__setUnits;
+  const radios = document.querySelectorAll<HTMLInputElement>('[data-units-option]');
+
+  const sync = () => {
+    const u = document.documentElement.dataset.units ?? 'uk';
+    radios.forEach((r) => (r.checked = r.value === u));
+  };
+  radios.forEach((r) =>
+    r.addEventListener('change', () => {
+      if (r.checked) setUnits(r.value as Units);
+    }),
+  );
+  document.addEventListener('unitschange', sync);
+  sync();
+</script>

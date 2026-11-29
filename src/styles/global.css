@@ -1,0 +1,144 @@
+@import "tailwindcss";
+
+/* Don't scan the local Tailwind docs snapshot used by the agent skill. */
+@source not "../../.claude";
+
+/* Design tokens from DESIGN.md (Vercel / Geist analysis) */
+@theme {
+  --color-ink: #171717;
+  --color-body: #4d4d4d;
+  --color-mute: #8f8f8f;
+  --color-faint: #a1a1a1;
+  --color-hairline: #ebebeb;
+  --color-hairline-soft: #f2f2f2;
+  --color-canvas: #fafafa;
+  --color-elevated: #ffffff;
+  --color-link: #0070f3;
+  --color-link-deep: #0761d1;
+  --color-link-soft: #d3e5ff;
+  --color-violet: #7928ca;
+  --color-violet-soft: #d8ccf1;
+  --color-cyan: #50e3c2;
+  --color-pink: #ff0080;
+  --color-warning: #f5a623;
+  --color-error: #ee0000;
+
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 100px;
+
+  --shadow-whisper: 0px 1px 1px rgba(0, 0, 0, 0.04);
+  --shadow-float: 0px 2px 2px rgba(0, 0, 0, 0.04), 0px 8px 16px -4px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.06);
+
+  --text-display: 48px;
+  --text-display--line-height: 48px;
+  --text-display--letter-spacing: -2.4px;
+  --text-display--font-weight: 600;
+  --text-heading: 32px;
+  --text-heading--line-height: 40px;
+  --text-heading--letter-spacing: -1.28px;
+  --text-heading--font-weight: 600;
+}
+
+@theme {
+  /* Text/icon color that sits on an ink-filled surface (primary buttons). */
+  --color-on-ink: #ffffff;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist);
+  --font-mono: var(--font-geist-mono);
+}
+
+/* `dark:` utilities follow the resolved theme set on <html data-theme>. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * Dark theme (Geist dark). Every token is swapped, so utilities like text-ink
+ * or bg-elevated stay readable without per-component overrides.
+ * Contrast on #111 cards: ink 15:1, body 7.5:1, mute 5.9:1, link 5.5:1.
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-ink: #ededed;
+  --color-on-ink: #0a0a0a;
+  --color-body: #a1a1a1;
+  --color-mute: #8f8f8f;
+  --color-faint: #737373;
+  --color-hairline: #2e2e2e;
+  --color-hairline-soft: #1c1c1c;
+  --color-canvas: #0a0a0a;
+  --color-elevated: #111111;
+  --color-link: #3291ff;
+  --color-link-deep: #6cb6ff;
+  --color-link-soft: #0d2847;
+  --color-violet: #c4a4ff;
+  --color-violet-soft: #2a1745;
+  --shadow-whisper: 0 0 0 1px rgba(255, 255, 255, 0.02);
+  --shadow-float: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 8px 24px -4px rgba(0, 0, 0, 0.7);
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+  }
+  a,
+  button,
+  input,
+  select {
+    touch-action: manipulation;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-link);
+    outline-offset: 2px;
+  }
+  [id] {
+    scroll-margin-top: 80px;
+  }
+  /* Abbreviations and units: dotted underline hints at the full-form tooltip. */
+  abbr[title] {
+    cursor: help;
+    text-decoration: underline dotted;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+    text-underline-offset: 3px;
+  }
+}
+
+/* UK / US variants: show only the one matching <html data-units>. */
+:root:not([data-units="us"]) .u-us,
+:root[data-units="us"] .u-uk {
+  display: none !important;
+}
+
+/* Uppercase Geist Mono eyebrow, used above section headings. */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-mute);
+}
+
+/* Hero mesh gradient: the only decorative flourish on the page. */
+@utility mesh {
+  background:
+    radial-gradient(40% 60% at 20% 30%, rgb(0 124 240 / 0.35), transparent 70%),
+    radial-gradient(35% 55% at 45% 20%, rgb(80 227 194 / 0.35), transparent 70%),
+    radial-gradient(40% 60% at 70% 35%, rgb(121 40 202 / 0.3), transparent 70%),
+    radial-gradient(35% 50% at 85% 60%, rgb(255 0 128 / 0.25), transparent 70%),
+    radial-gradient(30% 45% at 55% 70%, rgb(249 203 40 / 0.3), transparent 70%);
+  filter: blur(40px);
+}
