@@ -1,5 +1,6 @@
 ---
 import { CATEGORIES, elements, position, rarity, slugOf, stateAt, url, type Category } from '../lib/elements';
+import { CHARGE_STEPS, charges, chargeColor, formatCharge } from '../data/charges';
 
 const DMIN = Math.log10(0.00008988);
 const DMAX = Math.log10(22.59);
@@ -16,6 +17,7 @@ const cells = elements.map((el) => {
   const pos = position(el);
   const dens = densityLevel(el.density);
   const abund = rarity(el).level;
+  const chg = charges[el.symbol]?.[0] ?? null;
   return {
     el,
     href: url(`/elements/${slugOf(el)}`),
@@ -25,7 +27,9 @@ const cells = elements.map((el) => {
       `--cat:${CATEGORIES[el.category].color}`,
       `--dens:${heat(dens ?? 0).toFixed(1)}%`,
       `--abund:${heat(abund).toFixed(1)}%`,
-    ].join(';'),
+      chargeColor(chg) ? `--chg:${chargeColor(chg)}` : '',
+    ].filter(Boolean).join(';'),
+    chg,
     densDark: dens !== null && dens >= 0.5,
     densNone: dens === null,
     abundDark: abund >= 0.5,
@@ -40,6 +44,7 @@ const views = [
   { id: 'rarity', label: 'Rarity' },
   { id: 'density', label: 'Density' },
   { id: 'state', label: 'State' },
+  { id: 'charge', label: 'Charge' },
 ];
 ---
 
@@ -81,6 +86,17 @@ const views = [
         <span class="flex items-center gap-2"><span class="size-3 rounded-[3px] bg-violet-soft"></span>Gas</span>
         <span class="flex items-center gap-2"><span class="size-3 rounded-[3px] bg-hairline-soft"></span>Unknown</span>
       </div>
+      <div class="hidden flex-wrap items-center gap-1 text-xs text-body" data-legend="charge">
+        <span class="mr-1 text-mute">Most common charge</span>
+        {
+          CHARGE_STEPS.map((n) => (
+            <span class="grid h-5 min-w-7 place-items-center rounded-[3px] px-1 font-mono text-[11px] text-ink" style={`background:${chargeColor(n)}`}>
+              {formatCharge(n)}
+            </span>
+          ))
+        }
+        <span class="charge-unknown ml-1 grid h-5 place-items-center rounded-[3px] px-1.5 text-[11px] text-faint">Unknown</span>
+      </div>
       <div role="group" aria-label="Color elements by" class="inline-flex rounded-pill border border-hairline bg-elevated p-1 shadow-whisper">
         {
           views.map((v, i) => (
@@ -120,9 +136,11 @@ const views = [
             data-dens-none={c.densNone ? '' : undefined}
             data-abund-dark={c.abundDark ? '' : undefined}
             data-abund-none={c.abundNone ? '' : undefined}
+            data-chg-none={c.chg === null ? '' : undefined}
             aria-label={`${c.el.name}, ${c.el.symbol}, atomic number ${c.el.number}`}
           >
             <span class="cell-num">{c.el.number}</span>
+            <span class="cell-chg" aria-hidden="true">{c.chg === null ? '?' : formatCharge(c.chg)}</span>
             <span class="cell-sym" translate="no">{c.el.symbol}</span>
           </a>
         ))
@@ -145,7 +163,7 @@ const views = [
             Hover or focus any element for instant facts.
           </p>
           <p class="text-xs text-mute lg:text-sm">
-            Name, density, top producing country &amp; rarity. Click to open the full profile. Use arrow keys to move.
+            Name, density, charges, electronegativity, top producing country &amp; rarity. Click to open the full profile. Use arrow keys to move.
           </p>
         </div>
         <template id="pt-inspector-tpl">
@@ -175,6 +193,14 @@ const views = [
               <div class="ins-stat min-w-0" data-stat="third">
                 <dt class="text-mute" data-f="third-label">Abundance</dt>
                 <dd class="truncate font-medium text-ink" data-f="third"></dd>
+              </div>
+              <div class="ins-stat min-w-0" data-stat="charges">
+                <dt class="text-mute">Charges</dt>
+                <dd class="truncate font-medium tabular-nums text-ink" data-f="charges"></dd>
+              </div>
+              <div class="ins-stat col-span-2 min-w-0" data-stat="en">
+                <dt class="text-mute">Electronegativity</dt>
+                <dd class="truncate font-medium tabular-nums text-ink" data-f="en"></dd>
               </div>
             </dl>
             <div class="flex items-center gap-2" data-f="meter-row" aria-hidden="true">
@@ -325,6 +351,29 @@ const views = [
     color: var(--color-faint);
   }
 
+  /* Charge view: blue = negative, orange = positive, grey = 0, stripes = unknown */
+  .cell-chg {
+    position: absolute;
+    top: 4px;
+    right: 5px;
+    display: none;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    line-height: 1;
+    font-weight: 500;
+  }
+  [data-view='charge'] .cell-chg {
+    display: block;
+  }
+  [data-view='charge'] .cell {
+    background: var(--chg, var(--color-elevated));
+  }
+  [data-view='charge'] .cell[data-chg-none],
+  .charge-unknown {
+    background: repeating-linear-gradient(135deg, var(--color-hairline-soft) 0 4px, var(--color-elevated) 4px 8px);
+    color: var(--color-faint);
+  }
+
   /* Inspector: emphasize the stat that drives the current view */
   .ins-stat[data-on] {
     padding-left: 6px;
@@ -350,6 +399,7 @@ const views = [
 <script>
   import { CATEGORIES, elements, formatMass, position, rarity, stateAt } from '../lib/elements';
   import { ABBR, abbrHtml, currentUnits, density, measureHtml, spell, temp as tempOf } from '../lib/units';
+  import { charges, formatCharge, formatCharges } from '../data/charges';
 
   const grid = document.getElementById('pt-grid')!;
   const inspector = document.getElementById('pt-inspector')!;
@@ -408,7 +458,11 @@ const views = [
         unknown: ['var(--color-hairline-soft)', 'var(--color-faint)'],
       };
       let bg: string, fg: string;
-      if (view === 'state') {
+      if (view === 'charge') {
+        const none = 'chgNone' in d;
+        bg = none ? STRIPES : cell.style.getPropertyValue('--chg') || 'var(--color-elevated)';
+        fg = none ? 'var(--color-faint)' : 'var(--color-ink)';
+      } else if (view === 'state') {
         [bg, fg] = STATE[stateAt(el, Number(tempRange.value))];
       } else {
         const key = view === 'density' ? 'dens' : 'abund';
@@ -431,20 +485,29 @@ const views = [
     f('dot').style.background = cat.color;
     f('density').innerHTML = measureHtml(density(el.density, units));
     f('producer').textContent = el.producer;
-    f('producer').title = el.producer;
+    f('producer').dataset.tip = el.producer;
+    const chg = charges[el.symbol];
+    f('charges').textContent = formatCharges(chg);
+    f('en').textContent = el.electronegativity === null ? '—' : `${el.electronegativity} (Pauling)`;
 
     const temp = Number(tempRange.value);
     const st = stateAt(el, temp);
     f('third-label').innerHTML = view === 'state' ? `State at ${nf.format(temp)} ${abbrHtml(ABBR.K)}` : 'Abundance';
     f('third').textContent = view === 'state' ? st[0].toUpperCase() + st.slice(1) : r.label;
-    const on = view === 'density' ? 'density' : view === 'rarity' || view === 'state' ? 'third' : null;
+    const on = view === 'density' ? 'density' : view === 'rarity' || view === 'state' ? 'third' : view === 'charge' ? 'charges' : null;
     content.querySelectorAll<HTMLElement>('.ins-stat').forEach((s) => s.toggleAttribute('data-on', s.dataset.stat === on));
 
-    const isState = view === 'state';
-    f('meter-row').classList.toggle('hidden', isState);
-    f('meter-row').classList.toggle('flex', !isState);
-    f('phase-row').classList.toggle('hidden', !isState);
-    if (isState) {
+    const isText = view === 'state' || view === 'charge';
+    f('meter-row').classList.toggle('hidden', isText);
+    f('meter-row').classList.toggle('flex', !isText);
+    f('phase-row').classList.toggle('hidden', !isText);
+    if (view === 'charge') {
+      f('phase-row').textContent = !chg
+        ? 'Too short-lived for its chemistry to be measured'
+        : chg[0] === 0
+          ? 'Noble gas: usually forms no ions' + (chg.length > 1 ? `, but can reach ${chg.slice(1).map(formatCharge).join(', ')}` : '')
+          : `Usually ${formatCharge(chg[0])}` + (chg.length > 1 ? ` · also ${chg.slice(1).map(formatCharge).join(', ')}` : '');
+    } else if (view === 'state') {
       f('phase-row').innerHTML = `Melts ${measureHtml(tempOf(el.melt, units))} · Boils ${measureHtml(tempOf(el.boil, units))}`;
     } else if (view === 'density') {
       f('meter-lo').textContent = 'Light';
@@ -487,7 +550,7 @@ const views = [
   // ---------- Views + URL state ----------
   const viewBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-view-btn]')];
   const legends = [...document.querySelectorAll<HTMLElement>('[data-legend]')];
-  const VIEWS = ['category', 'rarity', 'density', 'state'];
+  const VIEWS = ['category', 'rarity', 'density', 'state', 'charge'];
 
   function syncUrl() {
     const url = new URL(location.href);
