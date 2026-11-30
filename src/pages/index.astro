@@ -165,6 +165,20 @@ const jsonLd = [
           Browse All Elements
         </a>
       </div>
+      <nav aria-label="About this site" class="mt-6">
+        <ul class="flex flex-wrap items-center justify-center gap-x-1 gap-y-2 text-sm text-mute">
+          {
+            SITE_PAGES.map((p, i) => (
+              <li class="flex items-center gap-1">
+                {i > 0 && <span aria-hidden="true">·</span>}
+                <a href={url(p.href)} class="rounded-sm px-1.5 py-1 underline-offset-4 transition-colors hover:text-ink hover:underline">
+                  {p.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
     </div>
   </section>
 

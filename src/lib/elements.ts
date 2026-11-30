@@ -9,7 +9,7 @@ export const SITE = {
   domain: 'periodictablefree.com',
   url: 'https://periodictablefree.com',
   /** Public contact address shown on the Contact, Privacy and Terms pages. */
-  email: 'hello@periodictablefree.com',
+  email: 'siddiquisaahab28@gmail.com',
   homeTitle: 'Periodic Table of Elements: Labeled, With Names & Charges',
   description:
     'Free interactive periodic table of elements with names, symbols, atomic mass, charges, electronegativity and groups. Metals and nonmetals color-coded.',
