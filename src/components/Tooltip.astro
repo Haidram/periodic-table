@@ -1,0 +1,66 @@
+---
+/**
+ * Site-wide tooltip that sits ABOVE the hovered/focused element (native
+ * `title` tooltips always appear below the cursor and can't be moved).
+ * Any element with a `title` is picked up automatically: the title moves to
+ * `data-tip` so the browser's own tooltip doesn't show as well.
+ */
+---
+
+<div
+  id="tip"
+  role="tooltip"
+  class="pointer-events-none fixed top-0 left-0 z-50 max-w-64 rounded-sm bg-ink px-2 py-1 text-xs font-medium text-on-ink opacity-0 shadow-float transition-opacity duration-100"
+>
+</div>
+
+<script>
+  const tip = document.getElementById('tip')!;
+  const GAP = 8;
+  let current: HTMLElement | null = null;
+
+  // Move titles to data-tip (head elements and SVG <title> are left alone).
+  for (const el of document.body.querySelectorAll<HTMLElement>('[title]')) {
+    el.dataset.tip = el.title;
+    if (el.tagName === 'ABBR') el.setAttribute('aria-description', el.title);
+    el.removeAttribute('title');
+  }
+
+  function show(el: HTMLElement) {
+    current = el;
+    tip.textContent = el.dataset.tip ?? '';
+    const r = el.getBoundingClientRect();
+    const t = tip.getBoundingClientRect();
+    const left = Math.min(Math.max(GAP, r.left + r.width / 2 - t.width / 2), innerWidth - t.width - GAP);
+    // Above the element; flip below only if there's no room at the top.
+    let top = r.top - t.height - GAP;
+    if (top < GAP) top = r.bottom + GAP;
+    tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+    tip.style.opacity = '1';
+  }
+
+  function hide() {
+    current = null;
+    tip.style.opacity = '0';
+  }
+
+  const target = (e: Event) => (e.target as Element | null)?.closest?.<HTMLElement>('[data-tip]') ?? null;
+
+  document.addEventListener('pointerover', (e) => {
+    if ((e as PointerEvent).pointerType !== 'mouse') return;
+    const el = target(e);
+    if (el && el !== current) show(el);
+    else if (!el && current) hide();
+  });
+  document.addEventListener('pointerout', (e) => {
+    const to = (e as PointerEvent).relatedTarget as Element | null;
+    if (current && !current.contains(to)) hide();
+  });
+  document.addEventListener('focusin', (e) => {
+    const el = target(e);
+    if (el && (el as Element).matches(':focus-visible, :has(:focus-visible)')) show(el);
+  });
+  document.addEventListener('focusout', hide);
+  addEventListener('scroll', hide, { passive: true });
+  document.addEventListener('keydown', (e) => e.key === 'Escape' && hide());
+</script>
