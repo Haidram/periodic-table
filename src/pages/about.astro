@@ -1,0 +1,60 @@
+---
+import InfoPage from '../layouts/InfoPage.astro';
+import { SITE, url } from '../lib/elements';
+---
+
+<InfoPage
+  title="About Us"
+  heading="A periodic table that answers questions."
+  eyebrow="About Us"
+  pageType="AboutPage"
+  description="Periodic Table is a free, independent reference for students, teachers and anyone curious about the chemical elements. Here is why we built it and where our data comes from."
+>
+  <h2>Why we built it</h2>
+  <p>
+    Most periodic tables online are either a static image or a cluttered page buried under adverts. We wanted something
+    different: a labeled, interactive periodic table that loads instantly, works on any device and shows the facts
+    people actually look up, such as atomic mass, common charges, electronegativity, density, rarity and the country
+    that supplies most of each element.
+  </p>
+  <p>
+    The site is free to use, with no sign-up, no paywall and no app to install. It is built as a set of fast, static
+    pages so that every element, from <a href={url('/elements/hydrogen')}>hydrogen</a> to
+    <a href={url('/elements/oganesson')}>oganesson</a>, has its own page you can bookmark, share and cite.
+  </p>
+
+  <h2>Who it is for</h2>
+  <ul>
+    <li><strong>Students</strong> revising for GCSE, A-level, AP, IB or university chemistry.</li>
+    <li><strong>Teachers</strong> who want a clean, projectable table with light and dark themes.</li>
+    <li><strong>Curious readers</strong> who want to know where lithium comes from or how rare platinum really is.</li>
+  </ul>
+
+  <h2>Where our data comes from</h2>
+  <p>We compile every value from established public references and keep the sources noted alongside the data:</p>
+  <ul>
+    <li><strong>Atomic weights</strong> follow IUPAC standard values.</li>
+    <li><strong>Physical properties and crustal abundance</strong> come from standard reference tables such as the CRC Handbook of Chemistry and Physics.</li>
+    <li><strong>Common charges</strong> follow IUPAC and standard inorganic chemistry texts.</li>
+    <li><strong>Supply and top-producing countries</strong> are based on USGS Mineral Commodity Summaries and the World Nuclear Association, rounded and approximate.</li>
+    <li><strong>Element photos</strong> come from Wikimedia Commons and are credited, with their licence, on each element page.</li>
+  </ul>
+  <p>
+    Values for the heaviest synthetic elements are often predictions rather than measurements, and supply figures change
+    from year to year. If you spot a value that looks wrong, please <a href={url('/contact')}>let us know</a> and we will
+    check it against the source.
+  </p>
+
+  <h2>Our principles</h2>
+  <ul>
+    <li><strong>Accurate first.</strong> Every number should be traceable to a credible source.</li>
+    <li><strong>Fast and accessible.</strong> Pages work with a keyboard, a screen reader and a slow connection.</li>
+    <li><strong>Respectful of your privacy.</strong> No accounts and no tracking cookies. See our <a href={url('/privacy-policy')}>Privacy Policy</a>.</li>
+  </ul>
+
+  <h2>Get in touch</h2>
+  <p>
+    Questions, corrections and ideas are always welcome. Visit our <a href={url('/contact')}>Contact page</a> or email
+    <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
+  </p>
+</InfoPage>

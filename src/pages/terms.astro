@@ -1,0 +1,89 @@
+---
+import InfoPage from '../layouts/InfoPage.astro';
+import { SITE, url } from '../lib/elements';
+import { LEGAL_UPDATED } from '../data/sitePages';
+---
+
+<InfoPage
+  title="Terms & Conditions"
+  heading="Terms & Conditions"
+  eyebrow="Legal"
+  updated={LEGAL_UPDATED}
+  description="The terms that apply when you use this free periodic table, including how you may use our content and the limits of our responsibility."
+>
+  <h2>1. Acceptance of these terms</h2>
+  <p>
+    By using <span translate="no">{SITE.domain}</span> ("the site") you agree to these terms. If you do not agree, please
+    do not use the site. We may update these terms from time to time; the "Last updated" date above shows when they last
+    changed, and continuing to use the site after a change means you accept the new version.
+  </p>
+
+  <h2>2. Use of the site</h2>
+  <p>The site is free for personal, educational and non-commercial use. You agree not to:</p>
+  <ul>
+    <li>Use the site in a way that breaks any law or regulation.</li>
+    <li>Attempt to disrupt, overload or gain unauthorised access to the site or its hosting.</li>
+    <li>Scrape or copy the site at a scale that harms its performance for other visitors.</li>
+    <li>Present the site or its content as your own, or imply that we endorse you or your product.</li>
+  </ul>
+
+  <h2>3. Educational information only</h2>
+  <p>
+    Content on the site is provided for general educational and reference purposes. We work hard to keep it accurate, but
+    values are compiled from public sources, some are rounded, and supply figures and data for synthetic elements change
+    over time. The site is not a substitute for primary references, safety data sheets or professional advice.
+    <strong>Do not rely on it for laboratory, industrial, medical, safety-critical or financial decisions.</strong>
+  </p>
+
+  <h2>4. Intellectual property</h2>
+  <p>
+    The site's design, text, code and compilation of data belong to us unless stated otherwise. You are welcome to:
+  </p>
+  <ul>
+    <li>Use the site in class, project it on a screen and link to any page.</li>
+    <li>Take screenshots for teaching, study, reviews or non-commercial articles, with a credit and link to <span translate="no">{SITE.domain}</span>.</li>
+    <li>Quote individual facts, which are not themselves owned by anyone.</li>
+  </ul>
+  <p>
+    Please <a href={url('/contact')}>contact us</a> before republishing substantial parts of the site or using it
+    commercially. Element photos are third-party works from Wikimedia Commons; each is used under the licence credited on
+    its element page, and your reuse of them is governed by that licence.
+  </p>
+
+  <h2>5. External links</h2>
+  <p>
+    The site links to third-party websites such as Wikimedia Commons and reference sources. We do not control them and are
+    not responsible for their content, availability or privacy practices.
+  </p>
+
+  <h2>6. Availability</h2>
+  <p>
+    We provide the site "as is" and "as available". We may change, suspend or withdraw any part of it at any time without
+    notice, and we do not guarantee that it will be uninterrupted or free of errors.
+  </p>
+
+  <h2>7. Limitation of liability</h2>
+  <p>
+    To the fullest extent permitted by law, we are not liable for any loss or damage arising from your use of, or
+    reliance on, the site or its content. Nothing in these terms limits liability that cannot be limited by law, such as
+    liability for death or personal injury caused by negligence, or for fraud.
+  </p>
+
+  <h2>8. Privacy</h2>
+  <p>
+    How we handle information is explained in our <a href={url('/privacy-policy')}>Privacy Policy</a>, which forms part of
+    these terms.
+  </p>
+
+  <h2>9. Governing law</h2>
+  <p>
+    These terms are governed by the laws of the country in which the site's operator is based, without affecting any
+    mandatory consumer protections you have under the laws of your own country.
+  </p>
+
+  <h2>10. Contact</h2>
+  <p>
+    Questions about these terms? Email <a href={`mailto:${SITE.email}`}>{SITE.email}</a> or visit our
+    <a href={url('/contact')}>Contact page</a>.
+  </p>
+</InfoPage>
