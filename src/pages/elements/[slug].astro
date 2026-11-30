@@ -12,6 +12,7 @@ import {
   prettyConfig,
   rarity,
   slugOf,
+  url,
   stateAt,
   type Element,
 } from '../../lib/elements';
@@ -91,9 +92,9 @@ const notes = fieldGuide[el.symbol];
   <div class="mx-auto max-w-[1200px] px-4 pt-8 sm:px-6">
     <nav aria-label="Breadcrumb" class="text-sm text-mute">
       <ol class="flex flex-wrap items-center gap-1.5">
-        <li><a href="/" class="hover:text-ink">Periodic Table</a></li>
+        <li><a href={url('/')} class="hover:text-ink">Periodic Table</a></li>
         <li aria-hidden="true">/</li>
-        <li><a href="/elements" class="hover:text-ink">Elements</a></li>
+        <li><a href={url('/elements')} class="hover:text-ink">Elements</a></li>
         <li aria-hidden="true">/</li>
         <li aria-current="page" class="text-ink"><Spell text={el.name} /></li>
       </ol>
@@ -279,7 +280,7 @@ const notes = fieldGuide[el.symbol];
               const on = e.number === el.number;
               return (
                 <a
-                  href={`/elements/${slugOf(e)}`}
+                  href={url(`/elements/${slugOf(e)}`)}
                   tabindex="-1"
                   class:list={[
                     'grid aspect-square place-items-center rounded-[3px] text-[9px] font-medium transition-colors sm:text-xs',
@@ -302,7 +303,7 @@ const notes = fieldGuide[el.symbol];
     <nav class="mt-4 grid gap-4 sm:grid-cols-2" aria-label="Adjacent elements">
       {
         prev ? (
-          <a href={`/elements/${slugOf(prev)}`} rel="prev" class="rounded-md border border-hairline bg-elevated p-5 transition-colors hover:border-ink/30">
+          <a href={url(`/elements/${slugOf(prev)}`)} rel="prev" class="rounded-md border border-hairline bg-elevated p-5 transition-colors hover:border-ink/30">
             <span class="text-xs text-mute">← Previous · {prev.number}</span>
             <span class="mt-1 block font-semibold"><Spell text={prev.name} /> ({prev.symbol})</span>
           </a>
@@ -312,7 +313,7 @@ const notes = fieldGuide[el.symbol];
       }
       {
         next && (
-          <a href={`/elements/${slugOf(next)}`} rel="next" class="rounded-md border border-hairline bg-elevated p-5 text-right transition-colors hover:border-ink/30">
+          <a href={url(`/elements/${slugOf(next)}`)} rel="next" class="rounded-md border border-hairline bg-elevated p-5 text-right transition-colors hover:border-ink/30">
             <span class="text-xs text-mute">Next · {next.number} →</span>
             <span class="mt-1 block font-semibold"><Spell text={next.name} /> ({next.symbol})</span>
           </a>

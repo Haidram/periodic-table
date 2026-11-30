@@ -1,20 +1,22 @@
 ---
+import { url } from '../lib/elements';
 import Logo from './Logo.astro';
 import ThemeSwitcher from './ThemeSwitcher.astro';
 import UnitSwitcher from './UnitSwitcher.astro';
 
 const path = Astro.url.pathname;
 const links = [
-  { href: '/', label: 'Table' },
-  { href: '/elements', label: 'All Elements' },
-  { href: '/learn', label: 'Learn', badge: 'Soon' },
+  { href: url('/'), label: 'Table' },
+  { href: url('/elements'), label: 'All Elements' },
+  { href: url('/learn'), label: 'Learn', badge: 'Soon' },
 ];
-const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+const home = url('/');
+const isActive = (href: string) => (href === home ? path.replace(/\/$/, '') === home.replace(/\/$/, '') : path.startsWith(href));
 ---
 
 <header class="sticky top-0 z-40 border-b border-hairline bg-canvas/85 backdrop-blur-md">
   <nav class="mx-auto flex h-14 max-w-[1200px] items-center gap-2 px-4 sm:px-6" aria-label="Main">
-    <a href="/" class="mr-2 flex items-center gap-2 rounded-sm text-[15px] font-semibold tracking-[-0.3px] text-ink" translate="no">
+    <a href={url('/')} class="mr-2 flex items-center gap-2 rounded-sm text-[15px] font-semibold tracking-[-0.3px] text-ink" translate="no">
       <Logo class="size-5" />
       <span class="max-sm:sr-only">Periodic Table Free</span>
     </a>

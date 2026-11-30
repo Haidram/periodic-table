@@ -1,5 +1,5 @@
 ---
-import { CATEGORIES, elements, position, rarity, slugOf, stateAt, type Category } from '../lib/elements';
+import { CATEGORIES, elements, position, rarity, slugOf, stateAt, url, type Category } from '../lib/elements';
 
 const DMIN = Math.log10(0.00008988);
 const DMAX = Math.log10(22.59);
@@ -18,7 +18,7 @@ const cells = elements.map((el) => {
   const abund = rarity(el).level;
   return {
     el,
-    href: `/elements/${slugOf(el)}`,
+    href: url(`/elements/${slugOf(el)}`),
     style: [
       `grid-row:${pos.row}`,
       `grid-column:${pos.col}`,

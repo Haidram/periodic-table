@@ -1,7 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import PeriodicTable from '../components/PeriodicTable.astro';
-import { SITE } from '../lib/elements';
+import { SITE, url } from '../lib/elements';
 
 const features = [
   {
@@ -80,7 +80,7 @@ const jsonLd = [
         <a href="#table" class="inline-flex h-11 w-full items-center justify-center rounded-pill bg-ink px-5 font-medium text-on-ink transition-colors hover:bg-ink/85 sm:w-auto">
           Explore the Table
         </a>
-        <a href="/elements" class="inline-flex h-11 w-full items-center justify-center rounded-pill border border-hairline bg-elevated px-5 font-medium text-ink shadow-whisper transition-colors hover:bg-hairline-soft sm:w-auto">
+        <a href={url('/elements')} class="inline-flex h-11 w-full items-center justify-center rounded-pill border border-hairline bg-elevated px-5 font-medium text-ink shadow-whisper transition-colors hover:bg-hairline-soft sm:w-auto">
           Browse All Elements
         </a>
       </div>
@@ -137,7 +137,7 @@ const jsonLd = [
   <section class="mx-auto mt-28 max-w-[1200px] px-4 text-center sm:px-6">
     <h2 class="text-[32px] leading-10 font-semibold tracking-[-1.4px] text-balance md:text-display md:tracking-[-2.4px]">Know your elements.</h2>
     <p class="mx-auto mt-4 max-w-md text-body">Every element has its own page with properties, supply data and uses.</p>
-    <a href="/elements" class="mt-8 inline-flex h-11 items-center rounded-pill bg-ink px-5 font-medium text-on-ink transition-colors hover:bg-ink/85">
+    <a href={url('/elements')} class="mt-8 inline-flex h-11 items-center rounded-pill bg-ink px-5 font-medium text-on-ink transition-colors hover:bg-ink/85">
       Browse All 118 Elements
     </a>
   </section>

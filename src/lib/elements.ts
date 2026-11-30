@@ -26,6 +26,10 @@ export const CATEGORIES: Record<Category, { label: string; color: string }> = {
   unknown: { label: 'Unknown properties', color: '#a1a1a1' },
 };
 
+/** Prefix a root-relative path with the deploy base (e.g. "/periodic-table" on GitHub Pages). */
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
+export const url = (path: string) => (path === '/' ? BASE || '/' : BASE + path);
+
 export const slugOf = (el: Pick<Element, 'name'>) => el.name.toLowerCase();
 
 /** Grid placement: main body rows 1–7, f-block rows 9–10 (row 8 is a spacer). */

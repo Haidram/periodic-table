@@ -5,7 +5,9 @@ import sitemap from '@astrojs/sitemap';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://periodictablefree.com',
+  // GitHub Pages builds set SITE / BASE_PATH (see .github/workflows/deploy.yml).
+  site: process.env.SITE ?? 'https://periodictablefree.com',
+  base: process.env.BASE_PATH ?? '/',
   trailingSlash: 'never',
   integrations: [sitemap()],
   fonts: [
