@@ -22,7 +22,7 @@ import { LEGAL_UPDATED } from '../data/sitePages';
   <h2>Who we are</h2>
   <p>
     This policy covers <span translate="no">{SITE.domain}</span> ("the site", "we", "us"). If you have any questions about it,
-    contact us at <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
+    send us a message through our <a href={url('/contact')}>Contact page</a>.
   </p>
 
   <h2>Information stored in your browser</h2>
@@ -50,10 +50,10 @@ import { LEGAL_UPDATED } from '../data/sitePages';
 
   <h2>Information you send us</h2>
   <p>
-    If you email us, including through the form on our <a href={url('/contact')}>Contact page</a>, we receive your email
-    address and whatever you include in your message. We use it only to reply and to fix any issue you report. We do not
-    add you to mailing lists or share your details with anyone else, and we delete correspondence when it is no longer
-    needed.
+    If you use the form on our <a href={url('/contact')}>Contact page</a>, we receive your name, your email address and
+    whatever you include in your message. Submissions are processed and stored by Netlify Forms on our behalf. We use
+    them only to reply and to fix any issue you report. We do not add you to mailing lists or share your details with
+    anyone else, and we delete messages when they are no longer needed.
   </p>
 
   <h2>Third parties</h2>
@@ -65,8 +65,8 @@ import { LEGAL_UPDATED } from '../data/sitePages';
 
   <h2>Children</h2>
   <p>
-    The site is designed to be used by students of all ages. Because we do not collect personal information through the
-    site itself, no account or parental consent is needed to use it. If a child has emailed us and a parent or guardian
+    The site is designed to be used by students of all ages. Using the table does not require any personal information,
+    so no account or parental consent is needed. Only the optional contact form asks for a name and email address. If a child has sent us a message and a parent or guardian
     would like that message deleted, please contact us.
   </p>
 
@@ -74,8 +74,8 @@ import { LEGAL_UPDATED } from '../data/sitePages';
   <p>
     Depending on where you live, including under the UK GDPR, the EU GDPR and US state privacy laws, you may have the
     right to access, correct or delete personal information we hold about you, or to object to how it is used. As we
-    hold very little, the only data likely to apply is email correspondence. To make a request, email
-    <a href={`mailto:${SITE.email}`}>{SITE.email}</a>. You also have the right to complain to your local data protection
+    hold very little, the only data likely to apply is messages sent through our contact form. To make a request,
+    use our <a href={url('/contact')}>Contact page</a>. You also have the right to complain to your local data protection
     authority.
   </p>
 

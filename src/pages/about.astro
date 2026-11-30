@@ -1,6 +1,6 @@
 ---
 import InfoPage from '../layouts/InfoPage.astro';
-import { SITE, url } from '../lib/elements';
+import { url } from '../lib/elements';
 ---
 
 <InfoPage
@@ -54,7 +54,7 @@ import { SITE, url } from '../lib/elements';
 
   <h2>Get in touch</h2>
   <p>
-    Questions, corrections and ideas are always welcome. Visit our <a href={url('/contact')}>Contact page</a> or email
-    <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
+    Questions, corrections and ideas are always welcome. Send us a message through our
+    <a href={url('/contact')}>Contact page</a>.
   </p>
 </InfoPage>
