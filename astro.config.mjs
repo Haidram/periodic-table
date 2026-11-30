@@ -5,7 +5,7 @@ import sitemap from '@astrojs/sitemap';
 
 // https://astro.build/config
 export default defineConfig({
-  // GitHub Pages builds set SITE / BASE_PATH (see .github/workflows/deploy.yml).
+  // Optional overrides for hosting under another domain or a sub-path.
   site: process.env.SITE ?? 'https://periodictablefree.com',
   base: process.env.BASE_PATH ?? '/',
   trailingSlash: 'never',
