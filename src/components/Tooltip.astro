@@ -20,11 +20,21 @@
   let current: HTMLElement | null = null;
 
   // Move titles to data-tip (head elements and SVG <title> are left alone).
-  for (const el of document.body.querySelectorAll<HTMLElement>('[title]')) {
+  function adopt(el: HTMLElement) {
     el.dataset.tip = el.title;
     if (el.tagName === 'ABBR') el.setAttribute('aria-description', el.title);
     el.removeAttribute('title');
   }
+  document.body.querySelectorAll<HTMLElement>('[title]').forEach(adopt);
+  // Pick up titles added later by scripts (e.g. the table's inspector).
+  new MutationObserver((records) => {
+    for (const r of records)
+      for (const n of r.addedNodes)
+        if (n instanceof HTMLElement) {
+          if (n.hasAttribute('title')) adopt(n);
+          n.querySelectorAll<HTMLElement>('[title]').forEach(adopt);
+        }
+  }).observe(document.body, { childList: true, subtree: true });
 
   function show(el: HTMLElement) {
     current = el;

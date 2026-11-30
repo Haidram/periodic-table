@@ -170,7 +170,7 @@ const views = [
           <div class="ins-tile flex aspect-square h-full max-h-40 shrink-0 flex-col justify-between rounded-sm p-2 lg:p-3">
             <span class="font-mono text-xs tabular-nums" data-f="number"></span>
             <span class="text-3xl font-semibold tracking-[-1.2px] lg:text-5xl lg:tracking-[-2px]" data-f="symbol" translate="no"></span>
-            <span class="truncate font-mono text-[11px] tabular-nums" data-f="mass"></span>
+            <span aria-hidden="true"></span>
           </div>
           <div class="flex min-w-0 flex-1 flex-col justify-between gap-2">
             <div class="min-w-0">
@@ -182,6 +182,10 @@ const views = [
               </div>
             </div>
             <dl class="grid grid-cols-3 gap-x-3 gap-y-1 text-xs">
+              <div class="ins-stat min-w-0" data-stat="mass">
+                <dt class="text-mute">Atomic mass</dt>
+                <dd class="truncate font-medium tabular-nums text-ink" data-f="mass"></dd>
+              </div>
               <div class="ins-stat min-w-0" data-stat="density">
                 <dt class="text-mute">Density</dt>
                 <dd class="truncate font-medium tabular-nums text-ink" data-f="density"></dd>
@@ -198,7 +202,7 @@ const views = [
                 <dt class="text-mute">Charges</dt>
                 <dd class="truncate font-medium tabular-nums text-ink" data-f="charges"></dd>
               </div>
-              <div class="ins-stat col-span-2 min-w-0" data-stat="en">
+              <div class="ins-stat min-w-0" data-stat="en">
                 <dt class="text-mute">Electronegativity</dt>
                 <dd class="truncate font-medium tabular-nums text-ink" data-f="en"></dd>
               </div>
@@ -478,7 +482,7 @@ const views = [
     }
     f('number').textContent = String(el.number);
     f('symbol').textContent = el.symbol;
-    f('mass').textContent = formatMass(el.mass);
+    f('mass').innerHTML = `${formatMass(el.mass)} ${abbrHtml(ABBR.u)}`;
     const units = currentUnits();
     f('name').textContent = spell(el.name, units);
     f('category').textContent = cat.label;
