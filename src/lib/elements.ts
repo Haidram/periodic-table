@@ -5,7 +5,7 @@ export { elements };
 export type { Category, Element };
 
 export const SITE = {
-  name: 'Periodic Table Free',
+  name: 'Periodic Table',
   domain: 'periodictablefree.com',
   url: 'https://periodictablefree.com',
   description:
