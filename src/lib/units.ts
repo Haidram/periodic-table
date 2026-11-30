@@ -90,6 +90,15 @@ const US_SPELLING: [RegExp, string][] = [
   [/litre/gi, 'liter'],
   [/metre/gi, 'meter'],
   [/colour/gi, 'color'],
+  [/odour/gi, 'odor'],
+  [/grey/gi, 'gray'],
+  [/jewellery/gi, 'jewelry'],
+  [/anaesthetic/gi, 'anesthetic'],
+  [/aeroplane/gi, 'airplane'],
+  [/crystallis/gi, 'crystalliz'],
+  [/oxidis/gi, 'oxidiz'],
+  [/anodis/gi, 'anodiz'],
+  [/vaporis/gi, 'vaporiz'],
 ];
 
 /** Convert British spellings in `text` to American ones, preserving case. */
