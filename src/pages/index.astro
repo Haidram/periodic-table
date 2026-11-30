@@ -1,6 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import PeriodicTable from '../components/PeriodicTable.astro';
+import Spell from '../components/Spell.astro';
 import { SITE, url } from '../lib/elements';
 
 const features = [
@@ -16,8 +17,8 @@ const features = [
   },
   {
     eyebrow: 'Explore',
-    title: 'Four Ways to See the Table',
-    body: 'Switch between category, rarity and density heatmaps, or drag the temperature slider to watch elements melt and boil.',
+    title: 'Five Ways to See the Table',
+    body: 'Switch between category, rarity, density and charge views, or drag the temperature slider to watch elements melt and boil.',
   },
   {
     eyebrow: 'Coming Soon',
@@ -26,18 +27,83 @@ const features = [
   },
 ];
 
+// Answers may contain simple HTML (links only). The same markup is rendered on the page and
+// sent in the FAQPage JSON-LD, so the structured data always matches the visible text.
+const link = (path: string, text: string) => `<a href="${new URL(url(path), Astro.site)}">${text}</a>`;
+const el = (name: string) => link(`/elements/${name.toLowerCase()}`, name);
+
 const faqs = [
   {
     q: 'What is the periodic table?',
-    a: 'The periodic table arranges all 118 known chemical elements by atomic number, the number of protons in each atom. Elements in the same column (group) share similar chemical behavior, while each row (period) adds a new electron shell.',
+    a: 'The periodic table is a chart of all 118 known chemical elements, arranged in order of atomic number, the number of protons in each atom’s nucleus. Elements in the same column (group) share similar chemical behaviour, while each row (period) adds a new electron shell, so the table lets you predict how an element will behave from where it sits.',
+  },
+  {
+    q: 'What are the 1 to 118 elements?',
+    a: `The 118 elements run from ${el('Hydrogen')} (1), the lightest, to ${el('Oganesson')} (118), the heaviest known. Elements 1 to 94 occur naturally on Earth, and 95 to 118 have only been made in reactors and particle accelerators. You can see every element with its name, symbol and atomic number on the table above or in the ${link('/elements', 'list of all 118 elements')}.`,
+  },
+  {
+    q: 'What are the 1 to 30 elements?',
+    a: 'The first 30 elements are: 1 hydrogen (H), 2 helium (He), 3 lithium (Li), 4 beryllium (Be), 5 boron (B), 6 carbon (C), 7 nitrogen (N), 8 oxygen (O), 9 fluorine (F), 10 neon (Ne), 11 sodium (Na), 12 magnesium (Mg), 13 aluminium (Al), 14 silicon (Si), 15 phosphorus (P), 16 sulfur (S), 17 chlorine (Cl), 18 argon (Ar), 19 potassium (K), 20 calcium (Ca), 21 scandium (Sc), 22 titanium (Ti), 23 vanadium (V), 24 chromium (Cr), 25 manganese (Mn), 26 iron (Fe), 27 cobalt (Co), 28 nickel (Ni), 29 copper (Cu) and 30 zinc (Zn).',
+  },
+  {
+    q: 'What is “I love you” in the periodic table?',
+    a: `“I love you” can be spelled with element symbols as I-Lu-V-U: ${el('Iodine')} (I), ${el('Lutetium')} (Lu), ${el('Vanadium')} (V) and ${el('Uranium')} (U). There is no “o” symbol, so the vowels are dropped, giving “I LuV U”.`,
+  },
+  {
+    q: 'Is there a 120 element?',
+    a: 'Not yet. Oganesson (118) is the heaviest element ever confirmed, and no atom of element 120 (unbinilium) or element 119 (ununennium) has been observed. Laboratories in the United States, Russia, Japan and China are actively trying to make them, and if element 120 is created it would start an eighth period as an alkaline earth metal below radium.',
+  },
+  {
+    q: 'How do you say cute in elements?',
+    a: `“Cute” is spelled Cu-Te, using ${el('Copper')} (Cu, element 29) and ${el('Tellurium')} (Te, element 52).`,
+  },
+  {
+    q: 'What is the king of all elements?',
+    a: `${el('Carbon')} is often called the king of elements because it can bond to itself in long chains and rings, forming millions of compounds, including every molecule of life. ${el('Gold')} is traditionally known as the king of metals.`,
+  },
+  {
+    q: 'How many elements are on the periodic table?',
+    a: 'There are 118 confirmed elements on the periodic table. The most recent four, nihonium (113), moscovium (115), tennessine (117) and oganesson (118), were officially named in 2016, completing the seventh row.',
+  },
+  {
+    q: 'What is 67 on the periodic table?',
+    a: `Element 67 is ${el('Holmium')} (Ho), a soft, silvery rare earth metal in the lanthanide series with an atomic mass of 164.93. It has the highest magnetic moment of any naturally occurring element and is used in powerful magnets, medical and surgical lasers, and nuclear control rods. It was discovered in 1878 and is named after Holmia, the Latin name for Stockholm.`,
+  },
+  {
+    q: 'What is the periodic table arrangement?',
+    a: 'Elements are arranged left to right and top to bottom in order of increasing atomic number. The table has 18 columns (groups) and 7 rows (periods), with the lanthanides and actinides shown in two separate rows underneath to keep it a manageable width. Metals sit on the left and centre, nonmetals on the upper right, and metalloids form a staircase between them.',
+  },
+  {
+    q: 'How is the periodic table organized?',
+    a: 'The periodic table is organized by atomic number and electron configuration. A new row (period) begins each time electrons start filling a new shell, and elements with the same number of outer (valence) electrons line up in the same column (group). The table also divides into s, p, d and f blocks according to which orbital is being filled, which is why similar properties repeat at regular intervals.',
+  },
+  {
+    q: 'What are the vertical columns on the periodic table called?',
+    a: 'The vertical columns on the periodic table are called groups, or sometimes families. There are 18 groups, numbered 1 to 18 from left to right. Elements in the same group have the same number of valence electrons and react in similar ways, for example the alkali metals (group 1), halogens (group 17) and noble gases (group 18).',
+  },
+  {
+    q: 'What is a period on the periodic table?',
+    a: 'A period is a horizontal row of the periodic table. There are seven periods, and the period number tells you how many electron shells an element’s atoms have. Moving across a period, each element gains one proton and one electron, and properties change gradually from reactive metals on the left to nonmetals and noble gases on the right.',
   },
   {
     q: 'Who created the periodic table?',
-    a: 'Dmitri Mendeleev published the first widely recognized periodic table in 1869, leaving gaps for elements not yet discovered and correctly predicting the properties of gallium, scandium and germanium. Henry Moseley later showed in 1913 that atomic number, not atomic weight, is the true ordering principle.',
+    a: 'Russian chemist Dmitri Mendeleev created the periodic table in 1869. He left gaps for elements not yet discovered and correctly predicted the properties of gallium, scandium and germanium. In 1913 Henry Moseley showed that atomic number, not atomic weight, is the true ordering principle, which gives the modern table its shape.',
   },
   {
-    q: 'How many elements are there?',
-    a: 'There are 118 confirmed elements. Elements 1 to 94 occur naturally on Earth (some only in trace amounts); the rest have only been made in reactors or particle accelerators. Oganesson (118) is the heaviest known.',
+    q: 'How do you read a periodic table?',
+    a: 'Each square shows one element: the atomic number (number of protons) at the top, the one- or two-letter chemical symbol in the centre, and usually the element’s name and atomic mass below. The column tells you the group, and so how the element reacts; the row tells you the period, and so how many electron shells it has. Colours mark element families such as alkali metals, transition metals and noble gases. On this table, hover or tap any square to see its full details.',
+  },
+  {
+    q: 'Where are the metals and nonmetals on the periodic table?',
+    a: 'Metals fill the left side and centre of the table and make up about three quarters of all elements. Nonmetals sit in the upper right, with hydrogen as the exception at the top left. Metalloids such as boron, silicon and arsenic form a diagonal staircase between the two.',
+  },
+  {
+    q: 'How does electronegativity change across the periodic table?',
+    a: 'Electronegativity generally increases from left to right across a period and decreases from top to bottom down a group. Fluorine is the most electronegative element at 3.98 on the Pauling scale, while caesium and francium are among the least, at about 0.79.',
+  },
+  {
+    q: 'How do I find an element’s charge on the periodic table?',
+    a: 'Choose the Charge view above the table. Each square then shows the element’s most common ionic charge, and hovering it lists every common charge. Group 1 elements form +1 ions, group 2 form +2, group 17 form −1, and group 16 elements such as oxygen usually form −2.',
   },
   {
     q: 'What does “top supply country” mean?',
@@ -58,6 +124,19 @@ const jsonLd = [
   },
   {
     '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'Interactive Periodic Table of Elements',
+    url: SITE.url,
+    description: SITE.description,
+    applicationCategory: 'EducationalApplication',
+    operatingSystem: 'Any',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    image: `${SITE.url}/og-image.png`,
+    about: { '@type': 'Thing', name: 'Periodic table', sameAs: 'https://en.wikipedia.org/wiki/Periodic_table' },
+  },
+  {
+    '@context': 'https://schema.org',
     '@type': 'FAQPage',
     mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
   },
@@ -71,10 +150,11 @@ const jsonLd = [
     <div class="mx-auto max-w-[1200px] px-4 pt-16 pb-10 text-center sm:px-6 md:pt-24">
       <p class="eyebrow">118 Elements · Free · No Sign-Up</p>
       <h1 class="mx-auto mt-4 max-w-3xl text-[36px] leading-[40px] font-semibold tracking-[-1.6px] text-balance text-ink md:text-display md:tracking-[-2.4px]">
-        The periodic table, with the facts that matter.
+        The periodic table of elements, with the facts that matter.
       </h1>
       <p class="mx-auto mt-5 max-w-xl text-base text-pretty text-body">
-        Hover any element to see its density, the country that supplies most of it, and how rare it really is.
+        A free, labeled periodic table with names, atomic mass, charges and electronegativity. Hover any element to see
+        its density, the country that supplies most of it, and how rare it really is.
       </p>
       <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
         <a href="#table" class="inline-flex h-11 w-full items-center justify-center rounded-pill bg-ink px-5 font-medium text-on-ink transition-colors hover:bg-ink/85 sm:w-auto">
@@ -108,6 +188,84 @@ const jsonLd = [
     </div>
   </section>
 
+  <!-- About (long-form) -->
+  <section class="mx-auto mt-28 max-w-[1200px] px-4 sm:px-6" aria-labelledby="about-title">
+    <div class="grid gap-10 md:grid-cols-[1fr_2fr]">
+      <div>
+        <p class="eyebrow">About the Tool</p>
+        <h2 id="about-title" class="mt-3 text-[28px] leading-9 font-semibold tracking-[-1px] text-balance md:text-heading md:tracking-[-1.28px]">
+          The periodic table of elements, labeled and interactive
+        </h2>
+      </div>
+      <div class="about max-w-[68ch] text-pretty text-body">
+        <p>
+          The periodic table is the single most useful chart in chemistry. It arranges all 118 known chemical elements in
+          order of atomic number, the number of protons in each atom’s nucleus, so that elements with similar properties
+          line up in the same column. This free tool turns that chart into a labeled periodic table you can actually
+          explore: every square shows the element’s symbol and atomic number, and hovering or tapping it reveals the full
+          name, atomic mass, common charges, electronegativity, density and the country that produces most of it.
+        </p>
+
+        <h3>A periodic table with names, symbols and atomic mass</h3>
+        <p>
+          Most printed charts force a choice between being readable and being complete. Here the grid stays clean, while
+          the Element Inspector fills in the details as you move across it. Point at Fe and you will see iron, an atomic
+          mass of 55.845, charges of +3 and +2, and an electronegativity of 1.83. Click through and every element has its
+          own page with its electron configuration, melting and boiling points, discovery date and everyday uses. If you
+          would rather scan a list, <a href={url('/elements')}>All Elements</a> gives you the periodic table of elements
+          with names and symbols in a single table.
+        </p>
+
+        <h3>Periodic table groups and periods</h3>
+        <p>
+          The 18 vertical columns are called groups, and the seven horizontal rows are periods. Elements in a group share
+          the same number of outer (valence) electrons, which is why they react in similar ways: the alkali metals in
+          group 1 all react vigorously with water, while the noble gases in group 18 barely react at all. Moving along a
+          period, each element adds one proton and one electron, and properties shift gradually from reactive metals on
+          the left to nonmetals on the right. The two rows below the main table, the lanthanides and actinides, belong to
+          periods 6 and 7 and are pulled out only to keep the chart a sensible width.
+        </p>
+
+        <h3>Periodic table metals and nonmetals</h3>
+        <p>
+          The default Category view <Spell text="colours" /> the table by element family, so metals and nonmetals are easy
+          to tell apart at a glance. Roughly three quarters of the elements are metals: the alkali and alkaline earth
+          metals, transition metals, post-transition metals, lanthanides and actinides. Reactive nonmetals, halogens and
+          noble gases cluster in the upper right, and the metalloids, such as silicon, germanium and arsenic, form a
+          staircase between the two. Select any category in the legend to highlight just those elements.
+        </p>
+
+        <h3>Periodic table with charges and electronegativity</h3>
+        <p>
+          Switch to the Charge view and every square shows its most common ionic charge, from +1 for sodium and potassium
+          to −1 for the halogens and −2 for oxygen and sulfur. Positive charges are shaded orange and negative charges
+          blue, so the pattern across the groups jumps out. The inspector also lists electronegativity on the Pauling
+          scale, a measure of how strongly an atom pulls on shared electrons. On an electronegativity periodic table,
+          values rise from left to right and from bottom to top, peaking at fluorine (3.98) and falling to 0.79 for
+          <Spell text="caesium" /> and francium. Seeing charges and electronegativity side by side helps you predict
+          whether two elements will form an ionic or a covalent bond.
+        </p>
+
+        <h3>More ways to read the table</h3>
+        <p>
+          Three more views reveal patterns most charts leave out. Rarity shades each element by its abundance in Earth’s
+          crust, Density does the same for how heavy each material is, and State lets you drag a temperature slider from
+          absolute zero to 6,000 kelvin to watch elements melt and boil. Every view is saved in the page address, so you
+          can share the exact table you are looking at.
+        </p>
+
+        <h3>Free, fast and made for learning</h3>
+        <p>
+          This periodic table is free to use, with no sign-up and no app to install. It works on phones, tablets and
+          laptops, supports keyboard navigation with the arrow keys, offers light and dark themes, and switches between
+          UK and US spelling and units. Students can use it for homework and exam revision, teachers can project it in
+          class, and anyone curious can find out which country supplies most of the world’s lithium or just how rare
+          platinum really is.
+        </p>
+      </div>
+    </div>
+  </section>
+
   <!-- FAQ -->
   <section class="mx-auto mt-28 max-w-[1200px] px-4 sm:px-6" aria-labelledby="faq-title">
     <div class="grid gap-10 md:grid-cols-[1fr_2fr]">
@@ -125,7 +283,7 @@ const jsonLd = [
                 {f.q}
                 <span class="text-mute transition-transform group-open:rotate-45 motion-reduce:transition-none" aria-hidden="true">+</span>
               </summary>
-              <p class="mt-3 text-sm text-pretty text-body">{f.a}</p>
+              <p class="faq-answer mt-3 text-sm text-pretty text-body" set:html={f.a} />
             </details>
           ))
         }
@@ -142,3 +300,23 @@ const jsonLd = [
     </a>
   </section>
 </Layout>
+
+<style>
+  .about > * + * {
+    margin-top: 1rem;
+  }
+  .about h3 {
+    margin-top: 2rem;
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+    font-weight: 600;
+    letter-spacing: -0.4px;
+    color: var(--color-ink);
+  }
+  .about a,
+  .faq-answer :global(a) {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+</style>

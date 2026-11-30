@@ -20,7 +20,7 @@ import { supply } from '../../data/supply';
 import Measure from '../../components/Measure.astro';
 import Spell from '../../components/Spell.astro';
 import { ABBR, BLOCK_NAMES, type MeasureKind } from '../../lib/units';
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import { photos } from '../../data/photos';
 import { fieldGuide } from '../../data/fieldguide';
@@ -86,9 +86,21 @@ const here = position(el);
 const photoSrc = Object.entries(photoFiles).find(([path]) => path.split('/').pop()!.split('.')[0] === el.symbol)?.[1].default;
 const photo = photos[el.symbol];
 const notes = fieldGuide[el.symbol];
+
+// Share card: the element's photo when we have one, otherwise the site-wide card.
+const ogPhoto = photoSrc && photo ? await getImage({ src: photoSrc, width: Math.min(1200, photoSrc.width), format: 'jpg' }) : null;
+const ogImage = ogPhoto
+  ? {
+      src: ogPhoto.src,
+      width: Number(ogPhoto.attributes.width),
+      height: Number(ogPhoto.attributes.height),
+      alt: `Photo of ${el.name} (${el.symbol}), element ${el.number} on the periodic table: ${photo!.shows}`,
+      type: 'image/jpeg',
+    }
+  : undefined;
 ---
 
-<Layout title={`${el.name} (${el.symbol}) Element Facts`} description={description} jsonLd={jsonLd}>
+<Layout title={`${el.name} (${el.symbol}): Atomic Mass, Charges & Facts`} description={description} jsonLd={jsonLd} image={ogImage} ogType="article">
   <div class="mx-auto max-w-[1200px] px-4 pt-8 sm:px-6">
     <nav aria-label="Breadcrumb" class="text-sm text-mute">
       <ol class="flex flex-wrap items-center gap-1.5">

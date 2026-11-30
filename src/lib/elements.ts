@@ -8,8 +8,11 @@ export const SITE = {
   name: 'Periodic Table',
   domain: 'periodictablefree.com',
   url: 'https://periodictablefree.com',
+  homeTitle: 'Periodic Table of Elements: Labeled, With Names & Charges',
   description:
-    'A fast, free, interactive periodic table. Hover any element for its name, density, top producing country and how rare it is.',
+    'Free interactive periodic table of elements with names, symbols, atomic mass, charges, electronegativity and groups. Metals and nonmetals color-coded.',
+  imageAlt:
+    'Labeled periodic table of elements showing all 118 element symbols and atomic numbers, color-coded by group: metals, metalloids and nonmetals.',
 };
 
 export const CATEGORIES: Record<Category, { label: string; color: string }> = {
