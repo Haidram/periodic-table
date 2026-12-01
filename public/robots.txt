@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://periodictablefree.com/sitemap-index.xml
+Sitemap: https://periodictablefree.com/sitemap.xml
