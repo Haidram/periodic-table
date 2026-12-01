@@ -93,6 +93,15 @@ const imageUrl = new URL(image.src, Astro.site);
         apply(read());
       })();
     </script>
+    <!-- Google Tag Manager -->
+    <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-5TNBC6JN"></script>
+    <script is:inline>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag('js', new Date());
+    </script>
     <link rel="icon" type="image/png" href={url('/favicon-96x96.png')} sizes="96x96" />
     <link rel="icon" type="image/svg+xml" href={url('/favicon.svg')} />
     <link rel="shortcut icon" href={url('/favicon.ico')} />
