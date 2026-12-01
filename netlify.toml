@@ -4,3 +4,19 @@
 
 [build.environment]
   NODE_VERSION = "24"
+
+# Alternate (US / traditional British) spellings of element names -> canonical slugs.
+[[redirects]]
+  from = "/elements/aluminum"
+  to = "/elements/aluminium"
+  status = 301
+
+[[redirects]]
+  from = "/elements/cesium"
+  to = "/elements/caesium"
+  status = 301
+
+[[redirects]]
+  from = "/elements/sulphur"
+  to = "/elements/sulfur"
+  status = 301
