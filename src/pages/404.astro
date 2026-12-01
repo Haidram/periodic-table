@@ -1,0 +1,73 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ErrorPage from '../components/ErrorPage.astro';
+import { elements, slugOf, url } from '../lib/elements';
+
+// Compact lookup for the "Did you mean…?" hint: [slug, name, symbol].
+const lookup = elements.map((el) => [slugOf(el), el.name, el.symbol]);
+// Common alternate spellings that aren't the slugs we use.
+const aliases: Record<string, string> = {
+  aluminum: 'aluminium',
+  cesium: 'caesium',
+  sulphur: 'sulfur',
+};
+const elementsBase = url('/elements/');
+---
+
+<Layout title="Page Not Found" description="The page you were looking for could not be found." noindex>
+  <ErrorPage
+    code={404}
+    symbol="Nf"
+    name="Notfoundium"
+    eyebrow="Error 404"
+    heading="This element isn't on the table."
+    message="The page you were looking for doesn't exist. It may have moved, or the link may have a typo."
+  >
+    <p id="suggest" class="mt-6 text-body" hidden>
+      Did you mean <a id="suggest-link" class="font-medium text-ink underline underline-offset-[3px]" href="#"></a>?
+    </p>
+  </ErrorPage>
+</Layout>
+
+<script is:inline define:vars={{ lookup, aliases, elementsBase }}>
+  (() => {
+    // Take the last path segment, e.g. "/elements/Iron/" -> "iron".
+    const seg = decodeURIComponent(location.pathname.replace(/\/+$/, '').split('/').pop() || '')
+      .toLowerCase()
+      .replace(/\.html?$/, '')
+      .replace(/[^a-z]/g, '');
+    if (!seg) return;
+
+    const dist = (a, b) => {
+      const d = Array.from({ length: b.length + 1 }, (_, i) => i);
+      for (let i = 1; i <= a.length; i++) {
+        let prev = d[0];
+        d[0] = i;
+        for (let j = 1; j <= b.length; j++) {
+          const tmp = d[j];
+          d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+          prev = tmp;
+        }
+      }
+      return d[b.length];
+    };
+
+    let match =
+      lookup.find(([slug]) => slug === (aliases[seg] || seg)) ||
+      lookup.find(([, , symbol]) => symbol.toLowerCase() === seg);
+    if (!match && seg.length >= 4) {
+      let best = Infinity;
+      for (const el of lookup) {
+        const n = dist(seg, el[0]);
+        if (n < best) [best, match] = [n, el];
+      }
+      if (best > Math.max(2, Math.floor(seg.length / 4))) match = undefined;
+    }
+    if (!match) return;
+
+    const link = document.getElementById('suggest-link');
+    link.href = elementsBase + match[0];
+    link.textContent = match[1];
+    document.getElementById('suggest').hidden = false;
+  })();
+</script>

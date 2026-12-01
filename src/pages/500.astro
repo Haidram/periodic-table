@@ -1,0 +1,15 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ErrorPage from '../components/ErrorPage.astro';
+---
+
+<Layout title="Something Went Wrong" description="An unexpected error occurred. Please try again." noindex>
+  <ErrorPage
+    code={500}
+    symbol="Oo"
+    name="Oopsium"
+    eyebrow="Error 500"
+    heading="Something reacted unexpectedly."
+    message="An error occurred on our side. Please try again in a moment. If it keeps happening, let us know."
+  />
+</Layout>

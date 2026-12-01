@@ -1,0 +1,58 @@
+---
+/**
+ * Shared body for error pages (404, 500). Shows the status code as a mock
+ * periodic-table tile, a short explanation and links back into the site.
+ */
+import { url } from '../lib/elements';
+
+interface Props {
+  code: number;
+  /** Two-letter "symbol" for the mock tile. */
+  symbol: string;
+  /** Made-up "element" name shown on the tile. */
+  name: string;
+  eyebrow: string;
+  heading: string;
+  message: string;
+}
+
+const { code, symbol, name, eyebrow, heading, message } = Astro.props;
+---
+
+<section class="relative isolate overflow-hidden">
+  <div class="mesh pointer-events-none absolute inset-x-0 -top-24 -z-10 mx-auto h-[320px] max-w-[900px] opacity-50 dark:opacity-30" aria-hidden="true"></div>
+  <div class="mx-auto max-w-[760px] px-4 pt-16 pb-10 text-center sm:px-6 md:pt-24">
+    <div
+      class="mx-auto flex size-32 flex-col justify-between rounded-md border border-hairline bg-elevated p-3 text-left shadow-whisper"
+      aria-hidden="true"
+    >
+      <span class="font-mono text-xs text-mute">{code}</span>
+      <span class="text-[44px] leading-none font-semibold tracking-[-1.5px] text-ink">{symbol}</span>
+      <span class="truncate text-xs text-body">{name}</span>
+    </div>
+
+    <p class="eyebrow mt-10">{eyebrow}</p>
+    <h1 class="mt-3 text-[36px] leading-10 font-semibold tracking-[-1.6px] text-balance text-ink md:text-[48px] md:leading-[52px] md:tracking-[-2.2px]">
+      {heading}
+    </h1>
+    <p class="mx-auto mt-5 max-w-md text-lg text-pretty text-body">{message}</p>
+
+    <slot />
+
+    <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+      <a href={url('/')} class="inline-flex h-11 w-full items-center justify-center rounded-pill bg-ink px-5 font-medium text-on-ink transition-colors hover:bg-ink/85 sm:w-auto">
+        Back to the Table
+      </a>
+      <a
+        href={url('/elements')}
+        class="inline-flex h-11 w-full items-center justify-center rounded-pill border border-hairline bg-elevated px-5 font-medium text-ink shadow-whisper transition-colors hover:bg-hairline-soft sm:w-auto"
+      >
+        Browse All 118 Elements
+      </a>
+    </div>
+
+    <p class="mt-10 text-sm text-mute">
+      Think something is broken? <a class="text-ink underline underline-offset-[3px]" href={url('/contact')}>Let us know</a>.
+    </p>
+  </div>
+</section>

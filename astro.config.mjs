@@ -9,7 +9,7 @@ export default defineConfig({
   site: process.env.SITE ?? 'https://periodictablefree.com',
   base: process.env.BASE_PATH ?? '/',
   trailingSlash: 'never',
-  integrations: [sitemap({ filter: (page) => !page.includes('/contact/thanks') })],
+  integrations: [sitemap({ filter: (page) => !/\/(contact\/thanks|404|500)\/?$/.test(page) })],
   fonts: [
     {
       provider: fontProviders.google(),
