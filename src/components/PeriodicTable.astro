@@ -311,7 +311,7 @@ const views = [
 
   /* Category view: faint tint + a 2px top stripe */
   [data-view='category'] .cell {
-    background: color-mix(in srgb, var(--cat) 7%, var(--color-elevated));
+    background: color-mix(in srgb, var(--cat) var(--cat-tint), var(--color-elevated));
     box-shadow: inset 0 2px 0 var(--cat);
   }
   [data-view='category'] .cell:hover,
@@ -448,7 +448,7 @@ const views = [
     const r = rarity(el);
     const tile = content.querySelector<HTMLElement>('.ins-tile')!;
     if (view === 'category') {
-      tile.style.background = `color-mix(in srgb, ${cat.color} 12%, var(--color-elevated))`;
+      tile.style.background = `color-mix(in srgb, ${cat.color} var(--cat-tint-strong), var(--color-elevated))`;
       tile.style.color = '';
       tile.style.boxShadow = `inset 0 3px 0 ${cat.color}`;
     } else {

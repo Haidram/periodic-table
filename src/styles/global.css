@@ -46,6 +46,19 @@
   --color-on-ink: #ffffff;
 }
 
+/*
+ * How strongly element-category colors tint tiles. Light theme needs a
+ * heavier mix to read on white; dark theme keeps the original faint tint.
+ */
+:root {
+  --cat-tint: 18%;
+  --cat-tint-strong: 24%;
+}
+:root[data-theme="dark"] {
+  --cat-tint: 7%;
+  --cat-tint-strong: 12%;
+}
+
 @theme inline {
   --font-sans: var(--font-geist);
   --font-mono: var(--font-geist-mono);

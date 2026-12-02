@@ -116,7 +116,7 @@ const ogImage = ogPhoto
     <header class="mt-8 flex flex-col gap-8 md:flex-row md:items-end">
       <div
         class="flex size-36 shrink-0 flex-col justify-between rounded-lg border border-hairline p-4 md:size-44"
-        style={`background:color-mix(in srgb, ${cat.color} 8%, var(--color-elevated));box-shadow:inset 0 3px 0 ${cat.color}`}
+        style={`background:color-mix(in srgb, ${cat.color} var(--cat-tint-strong), var(--color-elevated));box-shadow:inset 0 3px 0 ${cat.color}`}
         aria-hidden="true"
       >
         <span class="font-mono text-sm tabular-nums">{el.number}</span>
