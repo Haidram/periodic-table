@@ -48,15 +48,15 @@
 
 /*
  * How strongly element-category colors tint tiles. Light theme needs a
- * heavier mix to read on white; dark theme keeps the original faint tint.
+ * heavier mix to read on white; dark theme needs less to stand out.
  */
 :root {
   --cat-tint: 18%;
   --cat-tint-strong: 24%;
 }
 :root[data-theme="dark"] {
-  --cat-tint: 7%;
-  --cat-tint-strong: 12%;
+  --cat-tint: 14%;
+  --cat-tint-strong: 20%;
 }
 
 @theme inline {
