@@ -3,7 +3,7 @@
 // Static pages are served straight from ./dist (see wrangler.jsonc). This script only
 // runs for /api/*, where it handles the Contact page form: it validates the submission
 // and emails it to CONTACT_TO through Cloudflare Email Routing, then redirects the
-// visitor to /contact/thanks.
+// visitor to /contact/thanks (the email itself is sent in the background).
 //
 // Setup (once):
 //   1. Cloudflare dashboard > periodictablefree.com > Email > Email Routing: enable it and
@@ -19,15 +19,16 @@ export default {
   /**
    * @param {Request} request
    * @param {{ ASSETS: Fetcher, CONTACT_EMAIL: any, CONTACT_TO: string, CONTACT_FROM: string }} env
+   * @param {ExecutionContext} ctx
    */
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
-    if (pathname === '/api/contact') return handleContact(request, env);
+    if (pathname === '/api/contact') return handleContact(request, env, ctx);
     return env.ASSETS.fetch(request);
   },
 };
 
-async function handleContact(request, env) {
+async function handleContact(request, env, ctx) {
   if (request.method !== 'POST') {
     return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'POST' } });
   }
@@ -76,12 +77,13 @@ async function handleContact(request, env) {
     domain: env.CONTACT_FROM.split('@')[1],
   });
 
-  try {
-    await env.CONTACT_EMAIL.send(new EmailMessage(env.CONTACT_FROM, env.CONTACT_TO, raw));
-  } catch (err) {
-    console.error('Contact email failed:', err);
-    return text('Sorry, your message could not be sent. Please try again later.', 502);
-  }
+  // Delivery through Email Routing takes several seconds, so send in the background
+  // and redirect right away. A failed send is only logged; the visitor still sees thanks.
+  ctx.waitUntil(
+    env.CONTACT_EMAIL.send(new EmailMessage(env.CONTACT_FROM, env.CONTACT_TO, raw)).catch((err) => {
+      console.error('Contact email failed:', err);
+    }),
+  );
 
   return thanks;
 }
