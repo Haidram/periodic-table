@@ -1,0 +1,5 @@
+# Alternate (US / traditional British) spellings of element names -> canonical slugs.
+# Read by Cloudflare Workers static assets (mirrors the redirects in netlify.toml).
+/elements/aluminum /elements/aluminium 301
+/elements/cesium /elements/caesium 301
+/elements/sulphur /elements/sulfur 301
