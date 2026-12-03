@@ -12,6 +12,7 @@
   --color-hairline: #ebebeb;
   --color-hairline-soft: #f2f2f2;
   --color-canvas: #fafafa;
+  --color-sunken: #f0f0f0;
   --color-elevated: #ffffff;
   --color-link: #0070f3;
   --color-link-deep: #0761d1;
@@ -82,6 +83,7 @@
   --color-hairline: #2e2e2e;
   --color-hairline-soft: #1c1c1c;
   --color-canvas: #0a0a0a;
+  --color-sunken: #111111;
   --color-elevated: #111111;
   --color-link: #3291ff;
   --color-link-deep: #6cb6ff;
