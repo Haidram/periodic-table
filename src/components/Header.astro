@@ -8,7 +8,7 @@ const path = Astro.url.pathname;
 const links = [
   { href: url('/'), label: 'Table' },
   { href: url('/elements'), label: 'All Elements' },
-  { href: url('/learn'), label: 'Learn', badge: 'Soon' },
+  { href: url('/learn'), label: 'Learn' },
 ];
 const home = url('/');
 const isActive = (href: string) => (href === home ? path.replace(/\/$/, '') === home.replace(/\/$/, '') : path.startsWith(href));

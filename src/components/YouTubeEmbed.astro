@@ -1,0 +1,97 @@
+---
+/**
+ * Looping YouTube embed. When the viewer pauses, a cover with our own play button is laid over the
+ * player so YouTube's "More videos" panel (suggestions from other channels) never shows. The video
+ * loops via `loop=1&playlist=<id>`, and the IFrame API restarts it too in case that is ignored.
+ */
+interface Props {
+  id: string;
+  title: string;
+}
+
+const { id, title } = Astro.props;
+const params = new URLSearchParams({
+  loop: '1',
+  playlist: id, // required for `loop` to work on a single video
+  rel: '0', // end-of-video suggestions limited to the same channel
+  modestbranding: '1',
+  playsinline: '1',
+  iv_load_policy: '3', // no annotations
+  enablejsapi: '1',
+});
+const src = `https://www.youtube-nocookie.com/embed/${id}?${params}`;
+const thumb = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+---
+
+<div class="yt-embed relative aspect-video w-full overflow-hidden rounded-md border border-hairline bg-black" data-yt-embed>
+  <iframe
+    class="absolute inset-0 h-full w-full"
+    src={src}
+    title={title}
+    loading="lazy"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+    referrerpolicy="strict-origin-when-cross-origin"
+    allowfullscreen></iframe>
+  <button
+    type="button"
+    class="yt-cover absolute inset-0 hidden cursor-pointer items-center justify-center bg-cover bg-center"
+    style={`background-image: url(${thumb})`}
+    aria-label={`Resume video: ${title}`}
+    data-yt-cover>
+    <span class="absolute inset-0 bg-black/40" aria-hidden="true"></span>
+    <span class="relative flex h-16 w-16 items-center justify-center rounded-full bg-white/95 text-black shadow-lg transition-transform hover:scale-105" aria-hidden="true">
+      <svg viewBox="0 0 24 24" class="ml-1 h-7 w-7" fill="currentColor"><path d="M8 5v14l11-7z"></path></svg>
+    </span>
+  </button>
+</div>
+
+<script>
+  type YTPlayer = { playVideo(): void; seekTo(s: number, allowSeekAhead: boolean): void };
+  type YTNamespace = { Player: new (el: HTMLIFrameElement, opts: object) => YTPlayer };
+  const w = window as unknown as { YT?: YTNamespace; onYouTubeIframeAPIReady?: () => void };
+
+  function setup() {
+    document.querySelectorAll<HTMLElement>('[data-yt-embed]').forEach((root) => {
+      if (root.dataset.ready) return;
+      root.dataset.ready = '1';
+      const iframe = root.querySelector('iframe')!;
+      const cover = root.querySelector<HTMLButtonElement>('[data-yt-cover]')!;
+      const show = (on: boolean) => {
+        cover.classList.toggle('hidden', !on);
+        cover.classList.toggle('flex', on);
+      };
+      const player = new w.YT!.Player(iframe, {
+        events: {
+          onStateChange: (e: { data: number }) => {
+            if (e.data === 2) show(true); // paused
+            else if (e.data === 1) show(false); // playing
+            else if (e.data === 0) {
+              // ended: restart so YouTube's end screen never appears
+              player.seekTo(0, true);
+              player.playVideo();
+            }
+          },
+        },
+      });
+      cover.addEventListener('click', () => {
+        show(false);
+        player.playVideo();
+      });
+    });
+  }
+
+  if (w.YT?.Player) setup();
+  else {
+    const prev = w.onYouTubeIframeAPIReady;
+    w.onYouTubeIframeAPIReady = () => {
+      prev?.();
+      setup();
+    };
+    if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
+      const s = document.createElement('script');
+      s.src = 'https://www.youtube.com/iframe_api';
+      s.async = true;
+      document.head.appendChild(s);
+    }
+  }
+</script>

@@ -2,6 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import PeriodicTable from '../components/PeriodicTable.astro';
 import Spell from '../components/Spell.astro';
+import YouTubeEmbed from '../components/YouTubeEmbed.astro';
 import { SITE, url } from '../lib/elements';
 import { SITE_PAGES } from '../data/sitePages';
 
@@ -22,7 +23,7 @@ const features = [
     body: 'Switch between category, rarity, density and charge views, or drag the temperature slider to watch elements melt and boil.',
   },
   {
-    eyebrow: 'Coming Soon',
+    eyebrow: 'Learn',
     title: 'Learn with Tricks',
     body: 'Memorable mnemonics for every group and period, so you can recite the table instead of just looking at it.',
   },
@@ -183,6 +184,17 @@ const jsonLd = [
   </section>
 
   <PeriodicTable />
+
+  <!-- Video -->
+  <section class="mx-auto mt-28 max-w-[1200px] px-4 sm:px-6" aria-labelledby="video-title">
+    <p class="eyebrow">Watch</p>
+    <h2 id="video-title" class="mt-3 max-w-2xl text-[28px] leading-9 font-semibold tracking-[-1px] text-balance md:text-heading md:tracking-[-1.28px]">
+      The periodic table in motion.
+    </h2>
+    <div class="mt-10 mx-auto max-w-[900px]">
+      <YouTubeEmbed id="8w8e7X3YDB8" title="Periodic table video" />
+    </div>
+  </section>
 
   <!-- Features -->
   <section class="mx-auto mt-28 max-w-[1200px] px-4 sm:px-6" aria-labelledby="features-title">
