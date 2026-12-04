@@ -1,4 +1,4 @@
----
+﻿---
 import { url } from '../lib/elements';
 import Layout from '../layouts/Layout.astro';
 import YouTubeEmbed from '../components/YouTubeEmbed.astro';
@@ -29,7 +29,15 @@ const planned = [
   <div class="mx-auto mt-12 grid max-w-[1200px] gap-4 px-4 sm:px-6 md:grid-cols-3">
     {
       planned.map((p) => (
-        <article class="rounded-md border border-hairline bg-elevated p-6">
+        <article class="relative rounded-md border border-hairline bg-elevated p-6">
+          <span class="absolute -top-3 -right-2 drop-shadow-[0_4px_8px_rgba(0,0,0,0.25)]">
+            <span class="block bg-ink py-1 pr-3 pl-4 text-[11px] font-semibold tracking-[0.08em] text-on-ink uppercase [clip-path:polygon(0_0,100%_0,100%_100%,0_100%,8px_50%)]">
+              Coming soon
+            </span>
+            <svg class="absolute top-full right-0 size-2 text-ink" viewBox="0 0 8 8" aria-hidden="true">
+              <path d="M0 0h8L0 8z" fill="currentColor" opacity="0.55" />
+            </svg>
+          </span>
           <h2 class="text-xl font-semibold tracking-[-0.4px]">{p.title}</h2>
           <p class="mt-2 text-sm text-body">{p.body}</p>
         </article>
