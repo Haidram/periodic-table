@@ -69,6 +69,23 @@ const imageUrl = new URL(image.src, Astro.site);
         mq.addEventListener('change', apply);
         apply();
       })();
+      // Hard refresh (Ctrl/Cmd+Shift+R, Ctrl/Shift+F5) forgets remembered picks: the last
+      // element inspected on the home page and the last trick viewed on /learn.
+      addEventListener(
+        'keydown',
+        (e) => {
+          const r = e.shiftKey && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r';
+          const f5 = e.key === 'F5' && (e.ctrlKey || e.shiftKey);
+          if (!r && !f5) return;
+          try {
+            localStorage.removeItem('pt-last-element');
+            localStorage.removeItem('learn-trick');
+          } catch {}
+          // The trick also lives in the URL hash on /learn; drop it so the reload starts at group 1.
+          if (/\/learn\/?$/.test(location.pathname) && location.hash) history.replaceState(null, '', location.pathname + location.search);
+        },
+        true,
+      );
       // UK vs US English (spelling + units). Defaults to the browser's locale.
       (() => {
         const root = document.documentElement;

@@ -2,15 +2,27 @@
 import { url } from '../lib/elements';
 import Layout from '../layouts/Layout.astro';
 import YouTubeEmbed from '../components/YouTubeEmbed.astro';
+import MnemonicSet from '../components/MnemonicSet.astro';
+import { MNEMONICS, MNEMONIC_SECTIONS } from '../data/mnemonics';
+
+const sections = (Object.keys(MNEMONIC_SECTIONS) as (keyof typeof MNEMONIC_SECTIONS)[]).map((key) => ({
+  key,
+  ...MNEMONIC_SECTIONS[key],
+  sets: MNEMONICS.filter((m) => m.section === key),
+}));
+const elementCount = MNEMONICS.reduce((n, m) => n + m.cues.length, 0);
 
 const planned = [
-  { title: 'Group Mnemonics', body: 'One memorable sentence per group, e.g. for group 1: H, Li, Na, K, Rb, Cs, Fr.' },
+  { title: 'Lanthanides & Actinides', body: 'Memory tricks for the two f-block rows, from lanthanum to lawrencium.' },
   { title: 'Period Walkthroughs', body: 'Learn each row left to right with short stories and spaced repetition.' },
   { title: 'Practice Quizzes', body: 'Symbol to name, name to position and blank-table challenges.' },
 ];
 ---
 
-<Layout title="Learn the Periodic Table with Tricks" description="Mnemonics and memory tricks to learn every group and period of the periodic table, plus a video walkthrough.">
+<Layout
+  title="Periodic Table Tricks in Hindi & Hinglish"
+  description={`Easy Hindi and Hinglish mnemonics to remember ${elementCount} elements of the periodic table: groups 1, 2 and 13–18 plus the 3d, 4d and 5d transition series.`}
+>
   <section class="relative isolate overflow-hidden">
     <div class="mesh pointer-events-none absolute inset-x-0 -top-24 -z-10 mx-auto h-[360px] max-w-[900px] opacity-60 dark:opacity-35" aria-hidden="true"></div>
     <div class="mx-auto max-w-[1200px] px-4 pt-20 pb-8 text-center sm:px-6">
@@ -19,14 +31,81 @@ const planned = [
         Learn the table with tricks that stick.
       </h1>
       <p class="mx-auto mt-5 max-w-lg text-pretty text-body">
-        Mnemonics for every group and period are on the way. In the meantime, explore the interactive table.
+        Hindi &amp; Hinglish memory tricks for {elementCount} elements. Read each sentence in order: every word or sound recalls one element symbol.
       </p>
-      <a href={url('/#table')} class="mt-8 inline-flex h-11 items-center rounded-pill bg-ink px-5 font-medium text-on-ink transition-colors hover:bg-ink/85">
-        Explore the Table
-      </a>
+      <div class="mt-8 flex flex-wrap justify-center gap-3">
+        <a href="#tricks" class="inline-flex h-11 items-center rounded-pill bg-ink px-5 font-medium text-on-ink transition-colors hover:bg-ink/85">
+          Start Learning
+        </a>
+        <a href={url('/#table')} class="inline-flex h-11 items-center rounded-pill border border-hairline bg-canvas px-5 font-medium text-ink transition-colors hover:border-mute">
+          Explore the Table
+        </a>
+      </div>
     </div>
   </section>
-  <div class="mx-auto mt-12 grid max-w-[1200px] gap-4 px-4 sm:px-6 md:grid-cols-3">
+
+  <div id="tricks" class="mx-auto mt-8 max-w-[960px] px-4 sm:px-6">
+    <nav aria-label="Choose a memory trick" class="rounded-md border border-hairline bg-elevated p-4 shadow-whisper" data-mn-picker>
+      {
+        sections.map((s) => (
+          <div class="flex flex-col gap-2 py-1.5 sm:flex-row sm:items-center sm:gap-4">
+            <p class="eyebrow w-36 shrink-0">{s.title}</p>
+            <ul class="flex flex-wrap gap-1.5">
+              {s.sets.map((m) => (
+                <li>
+                  <a href={`#${m.id}`} data-mn-link={m.id} class="mn-pick">
+                    {m.short}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </nav>
+    <!-- Pick the trick before first paint so the page never flashes every set. -->
+    <script is:inline define:vars={{ ids: MNEMONICS.map((m) => m.id) }}>
+      (() => {
+        let id = location.hash.slice(1);
+        if (!ids.includes(id)) {
+          try {
+            id = localStorage.getItem('learn-trick') ?? '';
+          } catch {}
+        }
+        if (!ids.includes(id)) id = ids[0];
+        window.__mnPick = id;
+        document.querySelectorAll('[data-mn-picker] [data-mn-link]').forEach((a) => a.setAttribute('aria-current', String(a.dataset.mnLink === id)));
+        const style = document.createElement('style');
+        style.id = 'mn-first-paint';
+        style.textContent = `[data-mn]:not(#${id}),[data-mn-section]:not(:has(#${id})){display:none}`;
+        document.head.appendChild(style);
+      })();
+    </script>
+
+    {
+      sections.map((s) => (
+        <section class="mt-16" aria-labelledby={`${s.key}-heading`} data-mn-section>
+          <p class="eyebrow">{s.key === 'main' ? 'Groups' : 'Groups 3–12'}</p>
+          <h2 id={`${s.key}-heading`} class="mt-3 text-[28px] leading-9 font-semibold tracking-[-1px] md:text-heading md:tracking-[-1.28px]">
+            {s.title}
+          </h2>
+          <p class="mt-2 text-body">{s.blurb}</p>
+          <div class="mt-10 flex flex-col gap-16">
+            {s.sets.map((m) => {
+              const i = MNEMONICS.indexOf(m);
+              return <MnemonicSet set={m} prev={MNEMONICS[i - 1] ?? null} next={MNEMONICS[i + 1] ?? null} />;
+            })}
+          </div>
+        </section>
+      ))
+    }
+
+    <p class="mt-12 text-sm text-mute">
+      Tricks for the lanthanides, actinides and period 7 transition metals are on the way.
+    </p>
+  </div>
+
+  <div class="mx-auto mt-20 grid max-w-[1200px] gap-4 px-4 sm:px-6 md:grid-cols-3">
     {
       planned.map((p) => (
         <article class="relative rounded-md border border-hairline bg-elevated p-6">
@@ -54,3 +133,68 @@ const planned = [
     </div>
   </section>
 </Layout>
+
+<style>
+  .mn-pick {
+    display: inline-flex;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--color-hairline);
+    background: var(--color-canvas);
+    padding: 4px 12px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-body);
+    transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+  }
+  .mn-pick:hover {
+    border-color: var(--color-mute);
+    color: var(--color-ink);
+  }
+  .mn-pick[aria-current='true'] {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-on-ink);
+  }
+</style>
+
+<script>
+  // Only one trick is shown at a time. The choice comes from the URL hash (shareable,
+  // Back works), else the last trick this visitor viewed, else the first (group 1).
+  const sets = [...document.querySelectorAll<HTMLElement>('[data-mn]')];
+  const sections = [...document.querySelectorAll<HTMLElement>('[data-mn-section]')];
+  const picks = [...document.querySelectorAll<HTMLAnchorElement>('[data-mn-picker] [data-mn-link]')];
+  const top = document.getElementById('tricks')!;
+  const ids = sets.map((s) => s.id);
+  const KEY = 'learn-trick';
+
+  const show = (want: string) => {
+    const id = ids.includes(want) ? want : ids[0];
+    for (const s of sets) s.hidden = s.id !== id;
+    for (const sec of sections) sec.hidden = !sec.querySelector(`#${id}`);
+    for (const p of picks) p.setAttribute('aria-current', String(p.dataset.mnLink === id));
+    try {
+      localStorage.setItem(KEY, id);
+    } catch {}
+    return id;
+  };
+
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('a[data-mn-link]');
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    const id = show(a.dataset.mnLink ?? '');
+    if (a.dataset.mnEl) document.getElementById(id)?.dispatchEvent(new CustomEvent('mn:select', { detail: Number(a.dataset.mnEl) }));
+    history.pushState(null, '', `#${id}`);
+    top.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+
+  // Back/Forward between tricks. Other anchors (e.g. "Start Learning" → #tricks) keep the current pick.
+  window.addEventListener('popstate', () => {
+    if (ids.includes(location.hash.slice(1))) show(location.hash.slice(1));
+  });
+
+  const hashed = ids.includes(location.hash.slice(1));
+  show((window as unknown as { __mnPick?: string }).__mnPick ?? '');
+  document.getElementById('mn-first-paint')?.remove();
+  if (hashed) top.scrollIntoView();
+</script>

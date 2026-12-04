@@ -433,10 +433,15 @@ const views = [
   content.append(tpl.content.cloneNode(true));
   const f = (k: string) => content.querySelector<HTMLElement>(`[data-f="${k}"]`)!;
   let active: HTMLAnchorElement | null = null;
+  // Last inspected element, restored on the next visit (cleared by a hard refresh, see Layout).
+  const LAST_KEY = 'pt-last-element';
 
   function show(cell: HTMLAnchorElement) {
     const el = byNumber.get(Number(cell.dataset.n));
     if (!el) return;
+    try {
+      localStorage.setItem(LAST_KEY, String(el.number));
+    } catch {}
     active?.removeAttribute('data-active');
     active = cell;
     if (!content.isConnected) {
@@ -660,4 +665,8 @@ const views = [
   setTemp(Number(tempRange.value));
   document.addEventListener('unitschange', () => setTemp(Number(tempRange.value)));
   setView(params.get('view') ?? 'category', false);
+  try {
+    const last = cells.find((c) => c.dataset.n === localStorage.getItem(LAST_KEY));
+    if (last) show(last);
+  } catch {}
 </script>
