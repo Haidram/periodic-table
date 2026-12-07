@@ -1,5 +1,5 @@
 ---
-import { CATEGORIES, elements, position, rarity, slugOf, stateAt, url, type Category } from '../lib/elements';
+import { CATEGORIES, block, elements, position, prettyConfig, rarity, slugOf, stateAt, url, type Category } from '../lib/elements';
 import { CHARGE_STEPS, charges, chargeColor, formatCharge } from '../data/charges';
 
 const DMIN = Math.log10(0.00008988);
@@ -13,11 +13,28 @@ const densityLevel = (d: number | null) => (d === null ? null : (Math.log10(d) -
  */
 const heat = (v: number) => (v < 0.5 ? (v / 0.5) * 35 : 65 + ((v - 0.5) / 0.5) * 30);
 
+/** Config view: one color per orbital block. */
+const BLOCKS = [
+  { id: 's', color: 'var(--color-link)' },
+  { id: 'p', color: 'var(--color-warning)' },
+  { id: 'd', color: 'var(--color-violet)' },
+  { id: 'f', color: 'var(--color-pink)' },
+] as const;
+const blockColor = Object.fromEntries(BLOCKS.map((b) => [b.id, b.color])) as Record<string, string>;
+
+/** The subshell being filled, e.g. Fe "[Ar] 3d6 4s2" -> "3d⁶" (the last term of the element's own block). */
+function fillingShell(config: string, blk: string) {
+  const terms = config.split(/\s+/).filter((t) => /^\d[spdf]\d+$/.test(t));
+  const own = terms.filter((t) => t[1] === blk);
+  return prettyConfig((own.at(-1) ?? terms.at(-1) ?? '').trim());
+}
+
 const cells = elements.map((el) => {
   const pos = position(el);
   const dens = densityLevel(el.density);
   const abund = rarity(el).level;
   const chg = charges[el.symbol]?.[0] ?? null;
+  const blk = block(el);
   return {
     el,
     href: url(`/elements/${slugOf(el)}`),
@@ -28,8 +45,11 @@ const cells = elements.map((el) => {
       `--dens:${heat(dens ?? 0).toFixed(1)}%`,
       `--abund:${heat(abund).toFixed(1)}%`,
       chargeColor(chg) ? `--chg:${chargeColor(chg)}` : '',
+      `--blk:${blockColor[blk]}`,
     ].filter(Boolean).join(';'),
     chg,
+    blk,
+    shell: fillingShell(el.config, blk),
     densDark: dens !== null && dens >= 0.5,
     densNone: dens === null,
     abundDark: abund >= 0.5,
@@ -45,6 +65,7 @@ const views = [
   { id: 'density', label: 'Density' },
   { id: 'state', label: 'State' },
   { id: 'charge', label: 'Charge' },
+  { id: 'config', label: 'Config' },
 ];
 ---
 
@@ -96,6 +117,17 @@ const views = [
           ))
         }
         <span class="charge-unknown ml-1 grid h-5 place-items-center rounded-[3px] px-1.5 text-[11px] text-faint">Unknown</span>
+      </div>
+      <div class="hidden flex-wrap items-center gap-4 text-xs text-body" data-legend="config">
+        <span class="text-mute">Electron configuration by block</span>
+        {
+          BLOCKS.map((b) => (
+            <span class="flex items-center gap-2">
+              <span class="size-3 rounded-[3px]" style={`background:color-mix(in srgb, ${b.color} var(--cat-tint-strong), var(--color-elevated));box-shadow:inset 0 2px 0 ${b.color}`} />
+              {b.id}-block
+            </span>
+          ))
+        }
       </div>
       <div role="group" aria-label="Color elements by" class="inline-flex rounded-pill border border-hairline bg-elevated p-1 shadow-whisper">
         {
@@ -157,10 +189,12 @@ const views = [
             data-abund-dark={c.abundDark ? '' : undefined}
             data-abund-none={c.abundNone ? '' : undefined}
             data-chg-none={c.chg === null ? '' : undefined}
+            data-blk={c.blk}
             aria-label={`${c.el.name}, ${c.el.symbol}, atomic number ${c.el.number}`}
           >
             <span class="cell-num">{c.el.number}</span>
             <span class="cell-chg" aria-hidden="true">{c.chg === null ? '?' : formatCharge(c.chg)}</span>
+            <span class="cell-cfg" aria-hidden="true" translate="no">{c.shell}</span>
             <span class="cell-sym" translate="no">{c.el.symbol}</span>
           </a>
         ))
@@ -200,7 +234,7 @@ const views = [
                   <span class="size-1.5 rounded-full" data-f="dot"></span><span data-f="category"></span>
                 </span>
               </div>
-              <p class="mt-0.5 truncate font-mono text-[11px] text-body lg:text-xs" translate="no">
+              <p class="mt-0.5 truncate font-mono text-[11px] text-body lg:text-xs" translate="no" data-f="config-row">
                 <span class="sr-only">Electron configuration: </span><span data-f="config"></span>
               </p>
             </div>
@@ -405,6 +439,35 @@ const views = [
     border-color: var(--color-error);
   }
 
+  /* Config view: tinted by orbital block, the subshell being filled in the corner */
+  .cell-cfg {
+    position: absolute;
+    top: 4px;
+    right: 5px;
+    display: none;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    line-height: 1;
+    font-weight: 500;
+  }
+  [data-view='config'] .cell-cfg {
+    display: block;
+  }
+  [data-view='config'] .cell {
+    background: color-mix(in srgb, var(--blk) var(--cat-tint), var(--color-elevated));
+    box-shadow: inset 0 2px 0 var(--blk);
+  }
+  [data-view='config'] .cell:hover,
+  [data-view='config'] .cell[data-active] {
+    box-shadow:
+      inset 0 2px 0 var(--blk),
+      var(--shadow-float);
+  }
+  .config-on {
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+
   /* Inspector: emphasize the stat that drives the current view */
   .ins-stat[data-on] {
     padding-left: 6px;
@@ -429,7 +492,7 @@ const views = [
 
 <script>
   import { CATEGORIES, elements, formatMass, position, prettyConfig, rarity, stateAt } from '../lib/elements';
-  import { ABBR, abbrHtml, currentUnits, density, measureHtml, spell, temp as tempOf } from '../lib/units';
+  import { ABBR, BLOCK_NAMES, abbrHtml, currentUnits, density, measureHtml, spell, temp as tempOf } from '../lib/units';
   import { charges, formatCharge, formatCharges } from '../data/charges';
 
   const grid = document.getElementById('pt-grid')!;
@@ -476,10 +539,11 @@ const views = [
     const cat = CATEGORIES[el.category];
     const r = rarity(el);
     const tile = content.querySelector<HTMLElement>('.ins-tile')!;
-    if (view === 'category') {
-      tile.style.background = `color-mix(in srgb, ${cat.color} var(--cat-tint-strong), var(--color-elevated))`;
+    if (view === 'category' || view === 'config') {
+      const c = view === 'config' ? cell.style.getPropertyValue('--blk') : cat.color;
+      tile.style.background = `color-mix(in srgb, ${c} var(--cat-tint-strong), var(--color-elevated))`;
       tile.style.color = '';
-      tile.style.boxShadow = `inset 0 3px 0 ${cat.color}`;
+      tile.style.boxShadow = `inset 0 3px 0 ${c}`;
     } else {
       // Mirror the cell's color in the active view (heat ramp or state color)
       const d = cell.dataset;
@@ -515,6 +579,7 @@ const views = [
     const units = currentUnits();
     f('name').textContent = spell(el.name, units);
     f('config').textContent = prettyConfig(el.config);
+    f('config-row').classList.toggle('config-on', view === 'config');
     f('category').textContent = cat.label;
     f('dot').style.background = cat.color;
     f('density').innerHTML = measureHtml(density(el.density, units));
@@ -531,7 +596,7 @@ const views = [
     const on = view === 'density' ? 'density' : view === 'rarity' || view === 'state' ? 'third' : view === 'charge' ? 'charges' : null;
     content.querySelectorAll<HTMLElement>('.ins-stat').forEach((s) => s.toggleAttribute('data-on', s.dataset.stat === on));
 
-    const isText = view === 'state' || view === 'charge';
+    const isText = view === 'state' || view === 'charge' || view === 'config';
     f('meter-row').classList.toggle('hidden', isText);
     f('meter-row').classList.toggle('flex', !isText);
     f('phase-row').classList.toggle('hidden', !isText);
@@ -541,6 +606,9 @@ const views = [
         : chg[0] === 0
           ? 'Noble gas: usually forms no ions' + (chg.length > 1 ? `, but can reach ${chg.slice(1).map(formatCharge).join(', ')}` : '')
           : `Usually ${formatCharge(chg[0])}` + (chg.length > 1 ? ` · also ${chg.slice(1).map(formatCharge).join(', ')}` : '');
+    } else if (view === 'config') {
+      const blk = cell.dataset.blk as keyof typeof BLOCK_NAMES;
+      f('phase-row').textContent = `${blk}-block (${BLOCK_NAMES[blk]}) · ${el.number} electrons · filling ${cell.querySelector('.cell-cfg')?.textContent ?? ''}`;
     } else if (view === 'state') {
       f('phase-row').innerHTML = `Melts ${measureHtml(tempOf(el.melt, units))} · Boils ${measureHtml(tempOf(el.boil, units))}`;
     } else if (view === 'density') {
@@ -584,7 +652,7 @@ const views = [
   // ---------- Views + URL state ----------
   const viewBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-view-btn]')];
   const legends = [...document.querySelectorAll<HTMLElement>('[data-legend]')];
-  const VIEWS = ['category', 'rarity', 'density', 'state', 'charge'];
+  const VIEWS = ['category', 'rarity', 'density', 'state', 'charge', 'config'];
 
   function syncUrl() {
     const url = new URL(location.href);
