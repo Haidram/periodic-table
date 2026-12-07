@@ -1,14 +1,14 @@
 ---
 import { url } from '../../lib/elements';
 import Layout from '../../layouts/Layout.astro';
-import { CATEGORIES, elements, rarity, slugOf } from '../../lib/elements';
+import { CATEGORIES, elements, prettyConfig, rarity, slugOf } from '../../lib/elements';
 import Measure from '../../components/Measure.astro';
 import Spell from '../../components/Spell.astro';
 ---
 
 <Layout
   title="All 118 Elements With Names and Symbols"
-  description="List of all 118 periodic table elements with names and symbols, atomic number, category (metals, metalloids and nonmetals), density and top supply country."
+  description="List of all 118 periodic table elements with names and symbols, atomic number, category (metals, metalloids and nonmetals), electron configuration, density and top supply country."
 >
   <div class="mx-auto max-w-[1200px] px-4 pt-12 sm:px-6">
     <p class="eyebrow">Index</p>
@@ -16,12 +16,13 @@ import Spell from '../../components/Spell.astro';
     <p class="mt-4 max-w-xl text-body">Every element of the periodic table with its name and symbol, sorted by atomic number. Select any element for its full profile.</p>
 
     <div class="mt-10 overflow-x-auto rounded-md border border-hairline bg-elevated">
-      <table class="w-full min-w-[720px] text-left text-sm">
+      <table class="w-full min-w-[900px] text-left text-sm">
         <thead class="border-b border-hairline text-xs text-mute">
           <tr>
             <th scope="col" class="px-4 py-3 font-medium">#</th>
             <th scope="col" class="px-4 py-3 font-medium">Element</th>
             <th scope="col" class="px-4 py-3 font-medium">Category</th>
+            <th scope="col" class="px-4 py-3 font-medium">Electron Configuration</th>
             <th scope="col" class="px-4 py-3 text-right font-medium">Density</th>
             <th scope="col" class="px-4 py-3 font-medium">Top Supply</th>
             <th scope="col" class="px-4 py-3 font-medium">Abundance</th>
@@ -44,6 +45,7 @@ import Spell from '../../components/Spell.astro';
                     {CATEGORIES[el.category].label}
                   </span>
                 </td>
+                <td class="px-4 py-2.5 font-mono text-xs whitespace-nowrap text-body" translate="no">{prettyConfig(el.config)}</td>
                 <td class="px-4 py-2.5 text-right tabular-nums text-body"><Measure kind="density" value={el.density} /></td>
                 <td class="px-4 py-2.5 text-body">{el.producer}</td>
                 <td class="px-4 py-2.5 text-body">{rarity(el).label}</td>

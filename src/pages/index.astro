@@ -20,7 +20,7 @@ const features = [
   {
     eyebrow: 'Explore',
     title: 'Five Ways to See the Table',
-    body: 'Switch between category, rarity, density and charge views, or drag the temperature slider to watch elements melt and boil.',
+    body: 'Switch between category, rarity, density and charge views, or set any temperature to watch elements melt and boil.',
   },
   {
     eyebrow: 'Learn',
@@ -89,7 +89,7 @@ const faqs = [
   },
   {
     q: 'Who created the periodic table?',
-    a: 'Russian chemist Dmitri Mendeleev created the periodic table in 1869. He left gaps for elements not yet discovered and correctly predicted the properties of gallium, scandium and germanium. In 1913 Henry Moseley showed that atomic number, not atomic weight, is the true ordering principle, which gives the modern table its shape.',
+    a: 'Russian chemist Dmitri Mendeleev created the periodic table in 1869, which is why the original is often called the Mendeleev periodic table. He left gaps for elements not yet discovered and correctly predicted the properties of gallium, scandium and germanium. In 1913 Henry Moseley showed that atomic number, not atomic weight, is the true ordering principle, which gives the modern table its shape.',
   },
   {
     q: 'How do you read a periodic table?',
@@ -228,16 +228,16 @@ const jsonLd = [
         <p>
           The periodic table is the single most useful chart in chemistry. It arranges all 118 known chemical elements in
           order of atomic number, the number of protons in each atom’s nucleus, so that elements with similar properties
-          line up in the same column. This free tool turns that chart into a labeled periodic table you can actually
-          explore: every square shows the element’s symbol and atomic number, and hovering or tapping it reveals the full
+          line up in the same column. This free tool turns the chemistry periodic table into a labeled periodic table
+          chart you can actually explore: every square shows the element’s symbol and atomic number, and hovering or tapping it reveals the full
           name, atomic mass, common charges, electronegativity, density and the country that produces most of it.
         </p>
 
         <h3>A periodic table with names, symbols and atomic mass</h3>
         <p>
-          Most printed charts force a choice between being readable and being complete. Here the grid stays clean, while
-          the Element Inspector fills in the details as you move across it. Point at Fe and you will see iron, an atomic
-          mass of 55.845, charges of +3 and +2, and an electronegativity of 1.83. Click through and every element has its
+          Most printed charts and static periodic table images force a choice between being readable and being complete. Here the grid stays clean, while
+          the Element Inspector fills in the details as you move across it. Point at Fe and you will see iron, its electron
+          configuration of [Ar] 3d⁶ 4s², an atomic mass of 55.845, charges of +3 and +2, and an electronegativity of 1.83. Click through and every element has its
           own page with its electron configuration, melting and boiling points, discovery date and everyday uses. If you
           would rather scan a list, <a href={url('/elements')}>All Elements</a> gives you the periodic table of elements
           with names and symbols in a single table.
@@ -273,17 +273,29 @@ const jsonLd = [
           whether two elements will form an ionic or a covalent bond.
         </p>
 
+        <h3>From the Mendeleev periodic table to the modern chart</h3>
+        <p>
+          In 1869 the Russian chemist Dmitri Mendeleev published the first periodic table that worked. He ordered the
+          63 elements then known by atomic weight, grouped them by their chemical behaviour, and left gaps for elements
+          nobody had found yet. His predictions for those gaps, later filled by gallium, scandium and germanium, made the
+          Mendeleev periodic table the foundation of modern chemistry. Today’s chart keeps his layout but orders elements
+          by atomic number, a correction made by Henry Moseley in 1913, and has grown to 118 elements across seven
+          complete periods.
+        </p>
+
         <h3>More ways to read the table</h3>
         <p>
           Three more views reveal patterns most charts leave out. Rarity shades each element by its abundance in Earth’s
-          crust, Density does the same for how heavy each material is, and State lets you drag a temperature slider from
-          absolute zero to 6,000 kelvin to watch elements melt and boil. Every view is saved in the page address, so you
+          crust, Density does the same for how heavy each material is, and State lets you drag a temperature slider, or
+          type an exact value in kelvin, Celsius or Fahrenheit, anywhere from absolute zero to 6,000 kelvin to watch
+          elements melt and boil. Every view is saved in the page address, so you
           can share the exact table you are looking at.
         </p>
 
         <h3>Free, fast and made for learning</h3>
         <p>
-          This periodic table is free to use, with no sign-up and no app to install. It works on phones, tablets and
+          This periodic table is free to use, with no sign-up and no app to install, and it stays sharper than any
+          periodic table image because it is drawn live at any screen size. It works on phones, tablets and
           laptops, supports keyboard navigation with the arrow keys, offers light and dark themes, and switches between
           UK and US spelling and units. Students can use it for homework and exam revision, teachers can project it in
           class, and anyone curious can find out which country supplies most of the world’s lithium or just how rare

@@ -8,9 +8,9 @@ export const SITE = {
   name: 'Periodic Table',
   domain: 'periodictablefree.com',
   url: 'https://periodictablefree.com',
-  homeTitle: 'Periodic Table of Elements: Labeled, With Names & Charges',
+  homeTitle: 'Periodic Table of Elements Chart: Labeled, With Names & Charges',
   description:
-    'Free interactive periodic table of elements with names, symbols, atomic mass, charges, electronegativity and groups. Metals and nonmetals color-coded.',
+    'Free interactive periodic table chart of the elements with names, symbols, atomic mass, charges, electronegativity and groups. Metals and nonmetals color-coded.',
   imageAlt:
     'Labeled periodic table of elements showing all 118 element symbols and atomic numbers, color-coded by group: metals, metalloids and nonmetals.',
 };

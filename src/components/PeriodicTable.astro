@@ -114,9 +114,29 @@ const views = [
     </div>
   </div>
 
-  <div id="pt-temp" class="mb-4 hidden items-center gap-4 rounded-md border border-hairline bg-elevated px-4 py-3 shadow-whisper">
+  <div id="pt-temp" class="mb-4 hidden flex-wrap items-center gap-x-4 gap-y-3 rounded-md border border-hairline bg-elevated px-4 py-3 shadow-whisper sm:flex-nowrap">
     <label for="pt-temp-range" class="eyebrow shrink-0">Temperature</label>
-    <input id="pt-temp-range" type="range" min="0" max="6000" step="1" value="298" class="w-full accent-ink" />
+    <input id="pt-temp-range" type="range" min="0" max="6000" step="1" value="298" aria-label="Temperature in kelvin" class="order-last w-full accent-ink sm:order-none" />
+    <div class="flex shrink-0 items-center gap-1.5">
+      <label for="pt-temp-num" class="sr-only">Enter a temperature</label>
+      <input
+        id="pt-temp-num"
+        type="number"
+        inputmode="decimal"
+        step="any"
+        value="298"
+        class="h-8 w-24 rounded-sm border border-hairline bg-canvas px-2 text-right font-mono text-sm tabular-nums text-ink focus-visible:border-ink focus-visible:outline-none"
+      />
+      <label for="pt-temp-unit" class="sr-only">Temperature unit</label>
+      <select
+        id="pt-temp-unit"
+        class="h-8 rounded-sm border border-hairline bg-canvas px-1.5 text-sm text-ink focus-visible:border-ink focus-visible:outline-none"
+      >
+        <option value="K">K</option>
+        <option value="C">°C</option>
+        <option value="F">°F</option>
+      </select>
+    </div>
     <output id="pt-temp-out" for="pt-temp-range" class="w-40 shrink-0 text-right font-mono text-sm tabular-nums text-ink">298 <abbr title="kelvin">K</abbr> · <span class="u-uk">25 <abbr title="degrees Celsius">°C</abbr></span><span class="u-us">77 <abbr title="degrees Fahrenheit">°F</abbr></span></output>
   </div>
 
@@ -163,7 +183,7 @@ const views = [
             Hover or focus any element for instant facts.
           </p>
           <p class="text-xs text-mute lg:text-sm">
-            Name, density, charges, electronegativity, top producing country &amp; rarity. Click to open the full profile. Use arrow keys to move.
+            Name, electron configuration, density, charges, electronegativity, top producing country &amp; rarity. Click to open the full profile. Use arrow keys to move.
           </p>
         </div>
         <template id="pt-inspector-tpl">
@@ -180,6 +200,9 @@ const views = [
                   <span class="size-1.5 rounded-full" data-f="dot"></span><span data-f="category"></span>
                 </span>
               </div>
+              <p class="mt-0.5 truncate font-mono text-[11px] text-body lg:text-xs" translate="no">
+                <span class="sr-only">Electron configuration: </span><span data-f="config"></span>
+              </p>
             </div>
             <dl class="grid grid-cols-3 gap-x-3 gap-y-1 text-xs">
               <div class="ins-stat min-w-0" data-stat="mass">
@@ -378,6 +401,10 @@ const views = [
     color: var(--color-faint);
   }
 
+  #pt-temp-num[aria-invalid] {
+    border-color: var(--color-error);
+  }
+
   /* Inspector: emphasize the stat that drives the current view */
   .ins-stat[data-on] {
     padding-left: 6px;
@@ -401,7 +428,7 @@ const views = [
 </style>
 
 <script>
-  import { CATEGORIES, elements, formatMass, position, rarity, stateAt } from '../lib/elements';
+  import { CATEGORIES, elements, formatMass, position, prettyConfig, rarity, stateAt } from '../lib/elements';
   import { ABBR, abbrHtml, currentUnits, density, measureHtml, spell, temp as tempOf } from '../lib/units';
   import { charges, formatCharge, formatCharges } from '../data/charges';
 
@@ -413,6 +440,8 @@ const views = [
   const tempBox = document.getElementById('pt-temp')!;
   const tempRange = document.getElementById('pt-temp-range') as HTMLInputElement;
   const tempOut = document.getElementById('pt-temp-out') as HTMLOutputElement;
+  const tempNum = document.getElementById('pt-temp-num') as HTMLInputElement;
+  const tempUnit = document.getElementById('pt-temp-unit') as HTMLSelectElement;
   const cells = [...grid.querySelectorAll<HTMLAnchorElement>('a.cell')];
   const byNumber = new Map(elements.map((e) => [e.number, e]));
   const cellAt = new Map<string, HTMLAnchorElement>();
@@ -433,15 +462,10 @@ const views = [
   content.append(tpl.content.cloneNode(true));
   const f = (k: string) => content.querySelector<HTMLElement>(`[data-f="${k}"]`)!;
   let active: HTMLAnchorElement | null = null;
-  // Last inspected element, restored on the next visit (cleared by a hard refresh, see Layout).
-  const LAST_KEY = 'pt-last-element';
 
   function show(cell: HTMLAnchorElement) {
     const el = byNumber.get(Number(cell.dataset.n));
     if (!el) return;
-    try {
-      localStorage.setItem(LAST_KEY, String(el.number));
-    } catch {}
     active?.removeAttribute('data-active');
     active = cell;
     if (!content.isConnected) {
@@ -472,7 +496,7 @@ const views = [
         bg = none ? STRIPES : cell.style.getPropertyValue('--chg') || 'var(--color-elevated)';
         fg = none ? 'var(--color-faint)' : 'var(--color-ink)';
       } else if (view === 'state') {
-        [bg, fg] = STATE[stateAt(el, Number(tempRange.value))];
+        [bg, fg] = STATE[stateAt(el, kelvin)];
       } else {
         const key = view === 'density' ? 'dens' : 'abund';
         const none = key === 'dens' ? 'densNone' : 'abundNone';
@@ -490,6 +514,7 @@ const views = [
     f('mass').innerHTML = `${formatMass(el.mass)} ${abbrHtml(ABBR.u)}`;
     const units = currentUnits();
     f('name').textContent = spell(el.name, units);
+    f('config').textContent = prettyConfig(el.config);
     f('category').textContent = cat.label;
     f('dot').style.background = cat.color;
     f('density').innerHTML = measureHtml(density(el.density, units));
@@ -499,7 +524,7 @@ const views = [
     f('charges').textContent = formatCharges(chg);
     f('en').textContent = el.electronegativity === null ? '—' : `${el.electronegativity} (Pauling)`;
 
-    const temp = Number(tempRange.value);
+    const temp = kelvin;
     const st = stateAt(el, temp);
     f('third-label').innerHTML = view === 'state' ? `State at ${nf.format(temp)} ${abbrHtml(ABBR.K)}` : 'Abundance';
     f('third').textContent = view === 'state' ? st[0].toUpperCase() + st.slice(1) : r.label;
@@ -565,7 +590,7 @@ const views = [
     const url = new URL(location.href);
     const view = grid.dataset.view!;
     view === 'category' ? url.searchParams.delete('view') : url.searchParams.set('view', view);
-    view === 'state' && tempRange.value !== '298' ? url.searchParams.set('t', tempRange.value) : url.searchParams.delete('t');
+    view === 'state' && kelvin !== 298 ? url.searchParams.set('t', String(round2(kelvin))) : url.searchParams.delete('t');
     history.replaceState(null, '', url);
   }
 
@@ -586,15 +611,56 @@ const views = [
   viewBtns.forEach((b) => b.addEventListener('click', () => setView(b.dataset.viewBtn!)));
 
   // ---------- Temperature ----------
-  function setTemp(k: number) {
-    tempOut.innerHTML = `${nf.format(k)} ${abbrHtml(ABBR.K)} · ${measureHtml(tempOf(k, currentUnits(), { round: true }))}`;
-    for (const c of cells) c.dataset.state = stateAt(byNumber.get(Number(c.dataset.n))!, k);
+  // The slider moves in whole kelvin; the number box takes any value in K, °C or °F.
+  // `kelvin` holds the exact value so a typed 0 °C (273.15 K) is not rounded.
+  const T_MIN = 0;
+  const T_MAX = 6000;
+  let kelvin = 298;
+  const round2 = (v: number) => Math.round(v * 100) / 100;
+  const toUnit = (k: number, u: string) => (u === 'C' ? k - 273.15 : u === 'F' ? (k * 9) / 5 - 459.67 : k);
+  const fromUnit = (v: number, u: string) => (u === 'C' ? v + 273.15 : u === 'F' ? ((v + 459.67) * 5) / 9 : v);
+
+  function syncNumBounds() {
+    tempNum.min = String(round2(toUnit(T_MIN, tempUnit.value)));
+    tempNum.max = String(round2(toUnit(T_MAX, tempUnit.value)));
+  }
+
+  function setTemp(k: number, from?: 'range' | 'num') {
+    kelvin = round2(Math.min(T_MAX, Math.max(T_MIN, k)));
+    if (from !== 'range') tempRange.value = String(Math.round(kelvin));
+    if (from !== 'num') {
+      tempNum.value = String(round2(toUnit(kelvin, tempUnit.value)));
+      tempNum.removeAttribute('aria-invalid');
+    }
+    tempOut.innerHTML = `${nf.format(kelvin)} ${abbrHtml(ABBR.K)} · ${measureHtml(tempOf(kelvin, currentUnits(), { round: true }))}`;
+    for (const c of cells) c.dataset.state = stateAt(byNumber.get(Number(c.dataset.n))!, kelvin);
     if (active) show(active);
   }
   tempRange.addEventListener('input', () => {
-    setTemp(Number(tempRange.value));
+    setTemp(Number(tempRange.value), 'range');
     syncUrl();
   });
+  // Typing: apply valid in-range values live; flag the rest until the box is left.
+  tempNum.addEventListener('input', () => {
+    const v = tempNum.valueAsNumber;
+    const k = fromUnit(v, tempUnit.value);
+    const ok = Number.isFinite(v) && k >= T_MIN - 1e-9 && k <= T_MAX + 1e-9;
+    tempNum.toggleAttribute('aria-invalid', !ok && tempNum.value !== '');
+    if (!ok) return;
+    setTemp(k, 'num');
+    syncUrl();
+  });
+  // Leaving the box (or Enter): clamp out-of-range values, restore empty or invalid ones.
+  tempNum.addEventListener('change', () => {
+    const v = tempNum.valueAsNumber;
+    setTemp(Number.isFinite(v) ? fromUnit(v, tempUnit.value) : kelvin);
+    syncUrl();
+  });
+  tempUnit.addEventListener('change', () => {
+    syncNumBounds();
+    setTemp(kelvin);
+  });
+  syncNumBounds();
 
   // ---------- Search + category highlight ----------
   let pinnedCat: string | null = null;
@@ -661,12 +727,7 @@ const views = [
   // ---------- Init from URL ----------
   const params = new URLSearchParams(location.search);
   const t = Number(params.get('t'));
-  if (params.has('t') && t >= 0 && t <= 6000) tempRange.value = String(t);
-  setTemp(Number(tempRange.value));
-  document.addEventListener('unitschange', () => setTemp(Number(tempRange.value)));
+  setTemp(params.has('t') && Number.isFinite(t) && t >= T_MIN && t <= T_MAX ? t : kelvin);
+  document.addEventListener('unitschange', () => setTemp(kelvin));
   setView(params.get('view') ?? 'category', false);
-  try {
-    const last = cells.find((c) => c.dataset.n === localStorage.getItem(LAST_KEY));
-    if (last) show(last);
-  } catch {}
 </script>
