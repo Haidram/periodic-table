@@ -180,8 +180,9 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 /** Both spellings side by side; CSS shows the one picked by the UK/US toggle. */
 const bothSpellings = (name: string) => {
+  const uk = spell(name, 'uk');
   const us = spell(name, 'us');
-  return us === name ? esc(name) : `<span class="u-uk">${esc(name)}</span><span class="u-us">${esc(us)}</span>`;
+  return uk === us ? esc(uk) : `<span class="u-uk">${esc(uk)}</span><span class="u-us">${esc(us)}</span>`;
 };
 
 /** Atomic mass as printed: whole numbers are mass numbers of the most stable isotope, shown in brackets. */
@@ -263,7 +264,7 @@ function fixFormHtml(formula: string, current: string | null): string {
       <input type="hidden" name="current" value="${esc(current ?? '')}" />
       <p class="hidden"><label>Leave this field empty <input name="website" tabindex="-1" autocomplete="off" /></label></p>
       <label class="grid gap-1 text-sm font-medium text-ink"><span>Correct name for <span translate="no">${esc(prettyFormula(formula))}</span></span>
-        <input name="name" required maxlength="100" autocomplete="off" class="mm-field" placeholder="e.g. Copper(II) sulfate" />
+        <input name="name" required maxlength="100" autocomplete="off" class="mm-field" placeholder="e.g. Copper(II) chloride" />
       </label>
       <label class="grid gap-1 text-sm font-medium text-ink"><span>Source or note <span class="font-normal text-mute">(optional)</span></span>
         <input name="note" maxlength="300" autocomplete="off" class="mm-field" placeholder="A textbook, or why the name is different" />

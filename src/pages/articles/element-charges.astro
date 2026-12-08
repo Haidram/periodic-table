@@ -140,7 +140,7 @@ const jsonLd = [
       <p class="mt-5 text-lg text-pretty text-body">
         The charge of an element is the electric charge its atom has after it gains or loses electrons to form an ion. A
         neutral atom has no charge. For example, <a class="lead-link" href={href('Na')}>sodium</a> loses one electron to become
-        Na⁺ (charge +1), and <a class="lead-link" href={href('S')}>sulfur</a> gains two electrons to become S²⁻ (charge −2).
+        Na⁺ (charge +1), and <a class="lead-link" href={href('S')}><Spell text="sulfur" /></a> gains two electrons to become S²⁻ (charge −2).
       </p>
     </div>
   </section>
@@ -154,7 +154,7 @@ const jsonLd = [
             <li>
               <a href={href(q.symbol)} class="text-ink hover:underline"><Spell text={nameOf(q.symbol)} />{q.label}</a> charge:{' '}
               <strong class="font-semibold text-ink tabular-nums">{q.charge}</strong>
-              {q.note && <span class="text-body"> {q.note}</span>}
+              {q.note && <span class="text-body"> <Spell text={q.note} /></span>}
             </li>
           ))
         }
@@ -272,7 +272,7 @@ const jsonLd = [
                 <td><a href={href(t.symbol)}><Spell text={nameOf(t.symbol)} /></a></td>
                 <td class="font-medium text-ink" translate="no">{t.symbol}</td>
                 <td class="text-ink tabular-nums">{t.charges}</td>
-                <td>{t.example}</td>
+                <td><Spell text={t.example} /></td>
               </tr>
             ))
           }

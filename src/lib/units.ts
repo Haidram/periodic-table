@@ -101,15 +101,42 @@ const US_SPELLING: [RegExp, string][] = [
   [/vaporis/gi, 'vaporiz'],
   [/memoris/gi, 'memoriz'],
   [/practis/gi, 'practic'],
+  [/sulph/gi, 'sulf'],
 ];
 
-/** Convert British spellings in `text` to American ones, preserving case. */
+/**
+ * The other direction, for words the source writes the US/IUPAC way. Sulfur is
+ * stored as "sulf…" (element data, URLs like /elements/sulfur, compound names),
+ * and UK readers see "sulph…" (sulphur, sulphuric acid, sulphate, sulphide).
+ */
+const UK_SPELLING: [RegExp, string][] = [[/sulf/gi, 'sulph']];
+
+const applyCase = (m: string, to: string) => (m[0] === m[0].toUpperCase() ? to[0].toUpperCase() + to.slice(1) : to);
+const convert = (text: string, rules: [RegExp, string][]) => rules.reduce((t, [re, to]) => t.replace(re, (m) => applyCase(m, to)), text);
+
+/** Text in the chosen spelling, preserving case. Source text may use either spelling. */
 export function spell(text: string, units: Units): string {
-  if (units === 'uk') return text;
-  return US_SPELLING.reduce(
-    (t, [re, us]) => t.replace(re, (m) => (m[0] === m[0].toUpperCase() ? us[0].toUpperCase() + us.slice(1) : us)),
-    text,
-  );
+  return convert(text, units === 'uk' ? UK_SPELLING : US_SPELLING);
+}
+
+/**
+ * Text or HTML with every word that differs between UK and US printed both ways
+ * (`.u-uk` / `.u-us` spans; CSS shows one). Tags are left untouched, so it works
+ * on `set:html` content and on markup strings built in scripts.
+ */
+export function spellBoth(html: string): string {
+  return html
+    .split(/(<[^>]*>)/)
+    .map((part) =>
+      part.startsWith('<')
+        ? part
+        : part.replace(/[A-Za-z]+/g, (word) => {
+            const uk = spell(word, 'uk');
+            const us = spell(word, 'us');
+            return uk === us ? word : `<span class="u-uk">${uk}</span><span class="u-us">${us}</span>`;
+          }),
+    )
+    .join('');
 }
 
 /** Current preference on the client (set on <html> before first paint). */

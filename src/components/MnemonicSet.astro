@@ -36,7 +36,7 @@ const headingId = `${set.id}-title`;
 ---
 
 <section id={set.id} class="mn" data-mn data-mn-lang={set.lang} aria-labelledby={headingId}>
-  <h3 id={headingId} class="text-xl font-semibold tracking-[-0.4px] md:text-2xl md:tracking-[-0.8px]">{set.title}</h3>
+  <h3 id={headingId} class="text-xl font-semibold tracking-[-0.4px] md:text-2xl md:tracking-[-0.8px]"><Spell text={set.title} /></h3>
   <p class="mt-2 text-base text-body">
     <span class="font-semibold text-ink">Trick:</span>{' '}
     <span class="text-ink" lang={lang}>{set.sentence}</span>
@@ -140,7 +140,7 @@ const headingId = `${set.id}-title`;
   <!-- Full breakdown -->
   <div class="mt-4 overflow-x-auto">
     <table class="w-full min-w-[420px] text-left text-sm">
-      <caption class="sr-only">{set.title}: memory word, symbol and element</caption>
+      <caption class="sr-only"><Spell text={set.title} />: memory word, symbol and element</caption>
       <thead>
         <tr class="border-b border-hairline">
           <th scope="col" class="py-2.5 pr-4 font-semibold">Word</th>
@@ -226,7 +226,7 @@ const headingId = `${set.id}-title`;
         {prev ? (
           <a href={`#${prev.id}`} data-mn-link={prev.id} class="rounded-md border border-hairline bg-elevated p-5 transition-colors hover:border-ink/30">
             <span class="text-xs text-mute">← Previous trick</span>
-            <span class="mt-1 block font-semibold">{prev.title}</span>
+            <span class="mt-1 block font-semibold"><Spell text={prev.title} /></span>
           </a>
         ) : (
           <span class="hidden sm:block" />
@@ -234,7 +234,7 @@ const headingId = `${set.id}-title`;
         {next && (
           <a href={`#${next.id}`} data-mn-link={next.id} class="rounded-md border border-hairline bg-elevated p-5 text-right transition-colors hover:border-ink/30">
             <span class="text-xs text-mute">Next trick →</span>
-            <span class="mt-1 block font-semibold">{next.title}</span>
+            <span class="mt-1 block font-semibold"><Spell text={next.title} /></span>
           </a>
         )}
       </nav>

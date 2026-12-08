@@ -1007,6 +1007,7 @@ const printStyles = [
         !q ||
         el.name.toLowerCase().includes(q) ||
         spell(el.name, 'us').toLowerCase().includes(q) ||
+        spell(el.name, 'uk').toLowerCase().includes(q) ||
         el.symbol.toLowerCase() === q ||
         String(el.number) === q;
       const okC = !cat || el.category === cat;

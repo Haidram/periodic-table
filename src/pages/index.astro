@@ -4,6 +4,7 @@ import PeriodicTable from '../components/PeriodicTable.astro';
 import Spell from '../components/Spell.astro';
 import YouTubeEmbed from '../components/YouTubeEmbed.astro';
 import { SITE, url } from '../lib/elements';
+import { spellBoth } from '../lib/units';
 import { SITE_PAGES } from '../data/sitePages';
 import { ARTICLES } from '../data/articles';
 import ArticleCard from '../components/ArticleCard.astro';
@@ -291,7 +292,7 @@ const jsonLd = [
         <h3>Periodic table with charges and electronegativity</h3>
         <p>
           Switch to the Charge view and every square shows its most common ionic charge, from +1 for sodium and potassium
-          to −1 for the halogens and −2 for oxygen and sulfur. Positive charges are shaded orange and negative charges
+          to −1 for the halogens and −2 for oxygen and <Spell text="sulfur" />. Positive charges are shaded orange and negative charges
           blue, so the pattern across the groups jumps out. The inspector also lists electronegativity on the Pauling
           scale, a measure of how strongly an atom pulls on shared electrons. On an electronegativity periodic table,
           values rise from left to right and from bottom to top, peaking at fluorine (3.98) and falling to 0.79 for
@@ -345,10 +346,10 @@ const jsonLd = [
           faqs.map((f) => (
             <details class="group px-6 py-4">
               <summary class="flex cursor-pointer list-none items-center justify-between gap-4 rounded-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
-                {f.q}
+                <Spell text={f.q} />
                 <span class="text-mute transition-transform group-open:rotate-45 motion-reduce:transition-none" aria-hidden="true">+</span>
               </summary>
-              <p class="faq-answer mt-3 text-sm text-pretty text-body" set:html={f.a} />
+              <p class="faq-answer mt-3 text-sm text-pretty text-body" set:html={spellBoth(f.a)} />
             </details>
           ))
         }

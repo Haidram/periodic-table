@@ -1,12 +1,13 @@
 ---
-/** Text with UK and US spellings (e.g. Aluminium / Aluminum); CSS shows one. */
+/** Text with UK and US spellings (e.g. Aluminium / Aluminum, Sulphur / Sulfur); CSS shows one. */
 import { spell } from '../lib/units';
 
 interface Props {
   text: string;
 }
 const { text } = Astro.props;
+const uk = spell(text, 'uk');
 const us = spell(text, 'us');
 ---
 
-{us === text ? text : <><span class="u-uk">{text}</span><span class="u-us">{us}</span></>}
+{uk === us ? uk : <><span class="u-uk">{uk}</span><span class="u-us">{us}</span></>}
