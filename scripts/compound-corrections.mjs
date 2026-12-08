@@ -19,6 +19,8 @@
  * them as data, nothing in them is applied automatically.
  */
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { COMPOUNDS } from '../src/data/compounds.ts';
 
@@ -29,16 +31,19 @@ const dash = process.argv.indexOf('--');
 const extra = dash >= 0 ? process.argv.slice(dash + 1) : [];
 const where = extra.includes('--local') ? extra : ['--remote', ...extra];
 
+/**
+ * Runs the project's wrangler with node directly, without a shell: KV keys contain
+ * visitor-written names, so they must never be parsed by a shell.
+ */
+const WRANGLER = join(dirname(createRequire(import.meta.url).resolve('wrangler/package.json')), 'bin', 'wrangler.js');
 function wrangler(args) {
-  const r = spawnSync('npx', ['wrangler', ...args], { encoding: 'utf8', shell: process.platform === 'win32' });
+  const r = spawnSync(process.execPath, [WRANGLER, ...args], { encoding: 'utf8' });
   if (r.status !== 0) {
     console.error(r.stderr || r.stdout);
     process.exit(1);
   }
   return r.stdout;
 }
-
-const quote = (s) => `"${s.replace(/"/g, '\\"')}"`;
 
 if (process.argv.includes('--clear-reviewed')) {
   if (!existsSync(OUT)) {
@@ -51,7 +56,7 @@ if (process.argv.includes('--clear-reviewed')) {
     process.exit(0);
   }
   for (const key of keys) {
-    wrangler(['kv', 'key', 'delete', quote(key), '--binding', 'CORRECTIONS', ...where]);
+    wrangler(['kv', 'key', 'delete', key, '--binding', 'CORRECTIONS', ...where]);
     console.log(`Deleted ${key}`);
   }
   console.log(`\n${keys.length} reviewed suggestion(s) removed. Run again without flags to refresh the file.`);
