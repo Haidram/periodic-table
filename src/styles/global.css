@@ -158,3 +158,65 @@
     radial-gradient(30% 45% at 55% 70%, rgb(249 203 40 / 0.3), transparent 70%);
   filter: blur(40px);
 }
+
+/* ---------- Printing (see src/lib/print.ts) ---------- */
+
+/* Elements that only appear on paper, e.g. a chart's title line. */
+.print-only {
+  display: none;
+}
+
+/* "Ctrl+P is turned off" message, shown by Layout.astro. */
+.print-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 60;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 32px);
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  font-size: 14px;
+  text-align: center;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+}
+
+@media print {
+  /* Pages with a print button: a browser-menu print gives a notice instead of the page. */
+  html[data-print-guard]:not(.print-chart) body {
+    visibility: hidden;
+  }
+  html[data-print-guard]:not(.print-chart) body::before {
+    content: 'To print, use the Print button on this page at periodictablefree.com.';
+    display: block;
+    visibility: visible;
+    font: 14px/1.5 sans-serif;
+    color: #000;
+  }
+  html[data-print-guard]:not(.print-chart) body > * {
+    display: none !important;
+  }
+
+  /* Print button: only the marked chart (and what it needs from its ancestors). */
+  html.print-chart body :not(:has([data-print-keep]), [data-print-keep], [data-print-keep] *) {
+    display: none !important;
+  }
+  html.print-chart body,
+  html.print-chart body :has([data-print-keep]) {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  html.print-chart [data-print-keep] * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  html.print-chart .print-only {
+    display: block;
+  }
+}

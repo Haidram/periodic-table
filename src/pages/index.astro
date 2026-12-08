@@ -5,6 +5,8 @@ import Spell from '../components/Spell.astro';
 import YouTubeEmbed from '../components/YouTubeEmbed.astro';
 import { SITE, url } from '../lib/elements';
 import { SITE_PAGES } from '../data/sitePages';
+import { ARTICLES } from '../data/articles';
+import ArticleCard from '../components/ArticleCard.astro';
 
 const features = [
   {
@@ -213,6 +215,30 @@ const jsonLd = [
         ))
       }
     </div>
+  </section>
+
+  <!-- Latest articles (newest 3; the full list is on /articles) -->
+  <section class="mx-auto mt-28 max-w-[1200px] px-4 sm:px-6" aria-labelledby="articles-title">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p class="eyebrow">Articles</p>
+        <h2 id="articles-title" class="mt-3 max-w-2xl text-[28px] leading-9 font-semibold tracking-[-1px] text-balance md:text-heading md:tracking-[-1.28px]">
+          Latest guides and charts
+        </h2>
+      </div>
+      <a href={url('/articles')} class="inline-flex h-10 items-center rounded-pill border border-hairline bg-canvas px-4 text-sm font-medium text-ink transition-colors hover:border-mute">
+        All articles →
+      </a>
+    </div>
+    <ul class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        ARTICLES.slice(0, 3).map((a) => (
+          <li>
+            <ArticleCard article={a} />
+          </li>
+        ))
+      }
+    </ul>
   </section>
 
   <!-- About (long-form) -->

@@ -1,0 +1,514 @@
+---
+/**
+ * Article: ion charge chart of all elements (SEO article pack, article 1).
+ * The full chart and the all-elements table come from src/data/charges.ts, the
+ * same data as the table's Charge view and the element pages.
+ */
+import Layout from '../layouts/Layout.astro';
+import Spell from '../components/Spell.astro';
+import { SITE, elements, position, slugOf, url } from '../lib/elements';
+import { CHARGE_STEPS, charges, chargeColor, formatCharge, formatCharges } from '../data/charges';
+
+const titleTag = 'Element Charges Chart: Common Ion Charges of All Elements';
+const description =
+  'Find the ionic charge of every element in one chart. Sulfur is 2−, barium 2+, zinc 2+. Includes rules, exceptions and a printable table.';
+const heading = 'Charges of the Elements: Complete Ion Charge Chart';
+const published = '2026-12-08';
+const author = 'Siddiqui Saahab';
+const publishedLabel = new Date(published).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
+const bySymbol = new Map(elements.map((e) => [e.symbol, e]));
+const href = (symbol: string) => url(`/elements/${slugOf(bySymbol.get(symbol)!)}`);
+const nameOf = (symbol: string) => bySymbol.get(symbol)!.name;
+const sorted = [...elements].sort((a, b) => a.number - b.number);
+
+/** Quick answers: [symbol, label suffix, charge text, ion note]. */
+const quick: { symbol: string; label?: string; charge: string; note: string }[] = [
+  { symbol: 'S', charge: '−2', note: '(S²⁻, the sulfide ion)' },
+  { symbol: 'Cl', charge: '−1', note: '(Cl⁻, chloride)' },
+  { symbol: 'Ba', charge: '+2', note: '(Ba²⁺)' },
+  { symbol: 'K', charge: '+1', note: '(K⁺)' },
+  { symbol: 'Zn', charge: '+2', note: '(Zn²⁺)' },
+  { symbol: 'Al', charge: '+3', note: '(Al³⁺)' },
+  { symbol: 'Pb', charge: '+2', note: '(most common) or +4' },
+  { symbol: 'Sr', label: ' (Sr)', charge: '+2', note: '' },
+  { symbol: 'Rb', label: ' (Rb)', charge: '+1', note: '' },
+];
+
+const groups = [
+  { group: '1', symbols: ['H', 'Li', 'Na', 'K', 'Rb', 'Cs', 'Fr'], charge: '+1', why: 'Lose 1 outer electron' },
+  { group: '2', symbols: ['Be', 'Mg', 'Ca', 'Sr', 'Ba', 'Ra'], charge: '+2', why: 'Lose 2 outer electrons' },
+  { group: '13', symbols: ['B', 'Al', 'Ga', 'In', 'Tl'], charge: '+3', why: 'Lose 3 outer electrons (boron shares them instead)' },
+  { group: '14', symbols: ['C', 'Si', 'Ge', 'Sn', 'Pb'], charge: '±4 (C, Si); +2 or +4 (Sn, Pb)', why: 'Rarely form simple ions; usually share electrons' },
+  { group: '15', symbols: ['N', 'P', 'As', 'Sb', 'Bi'], charge: '−3 (N, P, As)', why: 'Gain 3 electrons' },
+  { group: '16', symbols: ['O', 'S', 'Se', 'Te'], charge: '−2', why: 'Gain 2 electrons' },
+  { group: '17', symbols: ['F', 'Cl', 'Br', 'I'], charge: '−1', why: 'Gain 1 electron' },
+  { group: '18', symbols: ['He', 'Ne', 'Ar', 'Kr', 'Xe', 'Rn'], charge: '0', why: 'Full outer shell, do not form ions' },
+];
+
+const transition = [
+  { symbol: 'Fe', charges: '+2, +3', example: 'Fe₂O₃ is iron(III) oxide' },
+  { symbol: 'Cu', charges: '+1, +2', example: 'CuSO₄ is copper(II) sulfate' },
+  { symbol: 'Zn', charges: '+2', example: 'ZnO' },
+  { symbol: 'Ag', charges: '+1', example: 'AgNO₃' },
+  { symbol: 'Ni', charges: '+2', example: 'NiCl₂' },
+  { symbol: 'Co', charges: '+2, +3', example: 'CoCl₂' },
+  { symbol: 'Mn', charges: '+2, +4, +7', example: 'KMnO₄ (Mn is +7)' },
+  { symbol: 'Cr', charges: '+3, +6', example: 'Cr₂O₃' },
+  { symbol: 'Ti', charges: '+4, +3', example: 'TiO₂' },
+  { symbol: 'Hg', charges: '+2, +1 (as Hg₂²⁺)', example: 'HgCl₂' },
+  { symbol: 'Au', charges: '+1, +3', example: 'AuCl₃' },
+  { symbol: 'Pb', charges: '+2, +4', example: 'PbO, PbO₂' },
+  { symbol: 'Sn', charges: '+2, +4', example: 'SnCl₂, SnO₂' },
+];
+
+const faqs = [
+  {
+    q: 'Does zinc have a charge?',
+    a: 'A zinc atom is neutral. When zinc reacts it loses two electrons and forms the Zn²⁺ ion, so zinc’s charge in compounds is +2.',
+  },
+  {
+    q: 'What is the charge of sulfur?',
+    a: 'Sulfur gains two electrons to form the sulfide ion, S²⁻, so its charge is −2. In compounds with oxygen, sulfur can have oxidation states of +4 (SO₂) or +6 (SO₃).',
+  },
+  {
+    q: 'What is the charge of boron?',
+    a: 'Boron’s oxidation state is +3, as in boric acid (H₃BO₃), but it does not usually form a free ion.',
+  },
+  {
+    q: 'What is the charge of silicon?',
+    a: 'Silicon does not normally form a simple ion. Its oxidation state is +4 in silicon dioxide (SiO₂) and −4 in silicides such as Mg₂Si.',
+  },
+  {
+    q: 'Is charge the same as oxidation number?',
+    a: 'Not always. Charge is the real electric charge of an ion. Oxidation number is a bookkeeping number that also applies to atoms in covalent compounds.',
+  },
+];
+
+const chart = elements.map((e) => {
+  const list = charges[e.symbol] ?? null;
+  return { e, pos: position(e), list, main: list?.[0] ?? null };
+});
+
+const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: heading,
+    description,
+    datePublished: published,
+    dateModified: published,
+    author: { '@type': 'Person', name: author },
+    publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url },
+    mainEntityOfPage: pageUrl,
+    inLanguage: 'en',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.url },
+      { '@type': 'ListItem', position: 2, name: 'Articles', item: new URL(url('/articles'), Astro.site).href },
+      { '@type': 'ListItem', position: 3, name: 'Element Charges', item: pageUrl },
+    ],
+  },
+];
+---
+
+<Layout title="Element Charges Chart" titleTag={titleTag} description={description} jsonLd={jsonLd} ogType="article">
+  <section class="relative isolate overflow-hidden">
+    <div class="mesh pointer-events-none absolute inset-x-0 -top-24 -z-10 mx-auto h-[320px] max-w-[900px] opacity-50 dark:opacity-30" aria-hidden="true"></div>
+    <div class="mx-auto max-w-[760px] px-4 pt-14 pb-6 sm:px-6 md:pt-20">
+      <nav aria-label="Breadcrumb" class="text-xs text-mute">
+        <ol class="flex flex-wrap items-center gap-1.5">
+          <li><a class="hover:text-ink" href={url('/')}>Home</a></li>
+          <li aria-hidden="true">/</li>
+          <li><a class="hover:text-ink" href={url('/articles')}>Articles</a></li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page" class="text-body">Element Charges</li>
+        </ol>
+      </nav>
+      <p class="eyebrow mt-8">Chemistry reference</p>
+      <h1 class="mt-3 text-[36px] leading-10 font-semibold tracking-[-1.6px] text-balance text-ink md:text-[48px] md:leading-[52px] md:tracking-[-2.2px]">
+        {heading}
+      </h1>
+      <p class="mt-4 font-mono text-xs text-mute">
+        <time datetime={published}>{publishedLabel}</time> · @{author}
+      </p>
+      <p class="mt-5 text-lg text-pretty text-body">
+        The charge of an element is the electric charge its atom has after it gains or loses electrons to form an ion. A
+        neutral atom has no charge. For example, <a class="lead-link" href={href('Na')}>sodium</a> loses one electron to become
+        Na⁺ (charge +1), and <a class="lead-link" href={href('S')}>sulfur</a> gains two electrons to become S²⁻ (charge −2).
+      </p>
+    </div>
+  </section>
+
+  <div class="prose mx-auto max-w-[760px] px-4 pt-4 text-pretty text-body sm:px-6">
+    <div class="not-prose rounded-md border border-hairline bg-elevated p-5 sm:p-6">
+      <p class="eyebrow">Quick answers</p>
+      <ul class="mt-3 grid gap-x-8 gap-y-2 text-[15px] sm:grid-cols-2">
+        {
+          quick.map((q) => (
+            <li>
+              <a href={href(q.symbol)} class="text-ink hover:underline"><Spell text={nameOf(q.symbol)} />{q.label}</a> charge:{' '}
+              <strong class="font-semibold text-ink tabular-nums">{q.charge}</strong>
+              {q.note && <span class="text-body"> {q.note}</span>}
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+
+  <!-- Full chart: wider than the text column so all 18 groups fit. -->
+  <section class="mx-auto mt-16 max-w-[1200px] px-4 sm:px-6" aria-labelledby="chart">
+    <div class="mx-auto flex max-w-[760px] flex-wrap items-end justify-between gap-3 xl:max-w-none">
+      <div>
+        <h2 id="chart" class="text-[22px] leading-[30px] font-semibold tracking-[-0.5px] text-ink">Ion charge chart of all elements</h2>
+        <p class="mt-2 max-w-[640px] text-pretty text-body">
+          Each tile shows the most common charge in large type, with other common charges below it. Blue tiles form negative
+          ions, orange tiles form positive ions, and grey tiles (noble gases) usually have no charge.
+        </p>
+      </div>
+      <div class="flex flex-col items-start gap-1.5 sm:items-end">
+      <button type="button" class="inline-flex h-10 items-center gap-2 rounded-pill border border-hairline bg-canvas px-4 text-sm font-medium text-ink transition-colors hover:border-mute" data-print-chart>
+        <svg viewBox="0 0 16 16" class="size-4" fill="none" aria-hidden="true"><path d="M4 6V2h8v4M4 12H2.5A.5.5 0 0 1 2 11.5v-5a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 .5.5v5a.5.5 0 0 1-.5.5H12M4 9.5h8V14H4z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"></path></svg>
+        Print chart
+      </button>
+      <p class="text-xs text-mute">Tip: choose Landscape in the print dialog for the largest chart.</p>
+      </div>
+    </div>
+
+    <div class="chg-print mt-6" data-print-keep>
+      <p class="print-only mb-3 text-base font-semibold text-ink">Ion charge chart of all elements · <span translate="no">periodictablefree.com</span></p>
+      <div class="chg-legend flex flex-wrap items-center gap-1 text-xs text-body" aria-label="Legend">
+        <span class="mr-1 text-mute">Most common charge</span>
+        {
+          CHARGE_STEPS.map((n) => (
+            <span class="grid h-5 min-w-7 place-items-center rounded-[3px] px-1 font-mono text-[11px] text-ink" style={`background:${chargeColor(n)}`}>
+              {formatCharge(n)}
+            </span>
+          ))
+        }
+        <span class="ml-1 grid h-5 place-items-center rounded-[3px] border border-dashed border-hairline px-1.5 text-[11px] text-mute">? Unknown</span>
+      </div>
+      <div class="chg-scroll mt-4 overflow-x-auto">
+      <div class="chg-grid grid min-w-[860px] grid-cols-18 gap-1" role="list" aria-label="Common ion charges of all 118 elements">
+        {
+          chart.map(({ e, pos, list, main }) => (
+            <a
+              href={url(`/elements/${slugOf(e)}`)}
+              role="listitem"
+              class="chg-cell"
+              style={`grid-row:${pos.row};grid-column:${pos.col};${chargeColor(main) ? `--chg:${chargeColor(main)}` : ''}`}
+              data-none={main === null ? '' : undefined}
+              aria-label={`${e.name}, ${e.symbol}: common charges ${formatCharges(list)}`}
+            >
+              <span class="font-mono text-[9px] text-mute tabular-nums">{e.number}</span>
+              <span class="text-[15px] leading-none font-semibold tracking-[-0.4px]" translate="no">{e.symbol}</span>
+              <span class="font-mono text-[12px] leading-none font-medium tabular-nums">{main === null ? '?' : formatCharge(main)}</span>
+              <span class="chg-more font-mono text-[9px] leading-none text-body tabular-nums">
+                {list && list.length > 1 ? list.slice(1).map(formatCharge).join(' ') : ' '}
+              </span>
+            </a>
+          ))
+        }
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <article class="prose mx-auto max-w-[760px] px-4 pt-6 text-pretty text-body sm:px-6">
+    <h2 id="find">How to find an element’s charge from the periodic table</h2>
+    <p>
+      For main-group elements, the group number tells you the charge. Atoms gain or lose electrons until they have the same
+      number of outer electrons as the nearest noble gas.
+    </p>
+    <div class="not-prose overflow-x-auto">
+      <table class="data-table min-w-[560px]">
+        <caption class="sr-only">Common charge of the main-group elements by group</caption>
+        <thead>
+          <tr><th scope="col">Group</th><th scope="col">Elements</th><th scope="col">Common charge</th><th scope="col">Why</th></tr>
+        </thead>
+        <tbody>
+          {
+            groups.map((g) => (
+              <tr>
+                <td class="font-mono tabular-nums">{g.group}</td>
+                <td translate="no">
+                  {g.symbols.map((s, i) => (
+                    <>
+                      {i > 0 && ', '}
+                      <a href={href(s)} title={nameOf(s)}>{s}</a>
+                    </>
+                  ))}
+                </td>
+                <td class="font-medium text-ink">{g.charge}</td>
+                <td>{g.why}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="transition">Charges of common transition metals</h2>
+    <p>
+      Transition metals can form more than one ion, so their name shows the charge in Roman numerals, such as iron(III)
+      oxide.
+    </p>
+    <div class="not-prose overflow-x-auto">
+      <table class="data-table min-w-[520px]">
+        <caption class="sr-only">Common charges of transition metals with example compounds</caption>
+        <thead>
+          <tr><th scope="col">Element</th><th scope="col">Symbol</th><th scope="col">Common charges</th><th scope="col">Example</th></tr>
+        </thead>
+        <tbody>
+          {
+            transition.map((t) => (
+              <tr>
+                <td><a href={href(t.symbol)}><Spell text={nameOf(t.symbol)} /></a></td>
+                <td class="font-medium text-ink" translate="no">{t.symbol}</td>
+                <td class="text-ink tabular-nums">{t.charges}</td>
+                <td>{t.example}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="exceptions">Exceptions worth knowing</h2>
+    <ul>
+      <li><strong><a href={href('H')}>Hydrogen</a></strong> is usually +1, but it is −1 in metal hydrides such as NaH.</li>
+      <li>
+        <strong><a href={href('B')}>Boron</a></strong> has an oxidation state of +3 but almost never forms a free B³⁺ ion. It
+        shares electrons instead.
+      </li>
+      <li>
+        <strong><a href={href('C')}>Carbon</a> and <a href={href('Si')}>silicon</a></strong> usually form covalent bonds. In
+        compounds they have oxidation states of +4 or −4 rather than true ionic charges.
+      </li>
+      <li>
+        <strong>Noble gases</strong> have no charge. <a href={href('Xe')}>Xenon</a> can form compounds such as XeF₄, but not
+        simple ions.
+      </li>
+    </ul>
+
+    <h2 id="all">Common charges of all 118 elements</h2>
+    <p>The same data as the chart above, as a list you can search with Ctrl+F. The most common charge is listed first.</p>
+    <details class="all-table not-prose rounded-md border border-hairline bg-elevated">
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-3.5 font-medium text-ink [&::-webkit-details-marker]:hidden">
+        Show the table
+        <span class="text-mute transition-transform motion-reduce:transition-none" aria-hidden="true">+</span>
+      </summary>
+      <div class="overflow-x-auto border-t border-hairline px-5 pb-3">
+        <table class="data-table min-w-[420px]">
+          <caption class="sr-only">Common charges of all 118 elements</caption>
+          <thead>
+            <tr><th scope="col">No.</th><th scope="col">Element</th><th scope="col">Symbol</th><th scope="col">Common charges</th></tr>
+          </thead>
+          <tbody>
+            {
+              sorted.map((e) => (
+                <tr>
+                  <td class="font-mono tabular-nums">{e.number}</td>
+                  <td><a href={url(`/elements/${slugOf(e)}`)}><Spell text={e.name} /></a></td>
+                  <td class="font-medium text-ink" translate="no">{e.symbol}</td>
+                  <td class="text-ink tabular-nums">{formatCharges(charges[e.symbol])}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </article>
+
+  <!-- FAQ: same format as the home page -->
+  <section class="mx-auto mt-20 max-w-[760px] px-4 sm:px-6" aria-labelledby="faq-title">
+    <div class="grid gap-10 md:grid-cols-[1fr_2fr]">
+      <div>
+        <p class="eyebrow">FAQ</p>
+        <h2 id="faq-title" class="mt-3 text-[28px] leading-9 font-semibold tracking-[-1px] md:text-heading md:tracking-[-1.28px]">
+          Common Questions
+        </h2>
+      </div>
+      <div class="divide-y divide-hairline rounded-md border border-hairline bg-elevated">
+        {
+          faqs.map((f) => (
+            <details class="group px-6 py-4">
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-4 rounded-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
+                {f.q}
+                <span class="text-mute transition-transform group-open:rotate-45 motion-reduce:transition-none" aria-hidden="true">+</span>
+              </summary>
+              <p class="mt-3 text-sm text-pretty text-body">{f.a}</p>
+            </details>
+          ))
+        }
+      </div>
+    </div>
+
+    <div class="no-print mt-12 flex flex-wrap gap-3">
+      <a href={url('/#table')} class="inline-flex h-11 items-center rounded-pill bg-ink px-5 font-medium text-on-ink transition-colors hover:bg-ink/85">
+        Explore the Table
+      </a>
+      <a href={url('/elements')} class="inline-flex h-11 items-center rounded-pill border border-hairline bg-canvas px-5 font-medium text-ink transition-colors hover:border-mute">
+        All 118 Elements
+      </a>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .lead-link {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Chart */
+  .chg-grid {
+    grid-template-rows: repeat(7, auto) 10px repeat(2, auto);
+  }
+  .chg-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px;
+    min-height: 66px;
+    padding: 4px 2px;
+    border-radius: var(--radius-sm);
+    background: var(--chg, var(--color-elevated));
+    color: var(--color-ink);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .chg-cell:hover {
+    transform: translateY(-2px);
+    box-shadow: inset 0 0 0 1px var(--color-ink);
+  }
+  .chg-cell[data-none] {
+    background: transparent;
+    border: 1px dashed var(--color-hairline);
+    color: var(--color-mute);
+  }
+  .chg-more {
+    min-height: 9px;
+    white-space: nowrap;
+  }
+
+  /* Data tables */
+  .data-table {
+    width: 100%;
+    text-align: left;
+    font-size: 14px;
+  }
+  .data-table th {
+    padding: 10px 16px 10px 0;
+    border-bottom: 1px solid var(--color-hairline);
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .data-table td {
+    padding: 8px 16px 8px 0;
+    border-bottom: 1px solid var(--color-hairline-soft);
+    vertical-align: top;
+  }
+  .data-table a {
+    color: var(--color-ink);
+  }
+  .data-table a:hover {
+    text-decoration: underline;
+  }
+  .all-table[open] summary span {
+    transform: rotate(45deg);
+  }
+
+  /* Prose */
+  .prose > :global(* + *) {
+    margin-top: 1rem;
+  }
+  .prose :global(h2) {
+    margin-top: 2.5rem;
+    font-size: 1.375rem;
+    line-height: 1.875rem;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+    color: var(--color-ink);
+  }
+  .prose :global(ul:not(.not-prose *)) {
+    list-style: disc;
+    padding-left: 1.25rem;
+  }
+  .prose :global(ul > li + li) {
+    margin-top: 0.375rem;
+  }
+  .prose :global(strong) {
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .prose :global(li a:not(.not-prose *)),
+  .prose :global(p > a) {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .chg-cell,
+    .chg-cell:hover {
+      transition: none;
+      transform: none;
+    }
+  }
+
+  /*
+   * "Print chart" prints only this chart block (shared rules: global.css + src/lib/print.ts),
+   * sized to fit a portrait or landscape page.
+   */
+  @media print {
+    .chg-print {
+      margin: 0;
+    }
+    .chg-scroll {
+      overflow: visible;
+    }
+    .chg-grid {
+      min-width: 0;
+      gap: 3px;
+    }
+    .chg-cell {
+      min-height: 0;
+      aspect-ratio: 1 / 1.05;
+      padding: 2px 1px;
+      transform: none;
+      box-shadow: none;
+    }
+  }
+  /* Portrait pages are narrower, so the tiles and their text get smaller. */
+  @media print and (orientation: portrait) {
+    .chg-cell {
+      aspect-ratio: 1 / 1.15;
+      gap: 0;
+    }
+    .chg-cell > :nth-child(1),
+    .chg-cell > :nth-child(4) {
+      font-size: 6.5px;
+    }
+    .chg-cell > :nth-child(2) {
+      font-size: 11px;
+    }
+    .chg-cell > :nth-child(3) {
+      font-size: 9px;
+    }
+  }
+</style>
+
+<script>
+  import { guardPrint, printChart } from '../lib/print';
+
+  guardPrint();
+  document.querySelector('[data-print-chart]')?.addEventListener('click', () => printChart());
+</script>

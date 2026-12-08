@@ -3,15 +3,24 @@ import { url } from '../lib/elements';
 import Logo from './Logo.astro';
 import ThemeSwitcher from './ThemeSwitcher.astro';
 import UnitSwitcher from './UnitSwitcher.astro';
+import { ARTICLES } from '../data/articles';
 
 const path = Astro.url.pathname;
 const links = [
-  { href: url('/'), label: 'Table' },
-  { href: url('/elements'), label: 'All Elements' },
+  { href: url('/'), label: 'Table', wideOnly: true },
+  { href: url('/elements'), label: 'All Elements', short: 'Elements' },
   { href: url('/learn'), label: 'Learn' },
+  { href: url('/articles'), label: 'Articles' },
 ];
 const home = url('/');
-const isActive = (href: string) => (href === home ? path.replace(/\/$/, '') === home.replace(/\/$/, '') : path.startsWith(href));
+const articlePaths = ARTICLES.map((a) => url(a.href));
+const matches = (href: string) =>
+  href === home
+    ? path.replace(/\/$/, '') === home.replace(/\/$/, '')
+    : path.startsWith(href) || (href === url('/articles') && articlePaths.includes(path.replace(/\/$/, '')));
+/** Only the first matching link is current, so /learn/first-20-elements highlights Learn, not Articles too. */
+const activeHref = links.find((l) => matches(l.href))?.href;
+const isActive = (href: string) => href === activeHref;
 ---
 
 <header class="sticky top-0 z-40 border-b border-hairline bg-canvas/85 backdrop-blur-md">
@@ -20,16 +29,23 @@ const isActive = (href: string) => (href === home ? path.replace(/\/$/, '') === 
       <Logo class="size-5" />
       <span class="max-sm:sr-only">Periodic Table</span>
     </a>
-    <ul class="ml-auto flex items-center gap-1 text-sm text-body">
+    <ul class="ml-auto flex items-center gap-0.5 text-sm text-body sm:gap-1">
       {
         links.map((l) => (
-          <li>
+          <li class={l.wideOnly ? 'max-sm:hidden' : undefined}>
             <a
               href={l.href}
               aria-current={isActive(l.href) ? 'page' : undefined}
-              class="flex items-center gap-1.5 rounded-full px-2 py-1.5 sm:px-3 transition-colors hover:bg-hairline-soft hover:text-ink aria-[current=page]:text-ink aria-[current=page]:font-medium"
+              class="flex items-center gap-1.5 rounded-full px-1.5 py-1.5 sm:px-3 transition-colors hover:bg-hairline-soft hover:text-ink aria-[current=page]:text-ink aria-[current=page]:font-medium"
             >
-              {l.label}
+              {l.short ? (
+                <>
+                  <span class="sm:hidden">{l.short}</span>
+                  <span class="max-sm:hidden">{l.label}</span>
+                </>
+              ) : (
+                l.label
+              )}
               {l.badge && (
                 <span class="hidden rounded-full border border-hairline bg-elevated px-1.5 font-mono sm:inline text-[10px] leading-4 text-mute uppercase">
                   {l.badge}

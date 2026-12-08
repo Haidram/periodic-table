@@ -1,0 +1,39 @@
+/**
+ * Every published article, newest first. Adding an entry here lists the
+ * article on /articles and in "Latest articles" on the home page.
+ */
+export interface Article {
+  /** Site path, without the base, e.g. '/element-charges'. */
+  href: string;
+  /** Card heading (UK spelling; the card follows the UK/US toggle). */
+  title: string;
+  /** One or two sentences for the card. */
+  blurb: string;
+  /** Small label above the title. */
+  tag: string;
+  /** ISO date. */
+  published: string;
+  author: string;
+}
+
+export const ARTICLES: Article[] = [
+  {
+    href: '/element-charges',
+    title: 'Charges of the Elements: Complete Ion Charge Chart',
+    blurb: 'The common ion charge of every element in one printable chart, with the rules, the transition metals and the exceptions.',
+    tag: 'Chemistry reference',
+    published: '2026-12-08',
+    author: 'Siddiqui Saahab',
+  },
+  {
+    href: '/learn/first-20-elements',
+    title: 'Easy Trick to Memorise the First 20 Elements',
+    blurb: 'Learn elements 1 to 20 in about 10 minutes with four short, silly sentences, five elements each.',
+    tag: 'Memory trick',
+    published: '2026-12-08',
+    author: 'Siddiqui Saahab',
+  },
+];
+
+export const formatArticleDate = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });

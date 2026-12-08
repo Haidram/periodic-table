@@ -8,6 +8,8 @@ import { SITE, url } from '../lib/elements';
 
 interface Props {
   title?: string;
+  /** Exact <title>, used as is (no " | site name" suffix), for pages with a set SEO title. */
+  titleTag?: string;
   description?: string;
   jsonLd?: Record<string, unknown>[];
   /** Social share image. Defaults to the site-wide card in /public. */
@@ -19,13 +21,14 @@ interface Props {
 
 const {
   title,
+  titleTag,
   description = SITE.description,
   jsonLd = [],
   image = { src: url('/og-image.png'), width: 1200, height: 630, alt: SITE.imageAlt, type: 'image/png' },
   ogType = 'website',
   noindex = false,
 } = Astro.props;
-const fullTitle = title ? `${title} | ${SITE.name}` : SITE.homeTitle;
+const fullTitle = titleTag ?? (title ? `${title} | ${SITE.name}` : SITE.homeTitle);
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const imageUrl = new URL(image.src, Astro.site);
 ---
@@ -150,5 +153,26 @@ const imageUrl = new URL(image.src, Astro.site);
     </main>
     <Footer />
     <Tooltip />
+    <p class="print-toast" role="status" aria-live="polite" data-print-toast hidden></p>
+    <script>
+      // Ctrl+P / Cmd+P is turned off site-wide: charts print only from their Print button (src/lib/print.ts).
+      const toast = document.querySelector<HTMLElement>('[data-print-toast]')!;
+      let timer: number | undefined;
+      window.addEventListener(
+        'keydown',
+        (e) => {
+          if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 'p') return;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          toast.textContent = document.querySelector('[data-print-chart]')
+            ? 'Ctrl+P is turned off. To print, use the Print button on this page.'
+            : 'Ctrl+P is turned off. You can print the periodic table from its Print button on the home page.';
+          toast.hidden = false;
+          clearTimeout(timer);
+          timer = window.setTimeout(() => (toast.hidden = true), 4000);
+        },
+        { capture: true },
+      );
+    </script>
   </body>
 </html>
