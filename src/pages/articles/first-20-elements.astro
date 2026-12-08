@@ -9,6 +9,7 @@ import Spell from '../../components/Spell.astro';
 import ArticleVideo from '../../components/ArticleVideo.astro';
 import { CATEGORIES, SITE, elements, position, slugOf, url } from '../../lib/elements';
 import { MNEMONICS, markCue } from '../../data/mnemonics';
+import { spell } from '../../lib/units';
 
 /** Meta title (search engines see one spelling); the visible heading follows the UK/US toggle. */
 const title = 'Easy Trick to Memorize the First 20 Elements';
@@ -63,7 +64,8 @@ const jsonLd = [
   {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+    // US spelling, to match the meta title and headline.
+    mainEntity: faqs.map((f) => ({ '@type': 'Question', name: spell(f.q, 'us'), acceptedAnswer: { '@type': 'Answer', text: spell(f.a, 'us') } })),
   },
   {
     '@context': 'https://schema.org',
