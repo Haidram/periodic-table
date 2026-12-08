@@ -18,6 +18,14 @@ export interface Article {
 
 export const ARTICLES: Article[] = [
   {
+    href: '/isotopes/krypton',
+    title: 'Isotopes of Krypton',
+    blurb: 'All six natural krypton isotopes with mass, abundance and neutrons, the key radioactive ones, and a safety data summary.',
+    tag: 'Isotopes',
+    published: '2026-12-09',
+    author: 'Siddiqui Saahab',
+  },
+  {
     href: '/articles/molar-mass-calculator',
     title: 'Molar Mass Calculator',
     blurb: 'Type any chemical formula, such as H2SO4 or CuSO4·5H2O, and get its molar mass in g/mol with every step shown.',

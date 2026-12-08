@@ -1,0 +1,151 @@
+---
+/** Isotope hub, e.g. /isotopes/krypton (SEO article pack, article 3). */
+import Layout from '../../layouts/Layout.astro';
+import ArticleHero from '../ArticleHero.astro';
+import ArticleVideo from '../ArticleVideo.astro';
+import Spell from '../Spell.astro';
+import { SITE, slugOf, url } from '../../lib/elements';
+import { absUrl, hubElement, hubPath, isotopeName, isotopePath, isotopeSymbol, neutrons, sdsPath } from '../../lib/isotopes';
+import type { IsotopeHub } from '../../data/isotopes';
+import '../../styles/article.css';
+
+interface Props {
+  hub: IsotopeHub;
+}
+const { hub } = Astro.props;
+const el = hubElement(hub);
+const author = 'Siddiqui Saahab';
+const elementHref = url(`/elements/${slugOf(el)}`);
+const pageUrl = absUrl(hubPath(hub), Astro.site);
+const withPage = hub.natural.filter((i) => i.page);
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: hub.h1,
+    description: hub.description,
+    datePublished: hub.published,
+    dateModified: hub.published,
+    author: { '@type': 'Person', name: author },
+    publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url },
+    mainEntityOfPage: pageUrl,
+    inLanguage: 'en',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Dataset',
+    name: `Natural isotopes of ${el.name.toLowerCase()}`,
+    description: `Protons, neutrons, atomic mass (u), natural abundance (%) and stability of the ${hub.natural.length} naturally occurring isotopes of ${el.name.toLowerCase()} (${el.symbol}, atomic number ${el.number}).`,
+    url: pageUrl,
+    keywords: [`${el.name} isotopes`, `${el.name.toLowerCase()} isotope abundance`, 'atomic mass', 'natural abundance'],
+    variableMeasured: ['Protons', 'Neutrons', 'Atomic mass (u)', 'Natural abundance (%)', 'Stability'],
+    isAccessibleForFree: true,
+    creator: { '@type': 'Organization', name: SITE.name, url: SITE.url },
+    citation: 'IUPAC Commission on Isotopic Abundances and Atomic Weights (CIAAW); Atomic Mass Evaluation 2020 (AME2020).',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.url },
+      { '@type': 'ListItem', position: 2, name: 'Isotopes', item: absUrl('/isotopes', Astro.site) },
+      { '@type': 'ListItem', position: 3, name: el.name, item: pageUrl },
+    ],
+  },
+];
+---
+
+<Layout title={hub.h1} titleTag={hub.titleTag} description={hub.description} jsonLd={jsonLd} ogType="article">
+  <ArticleHero
+    crumbs={[{ label: 'Isotopes', href: url('/isotopes') }, { label: el.name }]}
+    eyebrow="Isotopes"
+    published={hub.published}
+    author={author}
+  >
+    <Fragment slot="title"><Spell text={hub.h1} /></Fragment>
+    <Spell text={hub.intro} />
+  </ArticleHero>
+
+  <article class="prose mx-auto max-w-[760px] px-4 pt-6 text-pretty text-body sm:px-6">
+    <h2 id="natural">Natural isotopes of <Spell text={el.name.toLowerCase()} /></h2>
+    <div class="not-prose overflow-x-auto">
+      <table class="data-table min-w-[680px]">
+        <caption class="sr-only">Natural isotopes of {el.name.toLowerCase()}: protons, neutrons, atomic mass, abundance and stability</caption>
+        <thead>
+          <tr>
+            <th scope="col">Isotope</th><th scope="col">Protons</th><th scope="col">Neutrons</th><th scope="col">Atomic mass (u)</th>
+            <th scope="col">Natural abundance</th><th scope="col">Stability</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            hub.natural.map((iso) => (
+              <tr>
+                <th scope="row" class="font-medium whitespace-nowrap">
+                  {iso.page ? <a href={url(isotopePath(hub, iso))}><Spell text={isotopeName(hub, iso)} /></a> : <Spell text={isotopeName(hub, iso)} />}{' '}
+                  <span class="font-normal text-mute" translate="no">({isotopeSymbol(hub, iso)})</span>
+                </th>
+                <td class="tabular-nums">{el.number}</td>
+                <td class="tabular-nums">{neutrons(hub, iso)}</td>
+                <td class="tabular-nums">{iso.atomicMass}</td>
+                <td class="tabular-nums">{iso.abundance === null ? '—' : `${iso.abundance}%`}</td>
+                <td>{iso.stability}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Weighting each atomic mass by its abundance gives the standard atomic weight of <Spell text={el.name.toLowerCase()} />,
+      {' '}{el.mass}, which is why it is not a whole number. Use it to work out formula masses in the <a href={url('/articles/molar-mass-calculator')}>molar mass
+      calculator</a>.
+    </p>
+
+    <h2 id="radioactive">Important radioactive isotopes</h2>
+    <ul>
+      {hub.radioactive.map((r) => <li><strong><Spell text={r.label} /></strong> <Spell text={r.text} /></li>)}
+    </ul>
+
+    <h2 id="uses">Uses of <Spell text={el.name.toLowerCase()} /> isotopes</h2>
+    <ul>
+      {hub.uses.map((u) => <li><strong><Spell text={u.label} /></strong> <Spell text={u.text} /></li>)}
+      {
+        withPage.map((iso) => (
+          <li>
+            <strong><Spell text={isotopeName(hub, iso)} /></strong> has its own page:{' '}
+            <a href={url(isotopePath(hub, iso))}>properties, abundance and safety data for <Spell text={isotopeName(hub, iso)} /></a>.
+          </li>
+        ))
+      }
+    </ul>
+
+    <h2 id="sds"><Spell text={hub.sds.heading} /></h2>
+    <p><Spell text={hub.sds.intro} /></p>
+    <ul>
+      {hub.sds.points.map((p) => <li><strong>{p.label}:</strong> <Spell text={p.text} /></li>)}
+    </ul>
+    {
+      withPage.map((iso) => (
+        <p>
+          Read the <a href={url(sdsPath(hub, iso))}>safety data summary for <Spell text={isotopeName(hub, iso)} /></a>, set out in the
+          16 standard SDS sections.
+          {hub.sds.supplierUrl ? (
+            <>
+              {' '}The full safety data sheet is available from the <a href={hub.sds.supplierUrl} rel="noopener">supplier</a>.
+            </>
+          ) : (
+            ' Always follow the full safety data sheet supplied with your cylinder.'
+          )}
+        </p>
+      ))
+    }
+
+    <p>
+      More about the element itself, including its properties and where it sits in the table, is on the
+      {' '}<a href={elementHref}><Spell text={el.name} /> element page</a>.
+    </p>
+  </article>
+  <ArticleVideo />
+</Layout>

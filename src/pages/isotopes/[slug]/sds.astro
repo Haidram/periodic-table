@@ -1,0 +1,13 @@
+---
+/** /isotopes/{element}-{mass}/sds: safety data summary. Data: src/data/isotopes.ts. */
+import type { GetStaticPaths } from 'astro';
+import SdsPage from '../../../components/isotopes/SdsPage.astro';
+import { isotopePages, isotopePath } from '../../../lib/isotopes';
+
+export const getStaticPaths = (() =>
+  isotopePages().map(({ hub, iso }) => ({ params: { slug: isotopePath(hub, iso).replace('/isotopes/', '') }, props: { hub, iso } }))) satisfies GetStaticPaths;
+
+const { hub, iso } = Astro.props;
+---
+
+<SdsPage hub={hub} iso={iso} />

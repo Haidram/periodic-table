@@ -1,0 +1,268 @@
+---
+/**
+ * /isotopes: index of the isotope hubs. Built from src/data/isotopes.ts, so a new
+ * element's hub appears here as soon as it is added there.
+ */
+import Layout from '../../layouts/Layout.astro';
+import Spell from '../../components/Spell.astro';
+import { COMMON_ISOTOPES, ISOTOPE_HUBS, PLANNED_HUBS } from '../../data/isotopes';
+import { CATEGORIES, SITE, elements, slugOf, url } from '../../lib/elements';
+import { sup } from '../../lib/units';
+import { absUrl, hubElement, hubPath, isotopeName, isotopePath, sdsPath } from '../../lib/isotopes';
+import '../../styles/article.css';
+
+const title = 'Isotopes of the Elements';
+const titleTag = 'Isotopes of the Elements: Mass, Abundance, Half-Life & SDS';
+const description =
+  'Isotope tables for the elements: atomic mass, natural abundance, neutrons, half-lives and safety data summaries, one page per element.';
+const pageUrl = absUrl('/isotopes', Astro.site);
+
+/**
+ * Every element on the page, by atomic number. Elements with a hub link to it;
+ * the rest (PLANNED_HUBS) show their natural isotopes without links for now.
+ */
+const cards = [
+  ...ISOTOPE_HUBS.map((hub) => ({
+    el: hubElement(hub),
+    hub,
+    natural: hub.natural.filter((i) => i.abundance !== null).map((i) => ({ mass: i.mass, abundance: i.abundance! })),
+    pages: hub.natural.filter((i) => i.page),
+  })),
+  ...PLANNED_HUBS.map((p) => ({ el: elements.find((e) => e.symbol === p.symbol)!, hub: null, natural: p.natural, pages: [] })),
+]
+  .map((c) => ({ ...c, main: c.natural.reduce((a, b) => (Number(b.abundance) > Number(a.abundance) ? b : a)) }))
+  .sort((a, b) => a.el.number - b.el.number);
+const hubs = cards.filter((c) => c.hub);
+
+/** "1.25 billion years" → seconds, so the half-life column sorts by time, not text. */
+const UNIT_SECONDS: Record<string, number> = { second: 1, minute: 60, hour: 3600, day: 86400, year: 31_557_600 };
+const SCALE: Record<string, number> = { thousand: 1e3, million: 1e6, billion: 1e9 };
+function seconds(text: string) {
+  const m = text.match(/^([\d,.]+)\s+(?:(thousand|million|billion)\s+)?(second|minute|hour|day|year)s?$/);
+  if (!m) throw new Error(`Unrecognised half-life: ${text}`);
+  return Number(m[1].replace(/,/g, '')) * (m[2] ? SCALE[m[2]] : 1) * UNIT_SECONDS[m[3]];
+}
+
+/** Well-known isotopes of other elements, for the "Other common isotopes" table. */
+const common = COMMON_ISOTOPES.map((c) => {
+  const el = elements.find((e) => e.symbol === c.symbol)!;
+  return { ...c, el, halfLifeSeconds: c.halfLife ? seconds(c.halfLife) : Infinity, name: `${el.name}-${c.mass}${c.suffix ?? ''}`, symbol: `${sup(String(c.mass))}${c.suffix === 'm' ? 'ᵐ' : (c.suffix ?? '')}${el.symbol}` };
+});
+const tile = (category: keyof typeof CATEGORIES) =>
+  `background:color-mix(in srgb, ${CATEGORIES[category].color} var(--cat-tint-strong), var(--color-canvas));box-shadow:inset 0 2px 0 ${CATEGORIES[category].color}`;
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: title,
+    description,
+    url: pageUrl,
+    isPartOf: { '@type': 'WebSite', name: SITE.name, url: SITE.url },
+    mainEntity: {
+      '@type': 'ItemList',
+      itemListElement: hubs.map(({ hub }, i) => ({ '@type': 'ListItem', position: i + 1, name: hub.h1, url: absUrl(hubPath(hub), Astro.site) })),
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.url },
+      { '@type': 'ListItem', position: 2, name: 'Isotopes', item: pageUrl },
+    ],
+  },
+];
+---
+
+<Layout title={title} titleTag={titleTag} description={description} jsonLd={jsonLd}>
+  <section class="relative isolate overflow-hidden">
+    <div class="mesh pointer-events-none absolute inset-x-0 -top-24 -z-10 mx-auto h-[320px] max-w-[900px] opacity-50 dark:opacity-30" aria-hidden="true"></div>
+    <div class="mx-auto max-w-[1200px] px-4 pt-14 pb-6 sm:px-6 md:pt-20">
+      <nav aria-label="Breadcrumb" class="text-xs text-mute">
+        <ol class="flex items-center gap-1.5">
+          <li><a class="hover:text-ink" href={url('/')}>Home</a></li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page" class="text-body">Isotopes</li>
+        </ol>
+      </nav>
+      <p class="eyebrow mt-8">Isotopes</p>
+      <h1 class="mt-3 max-w-2xl text-[36px] leading-10 font-semibold tracking-[-1.6px] text-balance text-ink md:text-[48px] md:leading-[52px] md:tracking-[-2.2px]">
+        {title}
+      </h1>
+      <p class="mt-5 max-w-2xl text-lg text-pretty text-body">
+        Isotopes are atoms of the same element with different numbers of neutrons. They have the same number of protons,
+        so they behave alike in chemistry, but their masses differ and some are radioactive. Each card below lists an
+        element’s natural isotopes and how common each one is (the share of atoms in a natural sample).
+      </p>
+    </div>
+  </section>
+
+  <ul class="mx-auto mt-6 grid max-w-[1200px] gap-4 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
+    {
+      cards.map(({ el, hub, natural, main, pages }) => {
+        const heading = (
+          <>
+            <span class="grid size-14 shrink-0 place-items-center rounded-sm text-2xl font-semibold tracking-[-0.6px] text-ink" style={tile(el.category)} translate="no" aria-hidden="true">
+              {el.symbol}
+            </span>
+            <span>
+              <span class="block text-lg font-semibold tracking-[-0.3px] text-ink group-hover:underline">Isotopes of <Spell text={el.name} /></span>
+              <span class="mt-0.5 block text-sm text-body">Element {el.number} · {natural.length} natural isotopes</span>
+            </span>
+          </>
+        );
+        return (
+          <li class:list={['flex flex-col rounded-md border border-hairline bg-elevated p-5', hub && 'transition-colors hover:border-ink/30']}>
+            {hub ? (
+              <a href={url(hubPath(hub))} class="group flex items-center gap-4">{heading}</a>
+            ) : (
+              <div class="flex items-center gap-4">{heading}</div>
+            )}
+            <p class="mt-4 text-sm text-pretty text-body">
+              Most common: <Spell text={`${el.name}-${main.mass}`} /> <span translate="no">({sup(String(main.mass))}{el.symbol})</span>, {main.abundance}%.
+            </p>
+            <ul class="mt-3 flex flex-wrap gap-1.5" aria-label={`Natural isotopes of ${el.name.toLowerCase()} and their abundance`}>
+              {natural.map((i) => (
+                <li class="rounded-sm border border-hairline bg-canvas px-2 py-0.5 font-mono text-[12px] text-ink tabular-nums" translate="no">
+                  {sup(String(i.mass))}{el.symbol} <span class="text-mute">{i.abundance}%</span>
+                </li>
+              ))}
+            </ul>
+            {hub && pages.length > 0 && (
+              <p class="mt-auto flex flex-wrap gap-x-4 gap-y-1 pt-4 text-sm">
+                {pages.map((iso) => (
+                  <>
+                    <a href={url(isotopePath(hub, iso))} class="font-medium text-ink underline underline-offset-3">
+                      <Spell text={isotopeName(hub, iso)} />
+                    </a>
+                    <a href={url(sdsPath(hub, iso))} class="font-medium text-ink underline underline-offset-3">
+                      <Spell text={isotopeName(hub, iso)} /> SDS
+                    </a>
+                  </>
+                ))}
+              </p>
+            )}
+          </li>
+        );
+      })
+    }
+  </ul>
+
+  <section class="mx-auto mt-16 max-w-[1200px] px-4 sm:px-6" aria-labelledby="common">
+    <h2 id="common" class="text-2xl font-semibold tracking-[-0.8px] text-ink">Other common isotopes</h2>
+    <p class="mt-3 max-w-2xl text-pretty text-body">
+      Some isotopes are well known in their own right, from the carbon-14 used to date ancient remains to the
+      uranium-235 that fuels nuclear reactors. Stable isotopes never decay; for radioactive ones, the half-life is the
+      time it takes for half of a sample to decay. Select a column heading to sort the table.
+    </p>
+    <div class="mt-6 overflow-x-auto">
+      <table class="data-table min-w-[820px]" id="common-table">
+        <caption class="sr-only">Common isotopes: protons, neutrons, natural abundance, half-life and what each is known for. Column headers are buttons that sort the table.</caption>
+        <thead>
+          <tr>
+            {
+              ['Isotope', 'Protons', 'Neutrons', 'Natural abundance', 'Half-life'].map((label, i) => (
+                <th scope="col" class="whitespace-nowrap">
+                  <button type="button" class="sort-btn" data-col={i} data-type={i === 0 ? 'text' : 'number'}>
+                    {label}<span class="sort-icon" aria-hidden="true"></span>
+                  </button>
+                </th>
+              ))
+            }
+            <th scope="col">Known for</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            common.map((c) => (
+              <tr>
+                <th scope="row" class="font-medium whitespace-nowrap" data-sort={c.name}>
+                  <a href={url(`/elements/${slugOf(c.el)}`)}><Spell text={c.name} /></a>{' '}
+                  <span class="font-normal text-mute" translate="no">({c.symbol})</span>
+                  {c.alias && <span class="block text-xs font-normal text-mute">{c.alias}</span>}
+                </th>
+                <td class="tabular-nums" data-sort={c.el.number}>{c.el.number}</td>
+                <td class="tabular-nums" data-sort={c.mass - c.el.number}>{c.mass - c.el.number}</td>
+                <td class="tabular-nums whitespace-nowrap" data-sort={c.abundance ?? ''}>{c.abundance === null ? 'Trace or none' : `${c.abundance}%`}</td>
+                <td class="whitespace-nowrap" data-sort={c.halfLifeSeconds === Infinity ? 'Infinity' : c.halfLifeSeconds}>{c.halfLife ?? 'Stable'}</td>
+                <td><Spell text={c.knownFor} /></td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mx-auto mt-16 max-w-[1200px] px-4 sm:px-6">
+    <p class="max-w-2xl text-pretty text-body">
+      Looking for an element that isn’t listed yet? Every <a class="text-ink underline underline-offset-3" href={url('/elements')}>element page</a>
+      {' '}shows its standard atomic weight, and the <a class="text-ink underline underline-offset-3" href={url('/articles/molar-mass-calculator')}>molar
+      mass calculator</a> uses those weights for any formula.
+    </p>
+  </section>
+</Layout>
+
+<style>
+  .sort-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+  .sort-btn:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .sort-icon::after {
+    content: '↕';
+    color: var(--color-mute);
+    font-weight: 400;
+  }
+  th[aria-sort='ascending'] .sort-icon::after {
+    content: '↑';
+    color: var(--color-ink);
+  }
+  th[aria-sort='descending'] .sort-icon::after {
+    content: '↓';
+    color: var(--color-ink);
+  }
+</style>
+
+<script>
+  /**
+   * Sortable "Other common isotopes" table. Each sortable cell carries its sort key in
+   * data-sort; an empty key (no natural abundance) always goes last. Clicking the
+   * active column again reverses it.
+   */
+  const table = document.getElementById('common-table') as HTMLTableElement | null;
+  const tbody = table?.tBodies[0];
+  if (table && tbody) {
+    const buttons = [...table.querySelectorAll<HTMLButtonElement>('.sort-btn')];
+    const original = [...tbody.rows];
+    const key = (row: HTMLTableRowElement, col: number) => (row.cells[col] as HTMLElement).dataset.sort ?? '';
+
+    for (const btn of buttons) {
+      btn.addEventListener('click', () => {
+        const th = btn.closest('th')!;
+        const col = Number(btn.dataset.col);
+        const numeric = btn.dataset.type === 'number';
+        const dir = th.getAttribute('aria-sort') === 'ascending' ? -1 : 1;
+        for (const b of buttons) b.closest('th')!.removeAttribute('aria-sort');
+        th.setAttribute('aria-sort', dir === 1 ? 'ascending' : 'descending');
+
+        const rows = [...original].sort((a, b) => {
+          const ka = key(a, col);
+          const kb = key(b, col);
+          if (ka === '' || kb === '') return ka === kb ? 0 : ka === '' ? 1 : -1;
+          const cmp = numeric ? Number(ka) - Number(kb) || 0 : ka.localeCompare(kb);
+          return cmp * dir || original.indexOf(a) - original.indexOf(b);
+        });
+        tbody.append(...rows);
+      });
+    }
+  }
+</script>

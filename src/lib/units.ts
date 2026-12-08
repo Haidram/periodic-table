@@ -101,6 +101,8 @@ const US_SPELLING: [RegExp, string][] = [
   [/vaporis/gi, 'vaporiz'],
   [/memoris/gi, 'memoriz'],
   [/practis/gi, 'practic'],
+  [/sterilis/gi, 'steriliz'],
+  [/ionis/gi, 'ioniz'],
   [/sulph/gi, 'sulf'],
 ];
 

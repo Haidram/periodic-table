@@ -1,0 +1,108 @@
+---
+/**
+ * Safety data summary in the 16 GHS sections, e.g. /isotopes/krypton-84/sds.
+ * Our own summary of the hazards, clearly labelled as not a supplier's SDS.
+ */
+import Layout from '../../layouts/Layout.astro';
+import ArticleHero from '../ArticleHero.astro';
+import Spell from '../Spell.astro';
+import { SITE, slugOf, url } from '../../lib/elements';
+import { absUrl, hubElement, hubPath, isotopeName, isotopePath, isotopeSymbol, sdsPath } from '../../lib/isotopes';
+import type { Isotope, IsotopeHub } from '../../data/isotopes';
+import '../../styles/article.css';
+
+interface Props {
+  hub: IsotopeHub;
+  iso: Isotope;
+}
+const { hub, iso } = Astro.props;
+const el = hubElement(hub);
+const author = 'Siddiqui Saahab';
+const name = isotopeName(hub, iso);
+const symbol = isotopeSymbol(hub, iso);
+const h1 = `${name} Safety Data Sheet (SDS) Summary`;
+const titleTag = `${name} SDS: Safety Data Summary (16 Sections)`;
+const description = `Safety data for ${name.toLowerCase()} (${symbol}) gas in the 16 standard SDS sections: hazards (H280), first aid, handling, storage and transport.`;
+const pageUrl = absUrl(sdsPath(hub, iso), Astro.site);
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: h1,
+    description,
+    datePublished: hub.published,
+    dateModified: hub.published,
+    author: { '@type': 'Person', name: author },
+    publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url },
+    mainEntityOfPage: pageUrl,
+    inLanguage: 'en',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.url },
+      { '@type': 'ListItem', position: 2, name: 'Isotopes', item: absUrl('/isotopes', Astro.site) },
+      { '@type': 'ListItem', position: 3, name: el.name, item: absUrl(hubPath(hub), Astro.site) },
+      { '@type': 'ListItem', position: 4, name, item: absUrl(isotopePath(hub, iso), Astro.site) },
+      { '@type': 'ListItem', position: 5, name: 'SDS', item: pageUrl },
+    ],
+  },
+];
+---
+
+<Layout title={h1} titleTag={titleTag} description={description} jsonLd={jsonLd} ogType="article">
+  <ArticleHero
+    crumbs={[
+      { label: 'Isotopes', href: url('/isotopes') },
+      { label: el.name, href: url(hubPath(hub)) },
+      { label: name, href: url(isotopePath(hub, iso)) },
+      { label: 'SDS' },
+    ]}
+    eyebrow="Safety data"
+    published={hub.published}
+    author={author}
+  >
+    <Fragment slot="title"><Spell text={h1} /></Fragment>
+    <Spell text={hub.sds.lead.replace('{isotope}', name)} />
+  </ArticleHero>
+
+  <article class="prose mx-auto max-w-[760px] px-4 pt-2 text-pretty text-body sm:px-6">
+    <div class="not-prose rounded-md border border-hairline bg-elevated p-5 text-sm text-body" role="note">
+      <p class="font-medium text-ink">This is a summary, not a supplier’s safety data sheet.</p>
+      <p class="mt-1">
+        It explains the hazards in plain language for students and teachers. If you handle the gas, follow the full SDS that
+        comes with your cylinder{hub.sds.supplierUrl ? <>, also available from the <a class="lead-link" href={hub.sds.supplierUrl} rel="noopener">supplier</a></> : ''}.
+      </p>
+    </div>
+
+    <h2 id="sections">The 16 SDS sections</h2>
+    <div class="not-prose overflow-x-auto">
+      <table class="data-table min-w-[520px]">
+        <caption class="sr-only">Safety data summary for {name} in the 16 standard SDS sections</caption>
+        <thead>
+          <tr><th scope="col" class="w-12">No.</th><th scope="col" class="w-[30%]">Section</th><th scope="col">Summary</th></tr>
+        </thead>
+        <tbody>
+          {
+            hub.sds.sections.map((s, i) => (
+              <tr id={`section-${i + 1}`}>
+                <td class="font-mono tabular-nums text-mute">{i + 1}</td>
+                <th scope="row" class="font-medium">{s.title}</th>
+                <td class="text-pretty"><Spell text={s.text} /></td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="more">More about <Spell text={name.toLowerCase()} /></h2>
+    <p>
+      See the <a href={url(isotopePath(hub, iso))}><Spell text={name} /> isotope page</a> for its properties, the
+      {' '}<a href={url(hubPath(hub))}><Spell text={hub.h1.toLowerCase()} /></a> for all natural isotopes, or the
+      {' '}<a href={url(`/elements/${slugOf(el)}`)}><Spell text={el.name} /> element page</a>.
+    </p>
+  </article>
+</Layout>
