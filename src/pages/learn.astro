@@ -3,14 +3,19 @@ import { url } from '../lib/elements';
 import Layout from '../layouts/Layout.astro';
 import YouTubeEmbed from '../components/YouTubeEmbed.astro';
 import MnemonicSet from '../components/MnemonicSet.astro';
-import { MNEMONICS, MNEMONIC_SECTIONS } from '../data/mnemonics';
+import Spell from '../components/Spell.astro';
+import { MNEMONICS, MNEMONIC_LANGS, MNEMONIC_SECTIONS, type MnemonicLang } from '../data/mnemonics';
 
 const sections = (Object.keys(MNEMONIC_SECTIONS) as (keyof typeof MNEMONIC_SECTIONS)[]).map((key) => ({
   key,
   ...MNEMONIC_SECTIONS[key],
   sets: MNEMONICS.filter((m) => m.section === key),
 }));
-const elementCount = MNEMONICS.reduce((n, m) => n + m.cues.length, 0);
+const langs = Object.keys(MNEMONIC_LANGS) as MnemonicLang[];
+const setsIn = (lang: MnemonicLang) => MNEMONICS.filter((m) => m.lang === lang);
+const elementCount = setsIn('hi').reduce((n, m) => n + m.cues.length, 0);
+/** Shown when the URL names no trick: the first English set. */
+const defaultId = 'first-20-1';
 
 const planned = [
   { title: 'Lanthanides & Actinides', body: 'Memory tricks for the two f-block rows, from lanthanum to lawrencium.' },
@@ -20,8 +25,8 @@ const planned = [
 ---
 
 <Layout
-  title="Periodic Table Tricks in Hindi & Hinglish"
-  description={`Easy Hindi and Hinglish mnemonics to remember ${elementCount} elements of the periodic table: groups 1, 2 and 13–18 plus the 3d, 4d and 5d transition series.`}
+  title="Periodic Table Tricks in English, Hindi & Hinglish"
+  description={`Easy mnemonics for the periodic table: English sentences for the first 20 elements, plus Hindi and Hinglish tricks for ${elementCount} elements across groups 1, 2, 13–18 and the 3d, 4d and 5d transition series.`}
 >
   <section class="relative isolate overflow-hidden">
     <div class="mesh pointer-events-none absolute inset-x-0 -top-24 -z-10 mx-auto h-[360px] max-w-[900px] opacity-60 dark:opacity-35" aria-hidden="true"></div>
@@ -31,7 +36,7 @@ const planned = [
         Learn the table with tricks that stick.
       </h1>
       <p class="mx-auto mt-5 max-w-lg text-pretty text-body">
-        Hindi &amp; Hinglish memory tricks for {elementCount} elements. Read each sentence in order: every word or sound recalls one element symbol.
+        Memory tricks in English and in Hindi &amp; Hinglish. Read each sentence in order: every word or sound recalls one element symbol.
       </p>
       <div class="mt-8 flex flex-wrap justify-center gap-3">
         <a href="#tricks" class="inline-flex h-11 items-center rounded-pill bg-ink px-5 font-medium text-on-ink transition-colors hover:bg-ink/85">
@@ -45,10 +50,22 @@ const planned = [
   </section>
 
   <div id="tricks" class="mx-auto mt-8 max-w-[960px] px-4 sm:px-6">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <p class="text-sm text-body">Choose the language of the tricks.</p>
+      <div class="mn-lang" role="group" aria-label="Trick language" data-mn-lang-toggle>
+        {
+          langs.map((l) => (
+            <button type="button" data-lang={l} aria-pressed={l === 'en' ? 'true' : 'false'} title={MNEMONIC_LANGS[l].long}>
+              {l === 'en' ? 'Eng' : MNEMONIC_LANGS[l].label}
+            </button>
+          ))
+        }
+      </div>
+    </div>
     <nav aria-label="Choose a memory trick" class="rounded-md border border-hairline bg-elevated p-4 shadow-whisper" data-mn-picker>
       {
         sections.map((s) => (
-          <div class="flex flex-col gap-2 py-1.5 sm:flex-row sm:items-center sm:gap-4">
+          <div class="flex flex-col gap-2 py-1.5 sm:flex-row sm:items-center sm:gap-4" data-mn-lang={s.lang}>
             <p class="eyebrow w-36 shrink-0">{s.title}</p>
             <ul class="flex flex-wrap gap-1.5">
               {s.sets.map((m) => (
@@ -64,11 +81,13 @@ const planned = [
       }
     </nav>
     <!-- Pick the trick before first paint so the page never flashes every set. -->
-    <script is:inline define:vars={{ ids: MNEMONICS.map((m) => m.id) }}>
+    <script is:inline define:vars={{ langOf: Object.fromEntries(MNEMONICS.map((m) => [m.id, m.lang])), defaultId }}>
       (() => {
         let id = location.hash.slice(1);
-        if (!ids.includes(id)) id = ids[0];
+        if (!langOf[id]) id = defaultId;
         window.__mnPick = id;
+        document.documentElement.dataset.mnLang = langOf[id];
+        document.querySelectorAll('[data-mn-lang-toggle] [data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === langOf[id])));
         document.querySelectorAll('[data-mn-picker] [data-mn-link]').forEach((a) => a.setAttribute('aria-current', String(a.dataset.mnLink === id)));
         const style = document.createElement('style');
         style.id = 'mn-first-paint';
@@ -79,16 +98,22 @@ const planned = [
 
     {
       sections.map((s) => (
-        <section class="mt-16" aria-labelledby={`${s.key}-heading`} data-mn-section>
-          <p class="eyebrow">{s.key === 'main' ? 'Groups' : 'Groups 3–12'}</p>
+        <section class="mt-16" aria-labelledby={`${s.key}-heading`} data-mn-section data-mn-lang={s.lang}>
+          <p class="eyebrow">{s.eyebrow}</p>
           <h2 id={`${s.key}-heading`} class="mt-3 text-[28px] leading-9 font-semibold tracking-[-1px] md:text-heading md:tracking-[-1.28px]">
             {s.title}
           </h2>
           <p class="mt-2 text-body">{s.blurb}</p>
+          {s.key === 'first20' && (
+            <a href={url('/learn/first-20-elements')} class="mt-3 inline-flex text-sm font-medium text-link hover:underline">
+              <Spell text="Read the full guide: easy trick to memorise the first 20 elements" /> →
+            </a>
+          )}
           <div class="mt-10 flex flex-col gap-16">
             {s.sets.map((m) => {
-              const i = MNEMONICS.indexOf(m);
-              return <MnemonicSet set={m} prev={MNEMONICS[i - 1] ?? null} next={MNEMONICS[i + 1] ?? null} />;
+              const list = setsIn(m.lang);
+              const i = list.indexOf(m);
+              return <MnemonicSet set={m} prev={list[i - 1] ?? null} next={list[i + 1] ?? null} />;
             })}
           </div>
         </section>
@@ -145,6 +170,36 @@ const planned = [
     border-color: var(--color-mute);
     color: var(--color-ink);
   }
+  /* The language toggle hides the other language's picker rows and sections. */
+  :global(:root[data-mn-lang='en'] [data-mn-lang='hi']),
+  :global(:root[data-mn-lang='hi'] [data-mn-lang='en']) {
+    display: none;
+  }
+  .mn-lang {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--color-hairline);
+    background: var(--color-elevated);
+  }
+  .mn-lang button {
+    min-width: 72px;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: var(--radius-pill);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-body);
+    transition: background-color 0.15s, color 0.15s;
+  }
+  .mn-lang button:hover {
+    color: var(--color-ink);
+  }
+  .mn-lang button[aria-pressed='true'] {
+    background: var(--color-ink);
+    color: var(--color-on-ink);
+  }
   .mn-pick[aria-current='true'] {
     border-color: var(--color-ink);
     background: var(--color-ink);
@@ -160,9 +215,17 @@ const planned = [
   const picks = [...document.querySelectorAll<HTMLAnchorElement>('[data-mn-picker] [data-mn-link]')];
   const top = document.getElementById('tricks')!;
   const ids = sets.map((s) => s.id);
+  const langToggles = [...document.querySelectorAll<HTMLButtonElement>('[data-mn-lang-toggle] [data-lang]')];
+  const langOf = (id: string) => sets.find((s) => s.id === id)?.dataset.mnLang ?? 'en';
+  /** Last trick viewed in each language this visit, so toggling back returns to it. */
+  const lastIn = new Map<string, string>();
 
   const show = (want: string) => {
-    const id = ids.includes(want) ? want : ids[0];
+    const id = ids.includes(want) ? want : 'first-20-1';
+    const lang = langOf(id);
+    lastIn.set(lang, id);
+    document.documentElement.dataset.mnLang = lang;
+    for (const b of langToggles) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
     for (const s of sets) s.hidden = s.id !== id;
     for (const sec of sections) sec.hidden = !sec.querySelector(`#${id}`);
     for (const p of picks) p.setAttribute('aria-current', String(p.dataset.mnLink === id));
@@ -178,6 +241,15 @@ const planned = [
     history.pushState(null, '', `#${id}`);
     top.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
+
+  for (const b of langToggles) {
+    b.addEventListener('click', () => {
+      const lang = b.dataset.lang ?? 'en';
+      if (document.documentElement.dataset.mnLang === lang) return;
+      const id = show(lastIn.get(lang) ?? sets.find((s) => s.dataset.mnLang === lang)?.id ?? '');
+      history.pushState(null, '', `#${id}`);
+    });
+  }
 
   // Back/Forward between tricks. Other anchors (e.g. "Start Learning" → #tricks) keep the current pick.
   window.addEventListener('popstate', () => {

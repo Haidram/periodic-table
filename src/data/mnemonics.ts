@@ -1,5 +1,6 @@
 /**
- * Hindi & Hinglish memory tricks for the Learn page.
+ * Memory tricks for the Learn page: English sets for the first 20 elements and
+ * Hindi & Hinglish sets for the groups and transition series.
  *
  * Each set is one sentence; each cue (a word or a sound from it) recalls one
  * element symbol, in table order. `approx` marks cues that only sound like the
@@ -22,7 +23,9 @@ export interface MnemonicSet {
   short: string;
   title: string;
   /** Section the set belongs to, used to group the page. */
-  section: 'main' | 'transition';
+  section: keyof typeof MNEMONIC_SECTIONS;
+  /** Language of the sentence; the Learn page toggles between them. */
+  lang: MnemonicLang;
   /** Where the set sits on the table, shown under the element name. */
   place: string;
   sentence: string;
@@ -30,17 +33,92 @@ export interface MnemonicSet {
   note?: string;
 }
 
+export type MnemonicLang = 'en' | 'hi';
+
+export const MNEMONIC_LANGS: Record<MnemonicLang, { label: string; long: string; attr: string }> = {
+  en: { label: 'English', long: 'English', attr: 'en' },
+  hi: { label: 'Hindi', long: 'Hindi & Hinglish', attr: 'hi-Latn' },
+};
+
 export const MNEMONIC_SECTIONS = {
-  main: { title: 'Main-group elements', blurb: 'Groups 1, 2 and 13 to 18, read top to bottom.' },
-  transition: { title: 'Transition series', blurb: 'Groups 3 to 12, read left to right across each period.' },
-} as const;
+  first20: { eyebrow: 'Elements 1–20', title: 'The first 20 elements', blurb: 'Four short sentences, five elements each. The first letters give the symbols in order.', lang: 'en' },
+  main: { eyebrow: 'Groups', title: 'Main-group elements', blurb: 'Groups 1, 2 and 13 to 18, read top to bottom.', lang: 'hi' },
+  transition: { eyebrow: 'Groups 3–12', title: 'Transition series', blurb: 'Groups 3 to 12, read left to right across each period.', lang: 'hi' },
+} as const satisfies Record<string, { eyebrow: string; title: string; blurb: string; lang: MnemonicLang }>;
 
 export const MNEMONICS: MnemonicSet[] = [
+  {
+    id: 'first-20-1',
+    short: '1–5',
+    title: 'Elements 1–5 – Hydrogen to Boron',
+    section: 'first20',
+    lang: 'en',
+    place: 'Elements 1–5',
+    sentence: 'Happy Henry Lives Beside Boats',
+    cues: [
+      { word: 'Happy', symbol: 'H' },
+      { word: 'Henry', symbol: 'He' },
+      { word: 'Lives', symbol: 'Li' },
+      { word: 'Beside', symbol: 'Be' },
+      { word: 'Boats', symbol: 'B' },
+    ],
+  },
+  {
+    id: 'first-20-2',
+    short: '6–10',
+    title: 'Elements 6–10 – Carbon to Neon',
+    section: 'first20',
+    lang: 'en',
+    place: 'Elements 6–10',
+    sentence: 'Cats Never Open Fridges Neatly',
+    cues: [
+      { word: 'Cats', symbol: 'C' },
+      { word: 'Never', symbol: 'N' },
+      { word: 'Open', symbol: 'O' },
+      { word: 'Fridges', symbol: 'F' },
+      { word: 'Neatly', symbol: 'Ne' },
+    ],
+  },
+  {
+    id: 'first-20-3',
+    short: '11–15',
+    title: 'Elements 11–15 – Sodium to Phosphorus',
+    section: 'first20',
+    lang: 'en',
+    place: 'Elements 11–15',
+    sentence: 'Naughty Magpies Always Sip Pepsi',
+    cues: [
+      { word: 'Naughty', symbol: 'Na' },
+      { word: 'Magpies', symbol: 'Mg' },
+      { word: 'Always', symbol: 'Al' },
+      { word: 'Sip', symbol: 'Si' },
+      { word: 'Pepsi', symbol: 'P' },
+    ],
+    note: 'Sodium is Na, from its Latin name natrium.',
+  },
+  {
+    id: 'first-20-4',
+    short: '16–20',
+    title: 'Elements 16–20 – Sulfur to Calcium',
+    section: 'first20',
+    lang: 'en',
+    place: 'Elements 16–20',
+    sentence: 'Sleepy Clowns Are Kinda Calm',
+    cues: [
+      { word: 'Sleepy', symbol: 'S' },
+      { word: 'Clowns', symbol: 'Cl' },
+      { word: 'Are', symbol: 'Ar' },
+      { word: 'Kinda', symbol: 'K' },
+      { word: 'Calm', symbol: 'Ca' },
+    ],
+    note: 'Potassium is K, from its Latin name kalium.',
+  },
   {
     id: 'group-1',
     short: 'Group 1',
     title: 'Group 1 – Hydrogen and Alkali Metals',
     section: 'main',
+    lang: 'hi',
     place: 'Group 1',
     sentence: 'Helina ki Rab se Fariyad',
     cues: [
@@ -59,6 +137,7 @@ export const MNEMONICS: MnemonicSet[] = [
     short: 'Group 2',
     title: 'Group 2 – Alkaline Earth Metals',
     section: 'main',
+    lang: 'hi',
     place: 'Group 2',
     sentence: 'Beta Mange Car Scooter Baap Razi',
     cues: [
@@ -75,6 +154,7 @@ export const MNEMONICS: MnemonicSet[] = [
     short: 'Group 13',
     title: 'Group 13 – Boron Family',
     section: 'main',
+    lang: 'hi',
     place: 'Group 13',
     sentence: 'Bring Aloo Gajar In Thela',
     cues: [
@@ -90,6 +170,7 @@ export const MNEMONICS: MnemonicSet[] = [
     short: 'Group 14',
     title: 'Group 14 – Carbon Family',
     section: 'main',
+    lang: 'hi',
     place: 'Group 14',
     sentence: 'Kahe Shiv Ji Sune Parvati',
     cues: [
@@ -105,6 +186,7 @@ export const MNEMONICS: MnemonicSet[] = [
     short: 'Group 15',
     title: 'Group 15 – Nitrogen Family',
     section: 'main',
+    lang: 'hi',
     place: 'Group 15',
     sentence: 'Nayi Padosan Ane Se Sab Bigde',
     cues: [
@@ -120,6 +202,7 @@ export const MNEMONICS: MnemonicSet[] = [
     short: 'Group 16',
     title: 'Group 16 – Oxygen Family',
     section: 'main',
+    lang: 'hi',
     place: 'Group 16',
     sentence: 'Oos Se Tepo',
     cues: [
@@ -135,6 +218,7 @@ export const MNEMONICS: MnemonicSet[] = [
     short: 'Group 17',
     title: 'Group 17 – Halogens',
     section: 'main',
+    lang: 'hi',
     place: 'Group 17',
     sentence: 'Fir Kal Bahar Aai Aunty',
     cues: [
@@ -150,6 +234,7 @@ export const MNEMONICS: MnemonicSet[] = [
     short: 'Group 18',
     title: 'Group 18 – Noble Gases',
     section: 'main',
+    lang: 'hi',
     place: 'Group 18',
     sentence: 'He Nani Aram Kr Zinda Rahegi',
     cues: [
@@ -166,6 +251,7 @@ export const MNEMONICS: MnemonicSet[] = [
     short: '3d series',
     title: 'Period 4 – 3d Transition Series',
     section: 'transition',
+    lang: 'hi',
     place: 'Period 4',
     sentence: 'Suno Tum Vivah Karlo Mujhse, Fir Koi Nahi Kahega Janu',
     cues: [
@@ -187,6 +273,7 @@ export const MNEMONICS: MnemonicSet[] = [
     short: '4d series',
     title: 'Period 5 – 4d Transition Series',
     section: 'transition',
+    lang: 'hi',
     place: 'Period 5',
     sentence: 'Ye Zindagi Nahi Mohabbat Tumhari, Rooh Rooh Padegi Aaj Chandni',
     cues: [
@@ -208,6 +295,7 @@ export const MNEMONICS: MnemonicSet[] = [
     short: '5d series',
     title: 'Period 6 – 5d Transition Series',
     section: 'transition',
+    lang: 'hi',
     place: 'Period 6',
     sentence: 'La Hafta Tau, Warna Re Us Iron Rod Se Pitai Aur Hogi',
     cues: [

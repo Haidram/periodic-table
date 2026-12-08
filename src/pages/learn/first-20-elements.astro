@@ -1,0 +1,369 @@
+---
+/**
+ * Article: the four-sentence English trick for elements 1–20. The sentences
+ * come from the same data as the Learn page (src/data/mnemonics.ts), so the
+ * two never drift apart.
+ */
+import Layout from '../../layouts/Layout.astro';
+import Spell from '../../components/Spell.astro';
+import { CATEGORIES, SITE, elements, position, slugOf, url } from '../../lib/elements';
+import { MNEMONICS, markCue } from '../../data/mnemonics';
+
+/** Meta title (search engines see one spelling); the visible heading follows the UK/US toggle. */
+const title = 'Easy Trick to Memorize the First 20 Elements';
+const heading = 'Easy Trick to Memorise the First 20 Elements';
+const description =
+  'Learn the first 20 elements of the periodic table in about 10 minutes with four short, silly sentences. Each sentence holds 5 elements, and the first letters give you the symbols in order.';
+const published = '2026-12-08';
+const author = 'Siddiqui Saahab';
+const publishedLabel = new Date(published).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
+const first20 = elements.filter((e) => e.number <= 20).sort((a, b) => a.number - b.number);
+const tricks = MNEMONICS.filter((m) => m.section === 'first20').map((m) => ({
+  ...m,
+  words: m.cues.map((c) => ({ ...c, parts: markCue(c.word, c.symbol) })),
+}));
+/** Mini periodic table: groups 1–2, a narrow gap where groups 3–12 would sit, then 13–18. */
+const GROUPS = [1, 2, 13, 14, 15, 16, 17, 18];
+const gridCol = (group: number) => (group <= 2 ? group + 1 : group - 13 + 5);
+const legend = [...new Set(first20.map((e) => e.category))].map((c) => CATEGORIES[c]);
+const el = (symbol: string) => elements.find((e) => e.symbol === symbol)!;
+const link = (symbol: string) => url(`/elements/${slugOf(el(symbol))}`);
+
+const faqs = [
+  {
+    q: 'How long does it take to memorise the first 20 elements?',
+    a: 'With the four-sentence trick, most students can recite all 20 in 10–15 minutes. Testing yourself for the next three days keeps them in memory.',
+  },
+  {
+    q: 'Why is sodium Na and potassium K?',
+    a: 'Their symbols come from Latin names: natrium for sodium and kalium for potassium.',
+  },
+  {
+    q: 'Which elements are the noble gases in the first 20?',
+    a: 'Helium (2), Neon (10) and Argon (18). They are unreactive gases, and each one ends a row of the periodic table.',
+  },
+];
+
+const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: title,
+    description,
+    datePublished: published,
+    dateModified: published,
+    author: { '@type': 'Person', name: author },
+    publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url },
+    mainEntityOfPage: pageUrl,
+    inLanguage: 'en',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.url },
+      { '@type': 'ListItem', position: 2, name: 'Learn', item: new URL(url('/learn'), Astro.site).href },
+      { '@type': 'ListItem', position: 3, name: title, item: pageUrl },
+    ],
+  },
+];
+---
+
+<Layout title={title} description={description} jsonLd={jsonLd} ogType="article">
+  <section class="relative isolate overflow-hidden">
+    <div class="mesh pointer-events-none absolute inset-x-0 -top-24 -z-10 mx-auto h-[320px] max-w-[900px] opacity-50 dark:opacity-30" aria-hidden="true"></div>
+    <div class="mx-auto max-w-[760px] px-4 pt-14 pb-6 sm:px-6 md:pt-20">
+      <nav aria-label="Breadcrumb" class="text-xs text-mute">
+        <ol class="flex flex-wrap items-center gap-1.5">
+          <li><a class="hover:text-ink" href={url('/')}>Home</a></li>
+          <li aria-hidden="true">/</li>
+          <li><a class="hover:text-ink" href={url('/learn')}>Learn</a></li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page" class="text-body">First 20 Elements</li>
+        </ol>
+      </nav>
+      <p class="eyebrow mt-8">Learn · Memory trick</p>
+      <h1 class="mt-3 text-[36px] leading-10 font-semibold tracking-[-1.6px] text-balance text-ink md:text-[48px] md:leading-[52px] md:tracking-[-2.2px]">
+        <Spell text={heading} />
+      </h1>
+      <p class="mt-4 font-mono text-xs text-mute">
+        <time datetime={published}>{publishedLabel}</time> · @{author}
+      </p>
+      <p class="mt-5 text-lg text-pretty text-body">{description}</p>
+    </div>
+  </section>
+
+  <article class="prose mx-auto max-w-[760px] px-4 pt-6 text-pretty text-body sm:px-6">
+    <p>
+      Most students try to cram all 20 names as one long list. That fails because the brain holds only a few items at a
+      time. Splitting the list into small, funny chunks is what makes it stick.
+    </p>
+
+    <h2 id="list">The first 20 elements</h2>
+    <div class="not-prose mt-5 overflow-x-auto">
+      <div class="f20 min-w-[520px]" role="list" aria-label="The first 20 elements in periodic table layout">
+        <span aria-hidden="true"></span>
+        {GROUPS.map((g) => (
+          <span class="f20-label" style={`grid-row:1;grid-column:${gridCol(g)}`} aria-hidden="true">{g}</span>
+        ))}
+        <span class="f20-gap" style="grid-row:2 / span 4;grid-column:4" aria-hidden="true"><span>Groups 3–12</span></span>
+        {[1, 2, 3, 4].map((p) => (
+          <span class="f20-label" style={`grid-row:${p + 1};grid-column:1`} aria-hidden="true">{p}</span>
+        ))}
+        {
+          first20.map((e) => {
+            const { row, col } = position(e);
+            return (
+              <a
+                href={url(`/elements/${slugOf(e)}`)}
+                role="listitem"
+                class="f20-tile"
+                style={`grid-row:${row + 1};grid-column:${gridCol(col)};--cat:${CATEGORIES[e.category].color}`}
+                title={`${e.name}: ${CATEGORIES[e.category].label}`}
+              >
+                <span class="font-mono text-[10px] text-mute tabular-nums">{e.number}</span>
+                <span class="text-xl leading-none font-semibold tracking-[-0.6px]" translate="no">{e.symbol}</span>
+                <span class="f20-name"><Spell text={e.name} /></span>
+              </a>
+            );
+          })
+        }
+      </div>
+    </div>
+    <ul class="not-prose mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-body" aria-label="Legend">
+      {legend.map((c) => (
+        <li class="flex items-center gap-1.5">
+          <span class="size-2 rounded-full" style={`background:${c.color}`} aria-hidden="true" />
+          {c.label}
+        </li>
+      ))}
+    </ul>
+    <p>
+      Rows are periods 1–4 and columns are groups. The numbers on each tile are the atomic numbers, so reading left to
+      right, top to bottom, gives you elements 1 to 20 in order.
+    </p>
+
+    <h2 id="trick">The trick: 4 sentences, 5 elements each</h2>
+    <p>The first letters of each word match the element symbols, in order.</p>
+    <ol class="not-prose mt-5 grid gap-3">
+      {
+        tricks.map((t, i) => (
+          <li class="rounded-md border border-hairline bg-elevated p-4 sm:p-5">
+            <p class="font-mono text-xs text-mute">
+              {i + 1}. {t.place}
+            </p>
+            <p class="mt-1.5 text-lg font-semibold tracking-[-0.3px] text-ink">
+              {t.words.map((w, j) => (
+                <>
+                  {j > 0 && ' '}
+                  {w.parts.map((p) => (p.hit ? <span class="underline decoration-2 underline-offset-4">{p.text}</span> : p.text))}
+                </>
+              ))}
+            </p>
+            <p class="mt-2 flex flex-wrap items-center gap-1.5 text-sm text-body" translate="no">
+              →
+              {t.words.map((w) => (
+                <a
+                  href={link(w.symbol)}
+                  class="rounded-sm border border-hairline bg-canvas px-2 py-0.5 font-medium text-ink hover:border-mute"
+                  title={el(w.symbol).name}
+                >
+                  {w.symbol}
+                </a>
+              ))}
+              <a href={url(`/learn#${t.id}`)} class="ml-auto text-sm font-medium text-link hover:underline" translate="yes">
+                <Spell text="Practise" /> →
+              </a>
+            </p>
+          </li>
+        ))
+      }
+    </ol>
+    <p>
+      Learn one sentence at a time. Say it out loud three times, then write the five symbols from memory before moving on
+      to the next one.
+    </p>
+
+    <h2 id="tips">Tips to make it stick</h2>
+    <ul>
+      <li>
+        <strong>Use the noble gases as checkpoints.</strong> <a href={link('He')}>Helium</a> (2), <a href={link('Ne')}>Neon</a>{' '}
+        (10) and <a href={link('Ar')}>Argon</a> (18) each end a row of the table. If you can place those three, the rest falls
+        into position around them.
+      </li>
+      <li>
+        <strong>Watch the odd symbols.</strong> <a href={link('Na')}>Sodium</a> is Na (from Latin <em>natrium</em>) and{' '}
+        <a href={link('K')}>Potassium</a> is K (from <em>kalium</em>). These two catch out the most students, so the mnemonic
+        uses “Naughty” and “Kinda” to lock them in.
+      </li>
+      <li>
+        <strong>Test yourself instead of re-reading.</strong> Cover the table, write all 20 symbols, then check. Repeat once a
+        day for three days, and it moves into long-term memory.
+      </li>
+      <li>
+        <strong>Learn the numbers too.</strong> Once the order is fixed, the atomic number is just the position:{' '}
+        <a href={link('C')}>Carbon</a> is 6th, so its atomic number is 6.
+      </li>
+    </ul>
+
+    <h2 id="practise"><Spell text="Practise on the interactive table" /></h2>
+    <p>Reading a list only takes you so far. Seeing where each element sits makes it much easier to remember.</p>
+    <ul>
+      <li>Open the <a href={url('/#table')}>interactive periodic table</a> and find all 20 elements. They fill the first four rows.</li>
+      <li>Visit the <a href={url('/learn')}>Learn page</a> for more mnemonics and tricks for groups and periods, in English and Hindi.</li>
+      <li>
+        Click any element, like <a href={link('H')}>Hydrogen</a> or <a href={link('Na')}>Sodium</a>, to see its properties and
+        real-world uses. A fact you can picture is easier to recall.
+      </li>
+    </ul>
+
+  </article>
+
+  <!-- FAQ: same format as the home page -->
+  <section class="mx-auto mt-20 max-w-[760px] px-4 sm:px-6" aria-labelledby="faq-title">
+    <div class="grid gap-10 md:grid-cols-[1fr_2fr]">
+      <div>
+        <p class="eyebrow">FAQ</p>
+        <h2 id="faq-title" class="mt-3 text-[28px] leading-9 font-semibold tracking-[-1px] md:text-heading md:tracking-[-1.28px]">
+          Common Questions
+        </h2>
+      </div>
+      <div class="divide-y divide-hairline rounded-md border border-hairline bg-elevated">
+        {
+          faqs.map((f) => (
+            <details class="group px-6 py-4">
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-4 rounded-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
+                <Spell text={f.q} />
+                <span class="text-mute transition-transform group-open:rotate-45 motion-reduce:transition-none" aria-hidden="true">+</span>
+              </summary>
+              <p class="mt-3 text-sm text-pretty text-body"><Spell text={f.a} /></p>
+            </details>
+          ))
+        }
+      </div>
+    </div>
+
+    <div class="mt-12 flex flex-wrap gap-3">
+      <a href={url('/learn#first-20-1')} class="inline-flex h-11 items-center rounded-pill bg-ink px-5 font-medium text-on-ink transition-colors hover:bg-ink/85">
+        <Spell text="Practise the trick" />
+      </a>
+      <a href={url('/#table')} class="inline-flex h-11 items-center rounded-pill border border-hairline bg-canvas px-5 font-medium text-ink transition-colors hover:border-mute">
+        Explore the Table
+      </a>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .f20 {
+    display: grid;
+    grid-template-columns: 20px repeat(2, minmax(0, 1fr)) 28px repeat(6, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .f20-label {
+    display: grid;
+    place-items: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--color-mute);
+  }
+  .f20-gap {
+    display: grid;
+    place-items: center;
+    border-radius: var(--radius-sm);
+    border: 1px dashed var(--color-hairline);
+  }
+  .f20-gap > span {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: var(--color-mute);
+    white-space: nowrap;
+  }
+  .f20-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3px;
+    min-height: 76px;
+    padding: 6px 2px;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    background: color-mix(in srgb, var(--cat) var(--cat-tint), var(--color-canvas));
+    box-shadow: inset 0 2px 0 var(--cat);
+    color: var(--color-ink);
+    transition: transform 0.15s, background-color 0.15s;
+  }
+  .f20-tile:hover {
+    transform: translateY(-2px);
+    background: color-mix(in srgb, var(--cat) var(--cat-tint-strong), var(--color-canvas));
+  }
+  :global(:root:not([data-theme='dark'])) .f20-tile {
+    border-color: color-mix(in srgb, var(--cat) 55%, var(--color-hairline));
+  }
+  .f20-name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 10px;
+    color: var(--color-body);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .f20-tile,
+    .f20-tile:hover {
+      transition: none;
+      transform: none;
+    }
+  }
+  .prose > :global(* + *) {
+    margin-top: 1rem;
+  }
+  .prose :global(h2) {
+    margin-top: 2.5rem;
+    font-size: 1.375rem;
+    line-height: 1.875rem;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+    color: var(--color-ink);
+  }
+  .prose :global(h3) {
+    margin-top: 1.75rem;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .prose :global(h3 + p) {
+    margin-top: 0.5rem;
+  }
+  .prose :global(ul:not(.not-prose *)) {
+    list-style: disc;
+    padding-left: 1.25rem;
+  }
+  .prose :global(ul > li + li) {
+    margin-top: 0.375rem;
+  }
+  .prose :global(strong) {
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .prose :global(:not(.not-prose) > a),
+  .prose :global(li > a),
+  .prose :global(p > a) {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .prose :global(.not-prose a) {
+    text-decoration: none;
+  }
+</style>

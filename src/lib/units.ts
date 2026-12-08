@@ -99,6 +99,8 @@ const US_SPELLING: [RegExp, string][] = [
   [/oxidis/gi, 'oxidiz'],
   [/anodis/gi, 'anodiz'],
   [/vaporis/gi, 'vaporiz'],
+  [/memoris/gi, 'memoriz'],
+  [/practis/gi, 'practic'],
 ];
 
 /** Convert British spellings in `text` to American ones, preserving case. */

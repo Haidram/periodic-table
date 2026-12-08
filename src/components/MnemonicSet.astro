@@ -6,7 +6,7 @@
  * shown, table always visible); the script adds selection and keyboard nav.
  */
 import { CATEGORIES, elements, formatMass, position, slugOf, url } from '../lib/elements';
-import { MNEMONICS, markCue, type MnemonicSet } from '../data/mnemonics';
+import { MNEMONICS, MNEMONIC_LANGS, markCue, type MnemonicSet } from '../data/mnemonics';
 import Spell from './Spell.astro';
 
 interface Props {
@@ -23,22 +23,23 @@ const items = set.cues.map((cue) => {
   return { cue, el, cat, parts: markCue(cue.word, cue.symbol), href: url(`/elements/${slugOf(el)}`) };
 });
 const total = items.length;
+const lang = MNEMONIC_LANGS[set.lang].attr;
 const memberIndex = new Map(items.map((it, i) => [it.el.number, i]));
 /** Elements covered by other tricks: clicking them in the mini table opens that trick. */
 const otherTrick = new Map<string, { set: MnemonicSet; i: number }>();
 for (const other of MNEMONICS) {
-  if (other.id === set.id) continue;
+  if (other.id === set.id || other.lang !== set.lang) continue;
   other.cues.forEach((c, i) => otherTrick.has(c.symbol) || otherTrick.set(c.symbol, { set: other, i }));
 }
 
 const headingId = `${set.id}-title`;
 ---
 
-<section id={set.id} class="mn" data-mn aria-labelledby={headingId}>
+<section id={set.id} class="mn" data-mn data-mn-lang={set.lang} aria-labelledby={headingId}>
   <h3 id={headingId} class="text-xl font-semibold tracking-[-0.4px] md:text-2xl md:tracking-[-0.8px]">{set.title}</h3>
   <p class="mt-2 text-base text-body">
     <span class="font-semibold text-ink">Trick:</span>{' '}
-    <span class="text-ink" lang="hi-Latn">{set.sentence}</span>
+    <span class="text-ink" lang={lang}>{set.sentence}</span>
   </p>
 
   <div class="mt-5 rounded-lg border border-hairline bg-elevated p-4 shadow-whisper sm:p-6">
@@ -55,7 +56,7 @@ const headingId = `${set.id}-title`;
             data-i={i}
             aria-pressed={i === 0 ? 'true' : 'false'}
             aria-label={`${it.cue.word}: ${it.el.name}`}
-            lang="hi-Latn"
+            lang={lang}
           >
             {it.cue.word}
           </button>
@@ -101,7 +102,7 @@ const headingId = `${set.id}-title`;
               </p>
               <p class="mt-1 text-base text-ink">
                 Mnemonic word:{' '}
-                <span class="font-semibold" lang="hi-Latn">{it.cue.word}</span>
+                <span class="font-semibold" lang={lang}>{it.cue.word}</span>
                 {it.cue.approx && (
                   <span class="ml-1.5 inline-block rounded-full border border-hairline px-2 py-px align-[2px] text-[11px] text-body">
                     sounds like {it.el.symbol}
@@ -151,7 +152,7 @@ const headingId = `${set.id}-title`;
         {
           items.map((it, i) => (
             <tr class="mn-row border-b border-hairline-soft" data-i={i} data-active={i === 0 ? '' : undefined}>
-              <td class="py-2.5 pr-4 text-body" lang="hi-Latn">
+              <td class="py-2.5 pr-4 text-body" lang={lang}>
                 {it.parts.map((p) => (p.hit ? <b class="font-semibold text-ink">{p.text}</b> : p.text))}
               </td>
               <td class="py-2.5 pr-4 font-medium text-ink" translate="no">{it.el.symbol}</td>
