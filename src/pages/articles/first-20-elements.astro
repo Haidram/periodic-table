@@ -6,6 +6,7 @@
  */
 import Layout from '../../layouts/Layout.astro';
 import Spell from '../../components/Spell.astro';
+import ArticleVideo from '../../components/ArticleVideo.astro';
 import { CATEGORIES, SITE, elements, position, slugOf, url } from '../../lib/elements';
 import { MNEMONICS, markCue } from '../../data/mnemonics';
 
@@ -69,7 +70,7 @@ const jsonLd = [
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.url },
-      { '@type': 'ListItem', position: 2, name: 'Learn', item: new URL(url('/learn'), Astro.site).href },
+      { '@type': 'ListItem', position: 2, name: 'Articles', item: new URL(url('/articles'), Astro.site).href },
       { '@type': 'ListItem', position: 3, name: title, item: pageUrl },
     ],
   },
@@ -84,7 +85,7 @@ const jsonLd = [
         <ol class="flex flex-wrap items-center gap-1.5">
           <li><a class="hover:text-ink" href={url('/')}>Home</a></li>
           <li aria-hidden="true">/</li>
-          <li><a class="hover:text-ink" href={url('/learn')}>Learn</a></li>
+          <li><a class="hover:text-ink" href={url('/articles')}>Articles</a></li>
           <li aria-hidden="true">/</li>
           <li aria-current="page" class="text-body">First 20 Elements</li>
         </ol>
@@ -259,6 +260,7 @@ const jsonLd = [
       </a>
     </div>
   </section>
+  <ArticleVideo />
 </Layout>
 
 <style>

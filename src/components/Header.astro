@@ -3,7 +3,6 @@ import { url } from '../lib/elements';
 import Logo from './Logo.astro';
 import ThemeSwitcher from './ThemeSwitcher.astro';
 import UnitSwitcher from './UnitSwitcher.astro';
-import { ARTICLES } from '../data/articles';
 
 const path = Astro.url.pathname;
 const links = [
@@ -13,14 +12,7 @@ const links = [
   { href: url('/articles'), label: 'Articles' },
 ];
 const home = url('/');
-const articlePaths = ARTICLES.map((a) => url(a.href));
-const matches = (href: string) =>
-  href === home
-    ? path.replace(/\/$/, '') === home.replace(/\/$/, '')
-    : path.startsWith(href) || (href === url('/articles') && articlePaths.includes(path.replace(/\/$/, '')));
-/** Only the first matching link is current, so /learn/first-20-elements highlights Learn, not Articles too. */
-const activeHref = links.find((l) => matches(l.href))?.href;
-const isActive = (href: string) => href === activeHref;
+const isActive = (href: string) => (href === home ? path.replace(/\/$/, '') === home.replace(/\/$/, '') : path.startsWith(href));
 ---
 
 <header class="sticky top-0 z-40 border-b border-hairline bg-canvas/85 backdrop-blur-md">

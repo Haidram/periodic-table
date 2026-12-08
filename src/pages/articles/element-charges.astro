@@ -4,10 +4,11 @@
  * The full chart and the all-elements table come from src/data/charges.ts, the
  * same data as the table's Charge view and the element pages.
  */
-import Layout from '../layouts/Layout.astro';
-import Spell from '../components/Spell.astro';
-import { SITE, elements, position, slugOf, url } from '../lib/elements';
-import { CHARGE_STEPS, charges, chargeColor, formatCharge, formatCharges } from '../data/charges';
+import Layout from '../../layouts/Layout.astro';
+import Spell from '../../components/Spell.astro';
+import ArticleVideo from '../../components/ArticleVideo.astro';
+import { SITE, elements, position, slugOf, url } from '../../lib/elements';
+import { CHARGE_STEPS, charges, chargeColor, formatCharge, formatCharges } from '../../data/charges';
 
 const titleTag = 'Element Charges Chart: Common Ion Charges of All Elements';
 const description =
@@ -359,6 +360,7 @@ const jsonLd = [
       </a>
     </div>
   </section>
+  <ArticleVideo />
 </Layout>
 
 <style>
@@ -507,7 +509,7 @@ const jsonLd = [
 </style>
 
 <script>
-  import { guardPrint, printChart } from '../lib/print';
+  import { guardPrint, printChart } from '../../lib/print';
 
   guardPrint();
   document.querySelector('[data-print-chart]')?.addEventListener('click', () => printChart());

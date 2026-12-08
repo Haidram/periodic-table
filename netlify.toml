@@ -20,3 +20,24 @@
   from = "/elements/sulphur"
   to = "/elements/sulfur"
   status = 301
+
+# Articles moved under /articles (Dec 2026).
+[[redirects]]
+  from = "/element-charges"
+  to = "/articles/element-charges"
+  status = 301
+
+[[redirects]]
+  from = "/learn/first-20-elements"
+  to = "/articles/first-20-elements"
+  status = 301
+
+[[redirects]]
+  from = "/element-charges/"
+  to = "/articles/element-charges"
+  status = 301
+
+[[redirects]]
+  from = "/learn/first-20-elements/"
+  to = "/articles/first-20-elements"
+  status = 301

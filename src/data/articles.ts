@@ -3,7 +3,7 @@
  * article on /articles and in "Latest articles" on the home page.
  */
 export interface Article {
-  /** Site path, without the base, e.g. '/element-charges'. */
+  /** Site path, without the base, e.g. '/articles/element-charges'. */
   href: string;
   /** Card heading (UK spelling; the card follows the UK/US toggle). */
   title: string;
@@ -18,7 +18,7 @@ export interface Article {
 
 export const ARTICLES: Article[] = [
   {
-    href: '/element-charges',
+    href: '/articles/element-charges',
     title: 'Charges of the Elements: Complete Ion Charge Chart',
     blurb: 'The common ion charge of every element in one printable chart, with the rules, the transition metals and the exceptions.',
     tag: 'Chemistry reference',
@@ -26,7 +26,7 @@ export const ARTICLES: Article[] = [
     author: 'Siddiqui Saahab',
   },
   {
-    href: '/learn/first-20-elements',
+    href: '/articles/first-20-elements',
     title: 'Easy Trick to Memorise the First 20 Elements',
     blurb: 'Learn elements 1 to 20 in about 10 minutes with four short, silly sentences, five elements each.',
     tag: 'Memory trick',

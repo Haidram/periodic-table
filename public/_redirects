@@ -3,3 +3,9 @@
 /elements/aluminum /elements/aluminium 301
 /elements/cesium /elements/caesium 301
 /elements/sulphur /elements/sulfur 301
+
+# Articles moved under /articles (Dec 2026).
+/element-charges /articles/element-charges 301
+/learn/first-20-elements /articles/first-20-elements 301
+/element-charges/ /articles/element-charges 301
+/learn/first-20-elements/ /articles/first-20-elements 301
