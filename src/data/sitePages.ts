@@ -23,4 +23,4 @@ export const SITE_PAGES = [
 ] as const;
 
 /** Date the legal pages were last reviewed. Update when their text changes. */
-export const LEGAL_UPDATED = '2026-12-02';
+export const LEGAL_UPDATED = '2026-12-09';

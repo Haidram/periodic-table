@@ -23,6 +23,10 @@
   // Sends contact form submissions through Cloudflare Email Routing.
   // The destination inbox is the CONTACT_TO secret: `npx wrangler secret put CONTACT_TO`.
   "send_email": [{ "name": "CONTACT_EMAIL" }],
+  // Compound name suggestions from the molar mass calculator, waiting for review.
+  // Create once with `npx wrangler kv namespace create CORRECTIONS` and paste the id below.
+  // Review with `node scripts/compound-corrections.mjs`.
+  "kv_namespaces": [{ "binding": "CORRECTIONS", "id": "03343d64a721493dafbc0463e85612eb" }],
   "vars": {
     "CONTACT_FROM": "contact@periodictablefree.com"
   }

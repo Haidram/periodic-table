@@ -1,0 +1,517 @@
+---
+/**
+ * Article + tool: molar mass calculator (SEO article pack, article 2).
+ * Atomic masses come from src/data/elements.ts (IUPAC standard atomic weights),
+ * the same data as the table and element pages. Every number in the text below
+ * is computed from that data, so the worked examples always match the calculator.
+ *
+ * Results are shareable as ?f=H2SO4. The canonical tag (Layout.astro) uses the
+ * path only, so every ?f= copy points search engines back to this page.
+ */
+import Layout from '../../layouts/Layout.astro';
+import Spell from '../../components/Spell.astro';
+import ArticleVideo from '../../components/ArticleVideo.astro';
+import { SITE, elements, slugOf, url } from '../../lib/elements';
+import { fixed2, massLabel, molarMass, prettyFormula, resultHtml, trimNum, type MassTable } from '../../lib/molarMass';
+import { makeNamer } from '../../lib/compoundNames';
+
+const titleTag = 'Molar Mass Calculator – Free, With Step-by-Step Working';
+const description =
+  'Enter any chemical formula (H2SO4, Ca(OH)2, C6H12O6) and get its molar mass in g/mol instantly, with every step shown. Free and accurate.';
+const heading = 'Molar Mass Calculator';
+const published = '2026-12-08';
+const author = 'Siddiqui Saahab';
+const publishedLabel = new Date(published).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
+const table: MassTable = Object.fromEntries(elements.map((e) => [e.symbol, [e.name, e.mass]]));
+const bySymbol = new Map(elements.map((e) => [e.symbol, e]));
+const href = (symbol: string) => url(`/elements/${slugOf(bySymbol.get(symbol)!)}`);
+const elementBase = url('/elements/');
+const elementHref = (name: string) => elementBase + name.toLowerCase();
+const calc = (f: string) => {
+  const r = molarMass(f, table);
+  if (!r.ok) throw new Error(`Bad formula in page source: ${f}`);
+  return r;
+};
+const calcLink = (f: string) => `${url('/articles/molar-mass-calculator')}?f=${encodeURIComponent(f)}#calculator`;
+
+const DEFAULT = 'H2SO4';
+const EXAMPLES = ['H2SO4', 'Ca(OH)2', 'C6H12O6', 'Al2(SO4)3', 'CuSO4·5H2O'];
+
+const sulfuric = calc('H2SO4');
+const caoh2 = calc('Ca(OH)2');
+const caRow = (s: string) => caoh2.rows.find((r) => r.symbol === s)!;
+
+const compounds = [
+  { name: 'Water', f: 'H2O' },
+  { name: 'Carbon dioxide', f: 'CO2' },
+  { name: 'Sodium chloride', f: 'NaCl' },
+  { name: 'Calcium hydroxide', f: 'Ca(OH)2' },
+  { name: 'Sulfuric acid', f: 'H2SO4' },
+  { name: 'Glucose', f: 'C6H12O6' },
+].map((c) => ({ ...c, total: calc(c.f).total }));
+
+const commonElements = ['H', 'He', 'C', 'N', 'O', 'Na', 'Mg', 'Al', 'S', 'Cl', 'K', 'Ca', 'Fe', 'Cu', 'Zn', 'Ag', 'Hg', 'Pb'].map((s) => bySymbol.get(s)!);
+
+const faqs = [
+  { q: 'What is the molar mass of zinc?', a: `${bySymbol.get('Zn')!.mass} g/mol.` },
+  { q: 'What is the molar mass of magnesium?', a: `${bySymbol.get('Mg')!.mass} g/mol.` },
+  {
+    q: 'Is molar mass the same as molecular weight?',
+    a: 'They have the same number. Molecular weight has no unit (or is given in u), while molar mass is given in g/mol.',
+  },
+  {
+    q: 'What is the difference between atomic mass and mass number?',
+    a: `Atomic mass is the weighted average mass of all an element’s natural isotopes, such as ${bySymbol.get('Cl')!.mass} for chlorine. Mass number is the count of protons plus neutrons in one isotope, such as 35 for chlorine-35.`,
+  },
+];
+
+const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: heading,
+    url: pageUrl,
+    description,
+    applicationCategory: 'EducationalApplication',
+    applicationSubCategory: 'Chemistry calculator',
+    operatingSystem: 'Any',
+    browserRequirements: 'Requires JavaScript',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    featureList: ['Brackets and nested brackets', 'Hydrates such as CuSO4·5H2O', 'Breakdown by element with % by mass', 'IUPAC standard atomic weights'],
+    datePublished: published,
+    author: { '@type': 'Person', name: author },
+    publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url },
+    inLanguage: 'en',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.url },
+      { '@type': 'ListItem', position: 2, name: 'Articles', item: new URL(url('/articles'), Astro.site).href },
+      { '@type': 'ListItem', position: 3, name: heading, item: pageUrl },
+    ],
+  },
+];
+---
+
+<Layout title={heading} titleTag={titleTag} description={description} jsonLd={jsonLd} ogType="article">
+  <section class="relative isolate overflow-hidden">
+    <div class="mesh pointer-events-none absolute inset-x-0 -top-24 -z-10 mx-auto h-[320px] max-w-[900px] opacity-50 dark:opacity-30" aria-hidden="true"></div>
+    <div class="mx-auto max-w-[760px] px-4 pt-14 pb-6 sm:px-6 md:pt-20">
+      <nav aria-label="Breadcrumb" class="text-xs text-mute">
+        <ol class="flex flex-wrap items-center gap-1.5">
+          <li><a class="hover:text-ink" href={url('/')}>Home</a></li>
+          <li aria-hidden="true">/</li>
+          <li><a class="hover:text-ink" href={url('/articles')}>Articles</a></li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page" class="text-body">Molar Mass Calculator</li>
+        </ol>
+      </nav>
+      <p class="eyebrow mt-8">Chemistry calculator</p>
+      <h1 class="mt-3 text-[36px] leading-10 font-semibold tracking-[-1.6px] text-balance text-ink md:text-[48px] md:leading-[52px] md:tracking-[-2.2px]">
+        {heading}
+      </h1>
+      <p class="mt-4 font-mono text-xs text-mute">
+        <time datetime={published}>{publishedLabel}</time> · @{author}
+      </p>
+      <p class="mt-5 text-lg text-pretty text-body">
+        Type a chemical formula to find its molar mass. The calculator shows how much each element contributes, so you can
+        check your homework step by step.
+      </p>
+    </div>
+  </section>
+
+  <!-- Calculator -->
+  <section id="calculator" class="mx-auto max-w-[760px] scroll-mt-20 px-4 pt-2 sm:px-6" aria-label="Molar mass calculator">
+    <div class="rounded-md border border-hairline bg-elevated p-5 sm:p-6">
+      <form class="flex flex-col gap-2 sm:flex-row" method="get" data-mm-form data-masses={JSON.stringify(table)} data-element-base={elementBase} data-fix-endpoint={url('/api/compound-name')}>
+        <label for="mm-input" class="sr-only">Chemical formula</label>
+        <input
+          id="mm-input"
+          name="f"
+          type="text"
+          value={DEFAULT}
+          maxlength="120"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          placeholder="e.g. Ca(OH)2 or CuSO4·5H2O"
+          aria-describedby="mm-help"
+          class="h-11 w-full rounded-sm border border-hairline bg-canvas px-3 font-mono text-base text-ink shadow-whisper placeholder:text-faint focus-visible:border-ink focus-visible:outline-none"
+        />
+        <button type="submit" class="inline-flex h-11 shrink-0 items-center justify-center rounded-pill bg-ink px-5 font-medium text-on-ink transition-colors hover:bg-ink/85">
+          Calculate
+        </button>
+      </form>
+      <p id="mm-help" class="mt-2 text-xs text-mute">
+        Type a formula or a common name, like glucose or baking soda. In formulas, capitals matter (Co is cobalt, CO is
+        carbon monoxide). Use brackets for groups and · or * for hydrates.
+      </p>
+      <p class="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-mute">
+        Try:
+        {
+          EXAMPLES.map((f) => (
+            <a href={calcLink(f)} data-mm-example={f} class="rounded-sm border border-hairline bg-canvas px-2 py-0.5 font-mono text-[13px] text-ink hover:border-mute" translate="no">
+              {prettyFormula(f)}
+            </a>
+          ))
+        }
+      </p>
+
+      <div class="mt-6 border-t border-hairline pt-5" aria-live="polite" data-mm-result set:html={resultHtml(calc(DEFAULT), { elementHref, name: makeNamer(table).nameOf(DEFAULT), fixForm: true })} />
+
+      <div class="mt-4 flex items-center gap-3">
+        <button type="button" class="inline-flex h-9 items-center gap-2 rounded-pill border border-hairline bg-canvas px-4 text-sm font-medium text-ink transition-colors hover:border-mute" data-mm-copy>
+          <svg viewBox="0 0 16 16" class="size-4" fill="none" aria-hidden="true"><path d="M6.5 9.5a3 3 0 0 0 4.24 0l2.12-2.12a3 3 0 0 0-4.24-4.24l-.7.7M9.5 6.5a3 3 0 0 0-4.24 0L3.14 8.62a3 3 0 0 0 4.24 4.24l.7-.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"></path></svg>
+          Copy link to this result
+        </button>
+        <span class="text-xs text-mute" role="status" data-mm-copied></span>
+      </div>
+    </div>
+  </section>
+
+  <article class="prose mx-auto max-w-[760px] px-4 pt-6 text-pretty text-body sm:px-6">
+    <h2 id="what">What is molar mass?</h2>
+    <p>
+      Molar mass is the mass of one mole of a substance, measured in grams per mole (g/mol). One mole contains 6.022 × 10²³
+      particles (Avogadro’s number). The molar mass of an element in g/mol is the same number as its atomic mass in atomic
+      mass units (u). <a href={href('C')}>Carbon</a>’s atomic mass is {bySymbol.get('C')!.mass} u, so its molar mass is
+      {' '}{bySymbol.get('C')!.mass} g/mol.
+    </p>
+
+    <h2 id="how">How to calculate molar mass (3 steps)</h2>
+    <ol>
+      <li>Write down every element in the formula and count its atoms. Numbers outside brackets multiply everything inside.</li>
+      <li>Multiply each element’s atomic mass by its number of atoms.</li>
+      <li>Add the results together.</li>
+    </ol>
+
+    <h3>Worked example: sulfuric acid, H₂SO₄</h3>
+    <div class="not-prose mt-3 overflow-x-auto">
+      <table class="data-table min-w-[420px]">
+        <caption class="sr-only">Molar mass of sulfuric acid, step by step</caption>
+        <thead>
+          <tr><th scope="col">Element</th><th scope="col">Atoms</th><th scope="col">Atomic mass (g/mol)</th><th scope="col">Subtotal</th></tr>
+        </thead>
+        <tbody>
+          {
+            sulfuric.rows.map((r) => (
+              <tr>
+                <td translate="no"><a href={href(r.symbol)} title={r.name}>{r.symbol}</a></td>
+                <td class="tabular-nums">{r.atoms}</td>
+                <td class="tabular-nums">{r.mass}</td>
+                <td class="tabular-nums">{trimNum(r.subtotal)}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+        <tfoot>
+          <tr><th scope="row">Total</th><td></td><td></td><td class="font-semibold text-ink tabular-nums">{fixed2(sulfuric.total)} g/mol</td></tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <h3>Worked example: calcium hydroxide, Ca(OH)₂</h3>
+    <p>
+      Ca = {caRow('Ca').mass}, O = 2 × {caRow('O').mass} = {trimNum(caRow('O').subtotal)}, H = 2 × {caRow('H').mass} =
+      {' '}{trimNum(caRow('H').subtotal)}. Total = <strong>{fixed2(caoh2.total)} g/mol</strong>.
+    </p>
+
+    <h2 id="compounds">Molar mass of common compounds</h2>
+    <div class="not-prose overflow-x-auto">
+      <table class="data-table min-w-[420px]">
+        <caption class="sr-only">Molar mass of common compounds</caption>
+        <thead>
+          <tr><th scope="col">Compound</th><th scope="col">Formula</th><th scope="col">Molar mass (g/mol)</th></tr>
+        </thead>
+        <tbody>
+          {
+            compounds.map((c) => (
+              <tr>
+                <td><Spell text={c.name} /></td>
+                <td translate="no"><a href={calcLink(c.f)} title={`Calculate ${c.f} step by step`}>{prettyFormula(c.f)}</a></td>
+                <td class="tabular-nums">{fixed2(c.total)}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="elements">Molar mass of common elements</h2>
+    <div class="not-prose overflow-x-auto">
+      <table class="data-table min-w-[420px]">
+        <caption class="sr-only">Molar mass of common elements</caption>
+        <thead>
+          <tr><th scope="col">Element</th><th scope="col">Symbol</th><th scope="col">Molar mass (g/mol)</th></tr>
+        </thead>
+        <tbody>
+          {
+            commonElements.map((e) => (
+              <tr>
+                <td><a href={url(`/elements/${slugOf(e)}`)}><Spell text={e.name} /></a></td>
+                <td class="font-medium text-ink" translate="no">{e.symbol}</td>
+                <td class="tabular-nums">{massLabel(e.mass)}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Need another element? Every element page lists its atomic mass, and the <a href={url('/#table')}>interactive periodic
+      table</a> shows all 118. For the charges these elements form in compounds, see the
+      {' '}<a href={url('/articles/element-charges')}>ion charge chart</a>.
+    </p>
+  </article>
+
+  <!-- FAQ: same format as the home page -->
+  <section class="mx-auto mt-20 max-w-[760px] px-4 sm:px-6" aria-labelledby="faq-title">
+    <div class="grid gap-10 md:grid-cols-[1fr_2fr]">
+      <div>
+        <p class="eyebrow">FAQ</p>
+        <h2 id="faq-title" class="mt-3 text-[28px] leading-9 font-semibold tracking-[-1px] md:text-heading md:tracking-[-1.28px]">
+          Common Questions
+        </h2>
+      </div>
+      <div class="divide-y divide-hairline rounded-md border border-hairline bg-elevated">
+        {
+          faqs.map((f) => (
+            <details class="group px-6 py-4">
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-4 rounded-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
+                <Spell text={f.q} />
+                <span class="text-mute transition-transform group-open:rotate-45 motion-reduce:transition-none" aria-hidden="true">+</span>
+              </summary>
+              <p class="mt-3 text-sm text-pretty text-body"><Spell text={f.a} /></p>
+            </details>
+          ))
+        }
+      </div>
+    </div>
+
+    <div class="mt-12 flex flex-wrap gap-3">
+      <a href="#calculator" class="inline-flex h-11 items-center rounded-pill bg-ink px-5 font-medium text-on-ink transition-colors hover:bg-ink/85">
+        Back to the Calculator
+      </a>
+      <a href={url('/#table')} class="inline-flex h-11 items-center rounded-pill border border-hairline bg-canvas px-5 font-medium text-ink transition-colors hover:border-mute">
+        Explore the Table
+      </a>
+    </div>
+  </section>
+  <ArticleVideo />
+</Layout>
+
+<style>
+  /* Result + data tables (the result markup is injected, so these are global within the page). */
+  :global(.data-table) {
+    width: 100%;
+    text-align: left;
+    font-size: 14px;
+  }
+  :global(.data-table th) {
+    padding: 10px 16px 10px 0;
+    border-bottom: 1px solid var(--color-hairline);
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  :global(.data-table td) {
+    padding: 8px 16px 8px 0;
+    border-bottom: 1px solid var(--color-hairline-soft);
+    vertical-align: top;
+  }
+  :global(.data-table tfoot th),
+  :global(.data-table tfoot td) {
+    border-bottom: 0;
+  }
+  :global(.data-table a) {
+    color: var(--color-ink);
+  }
+  :global(.data-table a:hover) {
+    text-decoration: underline;
+  }
+  :global(.mm-error) {
+    color: var(--color-error);
+    font-size: 14px;
+  }
+  :global(.mm-suggest) {
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-hairline);
+    background: var(--color-canvas);
+    padding: 1px 8px;
+    font-family: var(--font-mono);
+    font-weight: 500;
+    color: var(--color-ink);
+    cursor: pointer;
+  }
+  :global(.mm-suggest:hover) {
+    border-color: var(--color-mute);
+  }
+  :global(.mm-field) {
+    height: 2.5rem;
+    width: 100%;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-hairline);
+    background: var(--color-canvas);
+    padding: 0 0.75rem;
+    font-weight: 400;
+    color: var(--color-ink);
+  }
+  :global(.mm-field:focus-visible) {
+    border-color: var(--color-ink);
+    outline: none;
+  }
+  :global(.mm-fix summary::-webkit-details-marker) {
+    display: none;
+  }
+  :global(.mm-fix summary) {
+    list-style: none;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Prose */
+  .prose > :global(* + *) {
+    margin-top: 1rem;
+  }
+  .prose :global(h2) {
+    margin-top: 2.5rem;
+    font-size: 1.375rem;
+    line-height: 1.875rem;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+    color: var(--color-ink);
+  }
+  .prose :global(h3) {
+    margin-top: 1.75rem;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .prose :global(h3 + p) {
+    margin-top: 0.5rem;
+  }
+  .prose :global(ol:not(.not-prose *)) {
+    list-style: decimal;
+    padding-left: 1.25rem;
+  }
+  .prose :global(ol > li + li) {
+    margin-top: 0.375rem;
+  }
+  .prose :global(strong) {
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .prose :global(p > a) {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+</style>
+
+<script>
+  import { resultHtml, type MassTable } from '../../lib/molarMass';
+  import { makeNamer, solve } from '../../lib/compoundNames';
+
+  const form = document.querySelector<HTMLFormElement>('[data-mm-form]')!;
+  const input = form.querySelector<HTMLInputElement>('input')!;
+  const out = document.querySelector<HTMLElement>('[data-mm-result]')!;
+  const copied = document.querySelector<HTMLElement>('[data-mm-copied]')!;
+  const table: MassTable = JSON.parse(form.dataset.masses!);
+  const base = form.dataset.elementBase!;
+  const elementHref = (name: string) => base + name.toLowerCase();
+  const namer = makeNamer(table);
+  const endpoint = form.dataset.fixEndpoint!;
+
+  /** Shows the result and keeps ?f= in the address bar, so the page can be shared. */
+  const run = () => {
+    const f = input.value.trim();
+    const { r, name, suggest } = solve(f, table, namer);
+    out.innerHTML = resultHtml(r, { elementHref, suggest, name, fixForm: true });
+    const u = new URL(location.href);
+    if (f) u.searchParams.set('f', f);
+    else u.searchParams.delete('f');
+    history.replaceState(null, '', u);
+  };
+
+  const initial = new URL(location.href).searchParams.get('f');
+  if (initial) {
+    input.value = initial;
+    run();
+  }
+
+  let timer: number | undefined;
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = window.setTimeout(run, 150);
+  });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    clearTimeout(timer);
+    run();
+  });
+  // "Suggest a name" form: sent for review, never applied directly.
+  out.addEventListener('submit', async (e) => {
+    const fix = (e.target as HTMLElement).closest<HTMLFormElement>('[data-mm-fix]');
+    if (!fix) return;
+    e.preventDefault();
+    const status = fix.querySelector<HTMLElement>('[data-mm-fix-status]')!;
+    const button = fix.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    button.disabled = true;
+    status.textContent = 'Sending…';
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.fromEntries(new FormData(fix))),
+      });
+      const data = await res.json().catch(() => ({}));
+      // 404 means the worker isn't running (e.g. `astro dev`): only the deployed site or `wrangler dev` has /api.
+      if (res.status === 404) throw new Error('Suggestions can only be sent from the live site, not this local preview.');
+      if (!res.ok || !data.ok) throw new Error(data.error);
+      fix.reset();
+      status.textContent = 'Thank you. We will check it before changing anything.';
+    } catch (err) {
+      status.textContent = (err as Error).message || 'Sorry, that could not be sent. Please try again later.';
+      button.disabled = false;
+    }
+  });
+
+  // "Did you mean …?" buttons: use the suggested formula or name and calculate.
+  out.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-mm-suggest]');
+    if (!btn) return;
+    input.value = btn.dataset.mmSuggest!;
+    run();
+    input.focus();
+  });
+  document.querySelectorAll<HTMLAnchorElement>('[data-mm-example]').forEach((a) =>
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      input.value = a.dataset.mmExample!;
+      run();
+    }),
+  );
+  // Links elsewhere on the page that open a formula (e.g. the compounds table) load it without a reload.
+  document.querySelectorAll<HTMLAnchorElement>('.prose a[href*="?f="]').forEach((a) =>
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      input.value = new URL(a.href).searchParams.get('f') ?? '';
+      run();
+      document.getElementById('calculator')!.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }),
+  );
+
+  document.querySelector('[data-mm-copy]')!.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      copied.textContent = 'Link copied';
+    } catch {
+      copied.textContent = 'Copy the address bar to share';
+    }
+    setTimeout(() => (copied.textContent = ''), 2500);
+  });
+</script>

@@ -18,6 +18,14 @@ export interface Article {
 
 export const ARTICLES: Article[] = [
   {
+    href: '/articles/molar-mass-calculator',
+    title: 'Molar Mass Calculator',
+    blurb: 'Type any chemical formula, such as H2SO4 or CuSO4·5H2O, and get its molar mass in g/mol with every step shown.',
+    tag: 'Chemistry calculator',
+    published: '2026-12-08',
+    author: 'Siddiqui Saahab',
+  },
+  {
     href: '/articles/element-charges',
     title: 'Charges of the Elements: Complete Ion Charge Chart',
     blurb: 'The common ion charge of every element in one printable chart, with the rules, the transition metals and the exceptions.',

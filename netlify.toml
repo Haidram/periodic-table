@@ -41,3 +41,14 @@
   from = "/learn/first-20-elements/"
   to = "/articles/first-20-elements"
   status = 301
+
+# SEO pack's suggested URL for the molar mass calculator -> the site's /articles pattern.
+[[redirects]]
+  from = "/molar-mass-calculator"
+  to = "/articles/molar-mass-calculator"
+  status = 301
+
+[[redirects]]
+  from = "/molar-mass-calculator/"
+  to = "/articles/molar-mass-calculator"
+  status = 301

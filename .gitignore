@@ -25,3 +25,6 @@ pnpm-debug.log*
 
 # wrangler
 .wrangler/
+
+# compound name suggestions compiled for review (visitor-written)
+review/
