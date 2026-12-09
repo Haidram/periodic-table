@@ -1,8 +1,8 @@
 ---
 /**
  * Compact element rows: same group, then neighbours by atomic number (lib/isotopes
- * relatedElements). Links go to the element's isotope page when there is one,
- * otherwise to its element page.
+ * relatedElements). By default links go to the element's isotope page when there is
+ * one, otherwise to its element page; `linkTo="element"` always links element pages.
  */
 import Spell from '../../Spell.astro';
 import { CATEGORIES, slugOf, url } from '../../../lib/elements';
@@ -11,9 +11,10 @@ import { hubPath, relatedElements } from '../../../lib/isotopes';
 interface Props {
   /** The page's element (a hub, or anything with its symbol). */
   hub: { symbol: string };
+  linkTo?: 'hub' | 'element';
 }
-const { hub } = Astro.props;
-const related = relatedElements(hub);
+const { hub, linkTo = 'hub' } = Astro.props;
+const related = relatedElements(hub).map((r) => ({ ...r, hub: linkTo === 'hub' ? r.hub : null }));
 ---
 
 {

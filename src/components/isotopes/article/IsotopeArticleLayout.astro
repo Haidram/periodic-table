@@ -22,11 +22,13 @@ interface Props {
   toc: TocItem[];
   /** Extra class on the root, for a page that tunes the shared layout (e.g. column widths). */
   class?: string;
+  /** Social share image (defaults to the site-wide card). */
+  image?: { src: string; width: number; height: number; alt: string; type?: string };
 }
-const { title, titleTag, description, jsonLd, crumbs, toc, class: className } = Astro.props;
+const { title, titleTag, description, jsonLd, crumbs, toc, class: className, image } = Astro.props;
 ---
 
-<Layout title={title} titleTag={titleTag} description={description} jsonLd={jsonLd} ogType="article">
+<Layout title={title} titleTag={titleTag} description={description} jsonLd={jsonLd} image={image} ogType="article">
   <div class:list={['iso-article', className]}>
     <div class="iso-article-shell">
       <Breadcrumbs crumbs={crumbs} />
