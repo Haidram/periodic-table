@@ -1,23 +1,183 @@
 ---
-import { url } from '../../lib/elements';
+/**
+ * /elements: every element as a filterable card grid, with the detailed table as
+ * an alternative view. All 118 links are in the HTML; the script only hides and
+ * shows cards and rows.
+ */
 import Layout from '../../layouts/Layout.astro';
-import { CATEGORIES, elements, prettyConfig, rarity, slugOf } from '../../lib/elements';
+import Breadcrumbs from '../../components/isotopes/article/Breadcrumbs.astro';
 import Measure from '../../components/Measure.astro';
+import NavIcon from '../../components/NavIcon.astro';
 import Spell from '../../components/Spell.astro';
+import { CATEGORIES, SITE, elements, prettyConfig, rarity, slugOf, url, type Category } from '../../lib/elements';
+import { atomicWeight } from '../../lib/isotopes';
+import { spell } from '../../lib/units';
+import '../../styles/isotope-article.css';
+
+const title = 'All 118 Elements With Names and Symbols';
+const description =
+  'List of all 118 periodic table elements with names and symbols, atomic number, category (metals, metalloids and nonmetals), electron configuration, density and top supply country.';
+const pageUrl = new URL(url('/elements'), Astro.site).href;
+
+// Statistics, straight from the element data.
+const total = elements.length;
+const synthetic = elements.filter((el) => !el.crust).length;
+const natural = total - synthetic;
+const groups = [...new Set(elements.map((el) => el.group).filter((g): g is number => g !== null))].sort((a, b) => a - b);
+const periods = [...new Set(elements.map((el) => el.period))].sort((a, b) => a - b);
+const hasNoGroup = elements.some((el) => el.group === null);
+
+/** Short labels that fit a card; the full label stays in the filter and the table. */
+const SHORT: Partial<Record<Category, string>> = {
+  'alkaline-earth': 'Alkaline earth',
+  'post-transition': 'Post-transition',
+  nonmetal: 'Nonmetal',
+  'unknown': 'Unknown',
+};
+const categories = (Object.keys(CATEGORIES) as Category[])
+  .map((key) => ({ key, ...CATEGORIES[key], count: elements.filter((el) => el.category === key).length }))
+  .filter((c) => c.count > 0);
+
+const stats = [
+  { value: total, label: 'Elements', tone: 'blue', icon: 'flask' },
+  { value: natural, label: 'Naturally occurring', tone: 'violet', icon: 'isotopes' },
+  { value: synthetic, label: 'Synthetic', tone: 'pink', icon: 'elements' },
+  { value: groups.length, label: 'Groups', tone: 'green', icon: 'grid' },
+] as const;
+
+/** Lower-case text the search box matches against: both spellings of the name, plus the symbol. */
+const searchText = (name: string, symbol: string) => [...new Set([spell(name, 'uk'), spell(name, 'us'), name])].join(' ').toLowerCase() + ' ' + symbol.toLowerCase();
+const filterAttrs = (el: (typeof elements)[number]) => ({
+  'data-el': '',
+  'data-n': el.number,
+  'data-sym': el.symbol.toLowerCase(),
+  'data-q': searchText(el.name, el.symbol),
+  'data-cat': el.category,
+  'data-group': el.group ?? 'none',
+  'data-period': el.period,
+});
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.url },
+      { '@type': 'ListItem', position: 2, name: 'Elements', item: pageUrl },
+    ],
+  },
+];
 ---
 
-<Layout
-  title="All 118 Elements With Names and Symbols"
-  description="List of all 118 periodic table elements with names and symbols, atomic number, category (metals, metalloids and nonmetals), electron configuration, density and top supply country."
->
-  <div class="mx-auto max-w-[1200px] px-4 pt-12 sm:px-6">
-    <p class="eyebrow">Index</p>
-    <h1 class="mt-3 text-[36px] leading-10 font-semibold tracking-[-1.6px] md:text-display md:tracking-[-2.4px]">All 118 Elements</h1>
-    <p class="mt-4 max-w-xl text-body">Every element of the periodic table with its name and symbol, sorted by atomic number. Select any element for its full profile.</p>
+<Layout title={title} description={description} jsonLd={jsonLd}>
+  <div class="el-page">
+    <Breadcrumbs crumbs={[{ label: 'Elements' }]} />
 
-    <div class="mt-10 overflow-x-auto rounded-md border border-hairline bg-elevated">
+    <h1 class="el-title">All {total} Chemical Elements</h1>
+    <p class="el-lead">Browse every element of the periodic table by name, symbol and atomic number. Select an element for its full profile.</p>
+
+    <ul class="el-stats" aria-label="Summary">
+      {
+        stats.map((s) => (
+          <li class="el-stat">
+            <span class:list={['el-stat-icon', `tone-${s.tone}`]} aria-hidden="true">
+              {s.icon === 'flask' ? (
+                <svg class="size-5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 1.75h4M6.5 1.75v4.5L2.6 12.9a.9.9 0 0 0 .8 1.35h9.2a.9.9 0 0 0 .8-1.35L9.5 6.25v-4.5M4.4 10h7.2" />
+                </svg>
+              ) : s.icon === 'grid' ? (
+                <svg class="size-5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
+                  <rect x="2" y="2" width="5" height="5" rx="1" /><rect x="9" y="2" width="5" height="5" rx="1" /><rect x="2" y="9" width="5" height="5" rx="1" /><rect x="9" y="9" width="5" height="5" rx="1" />
+                </svg>
+              ) : (
+                <NavIcon name={s.icon} class="size-5" />
+              )}
+            </span>
+            <span class="min-w-0">
+              <span class="el-stat-value">{s.value}</span>
+              <span class="el-stat-label">{s.label}</span>
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+
+    <div class="el-toolbar" role="search">
+      <label class="el-search">
+        <span class="sr-only">Search elements</span>
+        <NavIcon name="search" class="el-search-icon" />
+        <input id="el-q" type="search" placeholder="Search by name, symbol or number…" autocomplete="off" spellcheck="false" enterkeyhint="search" />
+      </label>
+      <button type="button" class="el-filter-toggle" aria-expanded="false" aria-controls="el-filters">
+        <svg class="size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h11M4.5 8h7M6.5 11.5h3" /></svg>
+        Filters
+        <span class="el-filter-count" hidden></span>
+      </button>
+      <div id="el-filters" class="el-filters">
+        <label class="el-select el-select-cat">
+          <span class="sr-only">Category</span>
+          <select id="el-cat">
+            <option value="">All categories</option>
+            {categories.map((c) => <option value={c.key}>{c.label} ({c.count})</option>)}
+          </select>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+        </label>
+        <label class="el-select">
+          <span class="sr-only">Group</span>
+          <select id="el-group">
+            <option value="">All groups</option>
+            {groups.map((g) => <option value={g}>Group {g}</option>)}
+            {hasNoGroup && <option value="none">No group (f-block)</option>}
+          </select>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+        </label>
+        <label class="el-select">
+          <span class="sr-only">Period</span>
+          <select id="el-period">
+            <option value="">All periods</option>
+            {periods.map((p) => <option value={p}>Period {p}</option>)}
+          </select>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+        </label>
+      </div>
+    </div>
+
+    <div class="el-results-bar">
+      <p class="el-count" aria-live="polite"><span id="el-count">{total}</span> <span id="el-count-noun">elements</span></p>
+      <div class="el-view" role="group" aria-label="View">
+        <button type="button" data-view="grid" aria-pressed="true">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1" /><rect x="9" y="2" width="5" height="5" rx="1" /><rect x="2" y="9" width="5" height="5" rx="1" /><rect x="9" y="9" width="5" height="5" rx="1" /></svg>
+          Grid
+        </button>
+        <button type="button" data-view="table" aria-pressed="false">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h11" /></svg>
+          Table
+        </button>
+      </div>
+    </div>
+
+    <ul id="el-grid" class="el-grid">
+      {
+        elements.map((el) => {
+          const cat = CATEGORIES[el.category];
+          return (
+            <li {...filterAttrs(el)}>
+              <a class="el-card" href={url(`/elements/${slugOf(el)}`)} style={`--cat:${cat.color}`}>
+                <span class="el-card-num">{el.number}</span>
+                <span class="el-card-sym" translate="no">{el.symbol}</span>
+                <span class="el-card-name"><Spell text={el.name} /></span>
+                <span class="el-card-mass">{atomicWeight(el.mass)}</span>
+                <span class="el-card-cat" title={cat.label}>{SHORT[el.category] ?? cat.label}</span>
+              </a>
+            </li>
+          );
+        })
+      }
+    </ul>
+
+    <div id="el-table" class="el-table-wrap" hidden>
       <table class="w-full min-w-[900px] text-left text-sm">
-        <thead class="border-b border-hairline text-xs text-mute">
+        <thead class="border-b border-hairline-soft text-xs text-mute">
           <tr>
             <th scope="col" class="px-4 py-3 font-medium">#</th>
             <th scope="col" class="px-4 py-3 font-medium">Element</th>
@@ -31,7 +191,7 @@ import Spell from '../../components/Spell.astro';
         <tbody class="divide-y divide-hairline-soft">
           {
             elements.map((el) => (
-              <tr class="transition-colors hover:bg-canvas">
+              <tr {...filterAttrs(el)} class="transition-colors hover:bg-elevated/60">
                 <td class="px-4 py-2.5 font-mono text-xs tabular-nums text-mute">{el.number}</td>
                 <td class="px-4 py-2.5">
                   <a href={url(`/elements/${slugOf(el)}`)} class="flex items-center gap-3 font-medium text-ink hover:underline">
@@ -39,7 +199,7 @@ import Spell from '../../components/Spell.astro';
                     <Spell text={el.name} />
                   </a>
                 </td>
-                <td class="px-4 py-2.5 text-body">
+                <td class="px-4 py-2.5 whitespace-nowrap text-body">
                   <span class="inline-flex items-center gap-2">
                     <span class="size-2 rounded-full" style={`background:${CATEGORIES[el.category].color}`} aria-hidden="true" />
                     {CATEGORIES[el.category].label}
@@ -55,5 +215,574 @@ import Spell from '../../components/Spell.astro';
         </tbody>
       </table>
     </div>
+
+    <div id="el-empty" class="el-empty" hidden>
+      <p class="font-medium text-ink">No elements match your search.</p>
+      <button type="button" id="el-reset" class="el-reset">Clear search and filters</button>
+    </div>
   </div>
 </Layout>
+
+<style>
+  .el-page {
+    --el-border: var(--color-hairline-soft);
+    --el-card-bg: var(--color-canvas);
+    --el-hover-bg: color-mix(in srgb, var(--color-link) 4%, var(--color-canvas));
+    --el-cat-tint: 13%;
+    --el-cat-ink: 48%;
+    max-width: 1200px;
+    margin-inline: auto;
+    padding: 20px 16px 64px;
+  }
+  :global(:root[data-theme='dark']) .el-page {
+    --el-border: var(--color-hairline);
+    --el-card-bg: var(--color-elevated);
+    --el-hover-bg: color-mix(in srgb, var(--color-link) 8%, var(--color-elevated));
+    --el-cat-tint: 18%;
+    --el-cat-ink: 50%;
+  }
+  @media (min-width: 640px) {
+    .el-page {
+      padding: 24px 24px 80px;
+    }
+  }
+
+  /* ---------- Heading ---------- */
+  .el-title {
+    margin-top: 18px;
+    font-size: clamp(30px, 1.5rem + 1vw, 38px);
+    line-height: 1.15;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+  .el-lead {
+    margin-top: 8px;
+    max-width: 82ch;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--color-body);
+    text-wrap: pretty;
+  }
+  @media (min-width: 768px) {
+    .el-lead {
+      font-size: 16.5px;
+    }
+  }
+
+  /* ---------- Summary cards ---------- */
+  .el-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 24px;
+  }
+  @media (min-width: 768px) {
+    .el-stats {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+  }
+  .el-stat {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid var(--el-border);
+    border-radius: 12px;
+    background: var(--el-card-bg);
+  }
+  @media (min-width: 1024px) {
+    .el-stat {
+      padding: 16px 20px;
+      gap: 16px;
+    }
+  }
+  .el-stat-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    color: color-mix(in srgb, var(--tone) 80%, var(--color-ink));
+    background: color-mix(in srgb, var(--tone) 12%, var(--el-card-bg));
+  }
+  .tone-blue {
+    --tone: var(--color-link);
+  }
+  .tone-violet {
+    --tone: #7c3aed;
+  }
+  .tone-pink {
+    --tone: #c026d3;
+  }
+  .tone-green {
+    --tone: #16a34a;
+  }
+  .el-stat-value {
+    display: block;
+    font-size: 22px;
+    line-height: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink);
+  }
+  .el-stat-label {
+    display: block;
+    margin-top: 1px;
+    font-size: 13.5px;
+    line-height: 18px;
+    color: var(--color-body);
+  }
+  @media (min-width: 1024px) {
+    .el-stat-icon {
+      width: 44px;
+      height: 44px;
+    }
+    .el-stat-value {
+      font-size: 26px;
+      line-height: 30px;
+    }
+    .el-stat-label {
+      font-size: 14.5px;
+    }
+  }
+
+  /* ---------- Toolbar ---------- */
+  .el-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    margin-top: 24px;
+  }
+  .el-search {
+    position: relative;
+    display: block;
+    grid-column: 1 / -1;
+  }
+  .el-search :global(.el-search-icon) {
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    width: 18px;
+    height: 18px;
+    transform: translateY(-50%);
+    color: var(--color-mute);
+    pointer-events: none;
+  }
+  .el-search input {
+    width: 100%;
+    height: 44px;
+    padding: 0 14px 0 42px;
+    border: 1px solid var(--el-border);
+    border-radius: 10px;
+    background: var(--el-card-bg);
+    font-size: 15px;
+    color: var(--color-ink);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .el-search input::placeholder {
+    color: var(--color-mute);
+  }
+  .el-search input:hover,
+  .el-select select:hover,
+  .el-filter-toggle:hover {
+    border-color: color-mix(in srgb, var(--color-ink) 28%, var(--el-border));
+  }
+  .el-search input:focus-visible,
+  .el-select select:focus-visible {
+    outline: none;
+    border-color: var(--color-link);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-link) 22%, transparent);
+  }
+  .el-filter-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    grid-column: 1 / -1;
+    height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--el-border);
+    border-radius: 10px;
+    background: var(--el-card-bg);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-ink);
+    cursor: pointer;
+  }
+  .el-filter-toggle[aria-expanded='true'] {
+    border-color: var(--color-link);
+    color: var(--color-link-deep);
+  }
+  .el-filter-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 100px;
+    background: var(--color-link);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .el-filter-count[hidden] {
+    display: none;
+  }
+  .el-filters {
+    display: none;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .el-filters[data-open] {
+    display: grid;
+  }
+  @media (min-width: 480px) {
+    .el-filters {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .el-select-cat {
+      grid-column: 1 / -1;
+    }
+  }
+  /* Tablet: search on its own row, the three filters always visible below it. */
+  @media (min-width: 640px) {
+    .el-toolbar {
+      gap: 12px;
+    }
+    .el-filter-toggle {
+      display: none;
+    }
+    .el-filters,
+    .el-filters[data-open] {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr 1fr;
+      gap: 12px;
+    }
+    .el-select-cat {
+      grid-column: auto;
+    }
+  }
+  /* Desktop: one row. */
+  @media (min-width: 1024px) {
+    .el-toolbar {
+      display: flex;
+      align-items: center;
+    }
+    .el-search {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .el-filters,
+    .el-filters[data-open] {
+      display: flex;
+      flex: 0 0 auto;
+    }
+  }
+  .el-select {
+    position: relative;
+    display: block;
+    min-width: 0;
+  }
+  .el-select select {
+    width: 100%;
+    height: 44px;
+    padding: 0 38px 0 14px;
+    border: 1px solid var(--el-border);
+    border-radius: 10px;
+    background: var(--el-card-bg);
+    font-size: 14.5px;
+    font-weight: 500;
+    color: var(--color-ink);
+    appearance: none;
+    cursor: pointer;
+    text-overflow: ellipsis;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .el-select select.is-set {
+    border-color: color-mix(in srgb, var(--color-link) 55%, var(--el-border));
+    color: var(--color-link-deep);
+  }
+  .el-select svg {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    width: 16px;
+    height: 16px;
+    transform: translateY(-50%);
+    color: var(--color-body);
+    pointer-events: none;
+  }
+  @media (min-width: 1024px) {
+    .el-select {
+      width: 160px;
+    }
+    .el-select-cat {
+      width: 200px;
+    }
+  }
+
+  /* ---------- Results bar + view switch ---------- */
+  .el-results-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 18px;
+  }
+  .el-count {
+    font-size: 14px;
+    color: var(--color-body);
+  }
+  #el-count {
+    font-weight: 600;
+    color: var(--color-ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .el-view {
+    display: inline-flex;
+    padding: 3px;
+    border: 1px solid var(--el-border);
+    border-radius: 10px;
+    background: var(--el-card-bg);
+  }
+  .el-view button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 7px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--color-body);
+    cursor: pointer;
+    transition: color 0.15s, background-color 0.15s;
+  }
+  .el-view button svg {
+    width: 15px;
+    height: 15px;
+  }
+  .el-view button:hover {
+    color: var(--color-ink);
+  }
+  .el-view button[aria-pressed='true'] {
+    background: color-mix(in srgb, var(--color-link) 10%, var(--el-card-bg));
+    color: var(--color-link-deep);
+  }
+
+  /* ---------- Card grid ---------- */
+  .el-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+  @media (min-width: 640px) {
+    .el-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1024px) {
+    .el-grid {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1200px) {
+    .el-grid {
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+  }
+  .el-grid > li {
+    display: flex;
+    min-width: 0;
+  }
+  .el-grid > li[hidden] {
+    display: none;
+  }
+  .el-card {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid var(--el-border);
+    border-radius: 12px;
+    background: var(--el-card-bg);
+    color: var(--color-ink);
+    transition: border-color 0.15s, background-color 0.15s;
+  }
+  .el-card:hover {
+    border-color: color-mix(in srgb, var(--color-link) 45%, var(--el-border));
+    background: var(--el-hover-bg);
+  }
+  .el-card:focus-visible {
+    outline: 2px solid var(--color-link);
+    outline-offset: 2px;
+    border-color: var(--color-link);
+  }
+  .el-card-num {
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink);
+  }
+  .el-card-sym {
+    margin-top: 6px;
+    font-size: 30px;
+    line-height: 34px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .el-card:hover .el-card-sym {
+    color: var(--color-link-deep);
+  }
+  .el-card-name {
+    max-width: 100%;
+    margin-top: 4px;
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 19px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .el-card-mass {
+    margin-top: 2px;
+    font-size: 13px;
+    line-height: 18px;
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in srgb, var(--color-mute) 50%, var(--color-body));
+  }
+  .el-card-cat {
+    max-width: 100%;
+    margin-top: 12px;
+    padding: 3px 8px;
+    overflow: hidden;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--cat) var(--el-cat-tint), var(--el-card-bg));
+    color: color-mix(in srgb, var(--cat) var(--el-cat-ink), var(--color-ink));
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ---------- Table view ---------- */
+  .el-table-wrap {
+    margin-top: 12px;
+    overflow-x: auto;
+    border: 1px solid var(--el-border);
+    border-radius: 12px;
+    background: var(--el-card-bg);
+  }
+  .el-table-wrap[hidden],
+  .el-table-wrap tr[hidden] {
+    display: none;
+  }
+
+  /* ---------- Empty state ---------- */
+  .el-empty {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 40px 16px;
+    border: 1px dashed var(--el-border);
+    border-radius: 12px;
+    text-align: center;
+  }
+  .el-empty[hidden] {
+    display: none;
+  }
+  .el-reset {
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--el-border);
+    border-radius: 10px;
+    background: var(--el-card-bg);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-link-deep);
+    cursor: pointer;
+  }
+  .el-reset:hover {
+    border-color: var(--color-link);
+  }
+</style>
+
+<script>
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const q = $<HTMLInputElement>('el-q');
+  const cat = $<HTMLSelectElement>('el-cat');
+  const group = $<HTMLSelectElement>('el-group');
+  const period = $<HTMLSelectElement>('el-period');
+  const grid = $('el-grid');
+  const table = $('el-table');
+  const empty = $('el-empty');
+  const count = $('el-count');
+  const noun = $('el-count-noun');
+  const toggle = document.querySelector<HTMLButtonElement>('.el-filter-toggle')!;
+  const toggleCount = toggle.querySelector<HTMLElement>('.el-filter-count')!;
+  const panel = $('el-filters');
+  const items = [...document.querySelectorAll<HTMLElement>('[data-el]')];
+  const viewButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-view]')];
+
+  function matches(el: HTMLElement, text: string) {
+    if (cat.value && el.dataset.cat !== cat.value) return false;
+    if (group.value && el.dataset.group !== group.value) return false;
+    if (period.value && el.dataset.period !== period.value) return false;
+    if (!text) return true;
+    // Digits: atomic number. Otherwise: symbol (exact) or any part of the name.
+    if (/^\d+$/.test(text)) return el.dataset.n === String(Number(text));
+    return el.dataset.sym === text || el.dataset.q!.includes(text);
+  }
+
+  function update() {
+    const text = q.value.trim().toLowerCase();
+    let shown = 0;
+    for (const el of items) {
+      const ok = matches(el, text);
+      el.hidden = !ok;
+      if (ok && el.tagName === 'LI') shown++;
+    }
+    count.textContent = String(shown);
+    noun.textContent = shown === 1 ? 'element' : 'elements';
+    empty.hidden = shown > 0;
+    const active = [cat, group, period].filter((s) => s.value);
+    for (const s of [cat, group, period]) s.classList.toggle('is-set', !!s.value);
+    toggleCount.textContent = String(active.length);
+    toggleCount.hidden = active.length === 0;
+  }
+
+  function setView(view: string) {
+    for (const b of viewButtons) b.setAttribute('aria-pressed', String(b.dataset.view === view));
+    grid.hidden = view !== 'grid';
+    table.hidden = view !== 'table';
+  }
+
+  q.addEventListener('input', update);
+  for (const s of [cat, group, period]) s.addEventListener('change', update);
+  for (const b of viewButtons) b.addEventListener('click', () => setView(b.dataset.view!));
+  toggle.addEventListener('click', () => {
+    const open = toggle.getAttribute('aria-expanded') !== 'true';
+    toggle.setAttribute('aria-expanded', String(open));
+    panel.toggleAttribute('data-open', open);
+  });
+  $('el-reset').addEventListener('click', () => {
+    q.value = cat.value = group.value = period.value = '';
+    update();
+    q.focus();
+  });
+  // Values restored by the browser (back/forward) should filter straight away.
+  if (q.value || cat.value || group.value || period.value) update();
+</script>
