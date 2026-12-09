@@ -542,6 +542,30 @@
 .iso-article .iso-card[data-status='radioactive'] {
   border-top: 3px solid color-mix(in srgb, var(--color-warning) 70%, transparent);
 }
+/* The isotope a hub spotlights (e.g. tungsten-184): full width, first, accent edge. */
+.iso-article .iso-card[data-spotlight] {
+  grid-column: 1 / -1;
+  border-color: color-mix(in srgb, var(--color-link) 35%, var(--iso-card-border));
+  box-shadow: inset 3px 0 0 var(--color-link);
+  background: color-mix(in srgb, var(--iso-accent-soft) 55%, var(--iso-card-bg));
+}
+.iso-spot-tag {
+  font-size: 11.5px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--iso-accent-fg);
+}
+/* With a spotlight card first, the other cards are shifted by one: re-pair them. */
+@media (min-width: 40rem) {
+  .iso-article .iso-grid[data-spotlight] .iso-card:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+  .iso-article .iso-grid[data-spotlight] .iso-card:last-child:nth-child(even) {
+    grid-column: span 2;
+  }
+}
 
 /* ---------- Data tables ---------- */
 .iso-table-wrap {
@@ -590,6 +614,38 @@
 }
 .iso-table tbody th a:hover {
   text-decoration-color: currentColor;
+}
+/* The isotope a single-isotope page is about (e.g. tungsten-184 in its element's table). */
+.iso-table tbody tr.iso-row-current > * {
+  background: var(--iso-accent-soft);
+}
+.iso-row-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--iso-card-border);
+  background: var(--iso-card-bg);
+  font-size: 11px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--color-body);
+  vertical-align: 1px;
+}
+/* Two-column property table (label | value); narrow enough not to scroll on phones. */
+.iso-table.iso-table-kv {
+  min-width: 0;
+  width: 100%;
+}
+.iso-table-kv tbody th {
+  width: 45%;
+  font-weight: 400;
+  color: var(--color-body);
+  text-align: left;
+}
+.iso-table-kv td {
+  font-weight: 500;
+  color: var(--color-ink);
 }
 .iso-sort-btn {
   display: inline-flex;
@@ -883,6 +939,19 @@ th[aria-sort='descending'] .iso-sort-icon::after {
 }
 .iso-side-list a:hover .iso-side-icon {
   color: var(--color-link);
+}
+/* The isotope whose page this is (e.g. krypton-84 in the krypton list). */
+.iso-side-list a[aria-current='page'] .iso-side-name {
+  font-weight: 600;
+}
+.iso-side-list a[aria-current='page'] .iso-side-icon {
+  color: var(--color-link);
+}
+.iso-side-text {
+  margin-top: 6px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--color-body);
 }
 .iso-side-list .iso-badge {
   flex-shrink: 0;

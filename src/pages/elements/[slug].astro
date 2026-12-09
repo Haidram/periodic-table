@@ -1,5 +1,5 @@
 ---
-import { hubFor, hubPath } from '../../lib/isotopes';
+import { articleName, articlePath, articleSymbol, articlesFor, hubFor, hubPath } from '../../lib/isotopes';
 import type { GetStaticPaths } from 'astro';
 import Layout from '../../layouts/Layout.astro';
 import {
@@ -103,6 +103,8 @@ const ogImage = ogPhoto
     }
   : undefined;
 const isoHub = hubFor(el.symbol);
+/** Single-isotope articles, e.g. tungsten-184 (alongside the hub, if there is one). */
+const isoArticles = articlesFor(el.symbol);
 
 /** Guides that cover this element, linked under Properties. */
 const guides = [
@@ -154,6 +156,17 @@ const guides = [
               <span aria-hidden="true">→</span>
             </a>
           )
+        }
+        {
+          !isoHub && isoArticles.map((a) => (
+            <a
+              href={url(articlePath(a))}
+              class="mt-4 inline-flex h-9 items-center gap-2 rounded-pill border border-hairline bg-canvas px-4 text-sm font-medium text-ink transition-colors hover:border-mute"
+            >
+              <Spell text={articleName(a)} /> isotope & safety information
+              <span aria-hidden="true">→</span>
+            </a>
+          ))
         }
       </div>
     </header>
@@ -253,6 +266,14 @@ const guides = [
               <span aria-hidden="true">→</span>
             </a>
           )
+        }
+        {
+          isoArticles.map((a) => (
+            <a href={url(articlePath(a))} class="flex items-center justify-between gap-4 border-t border-hairline px-6 py-3 text-sm font-medium text-ink hover:underline">
+              <span><Spell text={articleName(a)} /> (<span translate="no">{articleSymbol(a)}</span>): atomic mass, neutrons, abundance and safety</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          ))
         }
         {
           guides.map((g) => (

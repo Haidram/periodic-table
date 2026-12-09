@@ -1,28 +1,42 @@
 ---
-/** One isotope, e.g. /isotopes/krypton-84. */
-import Layout from '../../layouts/Layout.astro';
-import ArticleHero from '../ArticleHero.astro';
-import Spell from '../Spell.astro';
+/**
+ * One isotope of a hub, e.g. /isotopes/krypton-84 (from the isotope's `page` data).
+ * Same three-column article as the hubs and single-isotope articles (IsotopeArticlePage):
+ * contents | article | sidebar, element hero, quick facts, sortable isotope table,
+ * abundance chart and references.
+ */
+import IsotopeArticleLayout from './article/IsotopeArticleLayout.astro';
+import ElementHero from './article/ElementHero.astro';
+import IsotopeQuickFacts from './article/IsotopeQuickFacts.astro';
+import IsotopeDataTable from './article/IsotopeDataTable.astro';
+import NaturalAbundanceChart from './article/NaturalAbundanceChart.astro';
+import ElementAtAGlance from './article/ElementAtAGlance.astro';
+import RelatedIsotopes from './article/RelatedIsotopes.astro';
+import RelatedElements from './article/RelatedElements.astro';
 import RelatedLinks from './article/RelatedLinks.astro';
+import Spell from '../Spell.astro';
 import { SITE, slugOf, url } from '../../lib/elements';
+import { spell } from '../../lib/units';
 import {
   absUrl,
   hasSdsPage,
   hubElement,
   hubModified,
   hubPath,
+  hubStats,
   isotopeAliases,
   isotopeAnchor,
   isotopeName,
   isotopePath,
   isotopeSymbol,
   neutrons,
+  ownPagePath,
+  referencesFor,
   relatedHubs,
   sdsPath,
   stabilityText,
 } from '../../lib/isotopes';
 import type { Isotope, IsotopeHub } from '../../data/isotopes';
-import '../../styles/article.css';
 
 interface Props {
   hub: IsotopeHub;
@@ -31,20 +45,42 @@ interface Props {
 const { hub, iso } = Astro.props;
 const page = iso.page!;
 const el = hubElement(hub);
+const elName = el.name.toLowerCase();
 const author = 'Siddiqui Saahab';
 const name = isotopeName(hub, iso);
+const lower = name.toLowerCase();
 const symbol = isotopeSymbol(hub, iso);
+const aliases = isotopeAliases(hub, iso);
 const h1 = `${name} (${symbol})`;
 const pageUrl = absUrl(isotopePath(hub, iso), Astro.site);
-const others = hub.natural.filter((i) => i !== iso);
 const hubHref = url(hubPath(hub));
+const elementHref = url(`/elements/${slugOf(el)}`);
 const withSds = hasSdsPage(hub, iso);
+const references = referencesFor(hub);
+const related = relatedHubs(hub);
+const modified = hubModified(hub);
+const mostAbundant = hubStats(hub).mostAbundant === iso;
+const stable = iso.status === 'stable';
+
+const subtitle = `Atomic mass, neutrons, natural abundance, stability, uses and safety information for ${lower} (${aliases.join(', ')}).`;
+
+/** H2 headings and the table of contents come from this one list. */
+const S = {
+  properties: { id: 'properties', h: `Properties of ${lower}`, toc: 'Properties' },
+  natural: { id: 'other', h: `Other isotopes of ${elName}`, toc: 'Other isotopes' },
+  uses: { id: 'uses', h: 'Uses', toc: 'Uses' },
+  safety: { id: 'safety', h: 'Safety data', toc: withSds ? 'SDS and safety' : 'Safety' },
+  references: { id: 'references', h: 'References', toc: 'References' },
+};
+const toc = [{ id: 'overview', label: 'Overview' }, ...Object.values(S).map((s) => ({ id: s.id, label: s.toc }))];
 
 const props: [string, string][] = [
+  ['Element', `${el.name} (${el.symbol})`],
   ['Symbol', symbol],
-  ['Also written', isotopeAliases(hub, iso).join(', ')],
+  ['Also written', aliases.join(', ')],
   ['Protons', String(el.number)],
   ['Neutrons', String(neutrons(hub, iso))],
+  ['Electrons (neutral atom)', String(el.number)],
   ['Mass number', String(iso.mass)],
   ['Atomic mass', `${iso.atomicMass} u`],
   ['Natural abundance', iso.abundance === null ? 'Not found in nature' : `${iso.abundance}%`],
@@ -56,14 +92,18 @@ const props: [string, string][] = [
 const jsonLd = [
   {
     '@context': 'https://schema.org',
-    '@type': 'Article',
-    headline: h1,
+    '@type': 'TechArticle',
+    headline: spell(page.titleTag, 'us'),
     description: page.description,
     datePublished: hub.published,
-    dateModified: hubModified(hub),
+    dateModified: modified,
     author: { '@type': 'Person', name: author },
     publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url },
-    mainEntityOfPage: pageUrl,
+    mainEntityOfPage: { '@type': 'WebPage', '@id': pageUrl },
+    image: absUrl('/og-image.png', Astro.site),
+    about: { '@type': 'Thing', name: spell(name, 'us'), alternateName: [...aliases, symbol] },
+    isPartOf: { '@type': 'WebSite', name: SITE.name, url: SITE.url },
+    citation: references.map((r) => r.href),
     inLanguage: 'en',
   },
   {
@@ -72,88 +112,161 @@ const jsonLd = [
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.url },
       { '@type': 'ListItem', position: 2, name: 'Isotopes', item: absUrl('/isotopes', Astro.site) },
-      { '@type': 'ListItem', position: 3, name: `${el.name} isotopes`, item: absUrl(hubPath(hub), Astro.site) },
-      { '@type': 'ListItem', position: 4, name, item: pageUrl },
+      { '@type': 'ListItem', position: 3, name: spell(`${el.name} isotopes`, 'us'), item: absUrl(hubPath(hub), Astro.site) },
+      { '@type': 'ListItem', position: 4, name: spell(name, 'us'), item: pageUrl },
     ],
   },
 ];
 ---
 
-<Layout title={h1} titleTag={page.titleTag} description={page.description} jsonLd={jsonLd} ogType="article">
-  <ArticleHero
-    crumbs={[
-      { label: 'Isotopes', href: url('/isotopes') },
-      { label: `${el.name} isotopes`, href: hubHref },
-      { label: name },
-    ]}
-    eyebrow="Isotope"
-    published={hub.published}
-    author={author}
-  >
-    <Fragment slot="title"><Spell text={name} /> <span translate="no">({symbol})</span></Fragment>
-    <Spell text={page.intro} />
-  </ArticleHero>
+<IsotopeArticleLayout
+  title={h1}
+  titleTag={page.titleTag}
+  description={page.description}
+  jsonLd={jsonLd}
+  crumbs={[{ label: 'Isotopes', href: url('/isotopes') }, { label: `${el.name} isotopes`, href: hubHref }, { label: name }]}
+  toc={toc}
+>
+  <Fragment slot="hero">
+    <ElementHero el={el} published={hub.published} updated={hub.updated} author={author}>
+      <Fragment slot="title"><Spell text={name} /> <span translate="no">({symbol})</span></Fragment>
+      <Fragment slot="subtitle"><Spell text={subtitle} /></Fragment>
+      <Spell text={page.intro} />
+    </ElementHero>
+    <IsotopeQuickFacts
+      hub={hub}
+      label={`${name} in numbers`}
+      facts={[
+        { label: 'Protons', value: String(el.number), note: `atomic number of ${elName}`, icon: 'atom' },
+        { label: 'Neutrons', value: String(neutrons(hub, iso)), note: `${iso.mass} − ${el.number}`, icon: 'layers' },
+        {
+          label: 'Natural abundance',
+          value: iso.abundance === null ? '—' : `${iso.abundance}%`,
+          note: iso.abundance === null ? 'not found in nature' : mostAbundant ? `most abundant ${elName} isotope` : `of natural ${elName}`,
+          icon: 'chart',
+        },
+        { label: 'Atomic mass', value: `${iso.atomicMass} u`, note: stable ? 'stable' : `half-life ${iso.halfLife}`, icon: 'leaf' },
+      ]}
+    />
+  </Fragment>
 
-  <article class="prose mx-auto max-w-[760px] px-4 pt-6 text-pretty text-body sm:px-6">
-    <h2 id="properties">Properties of <Spell text={name.toLowerCase()} /></h2>
-    <div class="not-prose overflow-x-auto">
-      <table class="data-table min-w-[360px]">
-        <caption class="sr-only">Nuclear properties of {name}</caption>
-        <tbody>
-          {
-            props.map(([k, v]) => (
-              <tr>
-                <th scope="row" class="w-1/2 font-normal text-body">{k}</th>
-                <td class="font-medium text-ink tabular-nums">{v}</td>
-              </tr>
-            ))
-          }
-        </tbody>
-      </table>
-    </div>
+  <h2 id={S.properties.id}><Spell text={S.properties.h} /></h2>
+  <div class="iso-table-wrap" tabindex="0" role="region" aria-label={`Properties of ${lower}`}>
+    <table class="data-table iso-table iso-table-kv">
+      <caption class="sr-only">Nuclear properties of {name}</caption>
+      <tbody>
+        {
+          props.map(([k, v]) => (
+            <tr>
+              <th scope="row">{k}</th>
+              <td class="tabular-nums"><Spell text={v} /></td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
 
-    <h2 id="uses">Uses</h2>
-    <ul>
-      {page.uses.map((u) => <li><Spell text={u} /></li>)}
-    </ul>
+  <h2 id={S.natural.id}><Spell text={S.natural.h} /></h2>
+  <p>
+    <Spell text={el.name} /> has {hub.natural.length} naturally occurring isotopes. Each has {el.number} protons; they differ only in
+    their number of neutrons. <Spell text={name} /> is highlighted below.
+  </p>
+  <IsotopeDataTable
+    hub={hub}
+    current={iso.mass}
+    hrefFor={(n) => (n.mass === iso.mass ? null : url(ownPagePath(hub, n as Isotope) ?? `${hubPath(hub)}#${isotopeAnchor(hub, n)}`))}
+  />
+  <p class="text-sm text-body">Abundances: CIAAW, % of atoms. Spin: nuclear spin and parity of the ground state. Half-life: time for half of a sample to decay.</p>
+  <div class="not-prose">
+    <NaturalAbundanceChart hub={hub} />
+  </div>
+  <p>
+    Compare them in detail in the guide to <a href={hubHref}><Spell text={`${elName} isotopes`} /></a>, read
+    {' '}<a href={`${hubHref}#${isotopeAnchor(hub, iso)}`}>how <Spell text={lower} /> compares with the other isotopes</a>, or see the
+    {' '}<a href={elementHref}><Spell text={el.name} /> element page</a>. To use the standard atomic weight of <Spell text={elName} />
+    {' '}({el.mass}) in a formula, try the <a href={url('/articles/molar-mass-calculator')}>molar mass calculator</a>.
+  </p>
 
-    <h2 id="safety">Safety data</h2>
-    <ul>
-      {hub.safety.points.map((p) => <li><strong>{p.label}:</strong> <Spell text={p.text} /></li>)}
-    </ul>
+  <h2 id={S.uses.id}><Spell text={S.uses.h} /></h2>
+  <ul class="iso-uses">
+    {page.uses.map((u) => <li><Spell text={u} /></li>)}
+  </ul>
+
+  <h2 id={S.safety.id}><Spell text={S.safety.h} /></h2>
+  <div class="iso-note not-prose" role="note">
+    <p class="font-medium text-ink">General information, not a Safety Data Sheet.</p>
+    <p class="mt-1">
+      Hazards depend on the chemical form and enrichment. If you handle <Spell text={lower} />, follow the current SDS issued by the
+      supplier of that product.
+    </p>
+  </div>
+  <ul>
+    {hub.safety.points.map((p) => <li><strong>{p.label}:</strong> <Spell text={p.text} /></li>)}
+  </ul>
+  {
+    withSds && (
+      <p>
+        The <a href={url(sdsPath(hub, iso))}><Spell text={name} /> safety data summary</a> covers all 16 standard SDS sections.
+      </p>
+    )
+  }
+
+  <h2 id={S.references.id}>{S.references.h}</h2>
+  <p>
+    Natural abundances and atomic masses are the IUPAC CIAAW values; half-lives, decay modes and spins are from the evaluated
+    nuclear data (ENSDF) in the IAEA Live Chart of Nuclides, checked <time datetime={modified}>{new Date(modified).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}</time>.
+  </p>
+  <ol class="refs">
+    {
+      references.map((r) => (
+        <li>
+          {r.publisher}. <a href={r.href} rel="noopener"><Spell text={r.title} /></a>. <span class="text-body">{r.note}.</span>
+        </li>
+      ))
+    }
+  </ol>
+
+  <Fragment slot="aside">
+    <ElementAtAGlance el={el} />
+    <RelatedIsotopes hub={hub} current={iso.mass} />
     {
       withSds && (
-        <p>
-          The <a href={url(sdsPath(hub, iso))}><Spell text={name} /> safety data summary</a> covers all 16 standard SDS sections.
-        </p>
+        <section class="iso-side-card" aria-labelledby="sds-side-title">
+          <h2 id="sds-side-title" class="iso-side-title">Safety data</h2>
+          <p class="iso-side-text">
+            <Spell text={name} />’s hazards, first aid, handling, storage and transport in the 16 standard SDS sections.
+          </p>
+          <a class="iso-side-link" href={url(sdsPath(hub, iso))}><Spell text={name} /> SDS summary <span aria-hidden="true">→</span></a>
+        </section>
       )
     }
-
-    <h2 id="other">Other isotopes of <Spell text={el.name.toLowerCase()} /></h2>
-    <p>
-      {
-        others.map((o, i) => (
-          <>
-            {i > 0 && (i === others.length - 1 ? ' and ' : ', ')}
-            {o.page ? <a href={url(isotopePath(hub, o))}><Spell text={isotopeName(hub, o)} /></a> : <Spell text={isotopeName(hub, o)} />}
-            {o.abundance !== null && ` (${o.abundance}%)`}
-          </>
-        ))
-      }
-      {' '}also occur in nature. Compare all of them in the <a href={`${hubHref}#natural`}>table of natural <Spell text={el.name.toLowerCase()} /> isotopes</a>,
-      read <a href={`${hubHref}#${isotopeAnchor(hub, iso)}`}>how <Spell text={name.toLowerCase()} /> compares with the other isotopes</a>,
-      or see the <a href={url(`/elements/${slugOf(el)}`)}><Spell text={el.name} /> element page</a>. To use the average atomic mass of
-      {' '}<Spell text={el.name.toLowerCase()} /> in a formula, try the <a href={url('/articles/molar-mass-calculator')}>molar mass calculator</a>.
-    </p>
-
+    <RelatedElements hub={hub} />
+    <section class="iso-side-card" aria-labelledby="resources-title">
+      <h2 id="resources-title" class="iso-side-title">Resources</h2>
+      <ul class="iso-side-list iso-side-list-plain">
+        <li><a href={url('/isotopes')}>All isotope guides <span aria-hidden="true">→</span></a></li>
+        {related.map((h) => (
+          <li><a href={url(hubPath(h))}><Spell text={`${hubElement(h).name} isotopes`} /> <span aria-hidden="true">→</span></a></li>
+        ))}
+        <li><a href={url('/articles/molar-mass-calculator')}>Molar mass calculator <span aria-hidden="true">→</span></a></li>
+        <li><a href={url('/')}>Interactive periodic table <span aria-hidden="true">→</span></a></li>
+      </ul>
+    </section>
     <RelatedLinks
       title="Related isotope pages"
       headingId="related"
       links={[
-        { href: hubHref, title: `All ${el.name.toLowerCase()} isotopes: abundance, half-life, uses and safety` },
-        ...relatedHubs(hub).map((h) => ({ href: url(hubPath(h)), title: `Isotopes of ${hubElement(h).name.toLowerCase()}`, symbol: h.symbol })),
-        { href: url('/isotopes'), title: 'Isotopes of all the elements' },
+        { href: hubHref, title: `Isotopes of ${elName}`, symbol: el.symbol, suffix: ': all natural isotopes, abundance, half-life, uses and safety' },
+        { href: elementHref, title: `${el.name} element page: properties, electron configuration and facts` },
+        ...related.map((h) => ({
+          href: url(hubPath(h)),
+          title: `Isotopes of ${hubElement(h).name.toLowerCase()}`,
+          symbol: h.symbol,
+          suffix: ': abundance, half-life and uses',
+        })),
+        { href: url('/isotopes'), title: 'Isotopes of all the elements, with a table of common isotopes' },
       ]}
     />
-  </article>
-</Layout>
+  </Fragment>
+</IsotopeArticleLayout>

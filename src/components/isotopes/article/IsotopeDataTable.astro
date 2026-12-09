@@ -8,13 +8,22 @@
 import Spell from '../../Spell.astro';
 import StabilityBadge from '../StabilityBadge.astro';
 import { url } from '../../../lib/elements';
-import { halfLifeSeconds, hubElement, isotopeAnchor, isotopeName, isotopePath, isotopeSymbol, neutrons } from '../../../lib/isotopes';
-import type { IsotopeHub } from '../../../data/isotopes';
+import { halfLifeSeconds, hubElement, isotopeAnchor, isotopeName, isotopeSymbol, neutrons, ownPagePath, type IsotopeSet } from '../../../lib/isotopes';
+import type { Isotope, IsotopeHub, NaturalIsotope } from '../../../data/isotopes';
 
 interface Props {
-  hub: IsotopeHub;
+  hub: IsotopeSet;
+  /**
+   * Where each isotope's name links; null for no link (plain text). Default, for hubs:
+   * the isotope's own page, otherwise its section on the hub.
+   */
+  hrefFor?: (iso: NaturalIsotope) => string | null;
+  /** Mass number of the row to mark as the current page's isotope. */
+  current?: number;
 }
-const { hub } = Astro.props;
+const { hub, hrefFor, current } = Astro.props;
+const ownPage = (iso: NaturalIsotope) => ownPagePath(hub as IsotopeHub, iso as Isotope);
+const href = (iso: NaturalIsotope) => (hrefFor ? hrefFor(iso) : ownPage(iso) ? url(ownPage(iso)!) : `#${isotopeAnchor(hub, iso)}`);
 const elName = hubElement(hub).name.toLowerCase();
 const tableId = `iso-table-${hub.symbol.toLowerCase()}`;
 
@@ -59,11 +68,18 @@ const cols: { label: string; sort?: 'number' }[] = [
         hub.natural.map((iso) => {
           const hl = iso.status === 'stable' ? Infinity : iso.halfLife ? halfLifeSeconds(iso.halfLife) : null;
           return (
-            <tr>
+            <tr aria-current={iso.mass === current ? 'true' : undefined} class={iso.mass === current ? 'iso-row-current' : undefined}>
               <th scope="row" class="whitespace-nowrap">
-                <a href={iso.page ? url(isotopePath(hub, iso)) : `#${isotopeAnchor(hub, iso)}`} class="font-medium">
-                  <Spell text={isotopeName(hub, iso)} />
-                </a>
+                {href(iso) ? (
+                  <a href={href(iso)} class="font-medium">
+                    <Spell text={isotopeName(hub, iso)} />
+                  </a>
+                ) : (
+                  <span class="font-medium text-ink">
+                    <Spell text={isotopeName(hub, iso)} />
+                  </span>
+                )}
+                {iso.mass === current && <span class="iso-row-tag">This page</span>}
                 <span class="block text-xs font-normal text-body" translate="no">{isotopeSymbol(hub, iso)}</span>
               </th>
               <td class="tabular-nums" data-sort={iso.mass}>{iso.mass}</td>

@@ -5,10 +5,10 @@
  */
 import Layout from '../../layouts/Layout.astro';
 import Spell from '../../components/Spell.astro';
-import { COMMON_ISOTOPES, ISOTOPE_HUBS, PLANNED_HUBS } from '../../data/isotopes';
-import { CATEGORIES, SITE, elements, slugOf, url } from '../../lib/elements';
+import { COMMON_ISOTOPES, ISOTOPE_ARTICLES, ISOTOPE_HUBS, PLANNED_HUBS } from '../../data/isotopes';
+import { CATEGORIES, SITE, elements, slugOf, url, type Element } from '../../lib/elements';
 import { sup } from '../../lib/units';
-import { absUrl, hasSdsPage, hubElement, hubPath, isotopeName, isotopePath, sdsPath } from '../../lib/isotopes';
+import { absUrl, articleElement, articleName, articlePath, hasSdsPage, hubElement, hubFor, hubPath, isotopeName, ownPagePath, sdsPath } from '../../lib/isotopes';
 
 const title = 'Isotopes of the Elements';
 const titleTag = 'Isotopes of the Elements: Mass, Abundance, Half-Life & SDS';
@@ -17,21 +17,48 @@ const description =
 const pageUrl = absUrl('/isotopes', Astro.site);
 
 /**
- * Every element on the page, by atomic number. Elements with a hub link to it;
- * the rest (PLANNED_HUBS) show their natural isotopes without links for now.
+ * Every element on the page, by atomic number. `articles` are the card's "Read the
+ * article" links: the hub, or for an element without one its single-isotope pages
+ * (ISOTOPE_ARTICLES). PLANNED_HUBS show their natural isotopes without links for now.
  */
 const cards = [
   ...ISOTOPE_HUBS.map((hub) => ({
     el: hubElement(hub),
     hub,
     natural: hub.natural.filter((i) => i.abundance !== null).map((i) => ({ mass: i.mass, abundance: i.abundance! })),
-    pages: hub.natural.filter((i) => i.page),
+    links: hub.natural
+      .filter((i) => ownPagePath(hub, i))
+      .flatMap((iso) => [
+        { href: ownPagePath(hub, iso)!, label: isotopeName(hub, iso) },
+        ...(hasSdsPage(hub, iso) ? [{ href: sdsPath(hub, iso), label: `${isotopeName(hub, iso)} SDS` }] : []),
+      ]),
+    articles: [{ href: hubPath(hub), label: `${hubElement(hub).name.toLowerCase()} isotopes` }],
   })),
-  ...PLANNED_HUBS.map((p) => ({ el: elements.find((e) => e.symbol === p.symbol)!, hub: null, natural: p.natural, pages: [] })),
+  ...PLANNED_HUBS.map((p) => ({ el: elements.find((e) => e.symbol === p.symbol)!, hub: null, natural: p.natural, links: [], articles: [] })),
+  // Elements without a hub but with single-isotope pages (one card per element).
+  ...[...new Set(ISOTOPE_ARTICLES.filter((a) => !hubFor(a.symbol)).map((a) => a.symbol))].map((symbol) => {
+    const pages = ISOTOPE_ARTICLES.filter((a) => a.symbol === symbol);
+    return {
+      el: articleElement(pages[0]),
+      hub: null,
+      natural: pages[0].natural.filter((i) => i.abundance !== null).map((i) => ({ mass: i.mass, abundance: i.abundance! })),
+      links: [],
+      articles: pages.map((a) => ({ href: articlePath(a), label: articleName(a).toLowerCase() })),
+    };
+  }),
 ]
   .map((c) => ({ ...c, main: c.natural.reduce((a, b) => (Number(b.abundance) > Number(a.abundance) ? b : a)) }))
   .sort((a, b) => a.el.number - b.el.number);
 const hubs = cards.filter((c) => c.hub);
+
+/** An isotope's own page when there is one (single-isotope page or hub isotope page), else null. */
+function isotopePage(el: Element, mass: number) {
+  const article = ISOTOPE_ARTICLES.find((a) => a.symbol === el.symbol && a.mass === mass);
+  if (article) return articlePath(article);
+  const hub = hubFor(el.symbol);
+  const iso = hub?.natural.find((i) => i.mass === mass);
+  return hub && iso ? ownPagePath(hub, iso) : null;
+}
 
 /** "1.25 billion years" → seconds, so the half-life column sorts by time, not text. */
 const UNIT_SECONDS: Record<string, number> = { second: 1, minute: 60, hour: 3600, day: 86400, year: 31_557_600 };
@@ -45,7 +72,7 @@ function seconds(text: string) {
 /** Well-known isotopes of other elements, for the "Other common isotopes" table. */
 const common = COMMON_ISOTOPES.map((c) => {
   const el = elements.find((e) => e.symbol === c.symbol)!;
-  return { ...c, el, halfLifeSeconds: c.halfLife ? seconds(c.halfLife) : Infinity, name: `${el.name}-${c.mass}${c.suffix ?? ''}`, symbol: `${sup(String(c.mass))}${c.suffix === 'm' ? 'ᵐ' : (c.suffix ?? '')}${el.symbol}` };
+  return { ...c, el, href: (c.suffix ? null : isotopePage(el, c.mass)) ?? `/elements/${slugOf(el)}`, halfLifeSeconds: c.halfLife ? seconds(c.halfLife) : Infinity, name: `${el.name}-${c.mass}${c.suffix ?? ''}`, symbol: `${sup(String(c.mass))}${c.suffix === 'm' ? 'ᵐ' : (c.suffix ?? '')}${el.symbol}` };
 });
 
 const jsonLd = [
@@ -58,7 +85,10 @@ const jsonLd = [
     isPartOf: { '@type': 'WebSite', name: SITE.name, url: SITE.url },
     mainEntity: {
       '@type': 'ItemList',
-      itemListElement: hubs.map(({ hub }, i) => ({ '@type': 'ListItem', position: i + 1, name: `Isotopes of ${hubElement(hub).name.toLowerCase()}`, url: absUrl(hubPath(hub), Astro.site) })),
+      itemListElement: [
+        ...hubs.map(({ hub }) => ({ name: `Isotopes of ${hubElement(hub!).name.toLowerCase()}`, url: absUrl(hubPath(hub!), Astro.site) })),
+        ...ISOTOPE_ARTICLES.map((a) => ({ name: articleName(a), url: absUrl(articlePath(a), Astro.site) })),
+      ].map((item, i) => ({ '@type': 'ListItem', position: i + 1, ...item })),
     },
   },
   {
@@ -108,7 +138,7 @@ const jsonLd = [
 
       <ul class="ix-grid">
         {
-          cards.map(({ el, hub, natural, main, pages }) => {
+          cards.map(({ el, hub, natural, main, links, articles }) => {
             const heading = (
               <>
                 <span class="ix-tile" style={`--cat:${CATEGORIES[el.category].color}`} translate="no" aria-hidden="true">
@@ -141,28 +171,23 @@ const jsonLd = [
                     </li>
                   ))}
                 </ul>
-                {hub && (
+                {(links.length > 0 || articles.length > 0) && (
                   <div class="ix-foot">
-                    {pages.length > 0 && (
+                    {links.length > 0 && (
                       <p class="ix-links">
-                        {pages.map((iso) => (
-                          <>
-                            <a href={url(isotopePath(hub, iso))}>
-                              <Spell text={isotopeName(hub, iso)} />
-                            </a>
-                            {hasSdsPage(hub, iso) && (
-                              <a href={url(sdsPath(hub, iso))}>
-                                <Spell text={isotopeName(hub, iso)} /> SDS
-                              </a>
-                            )}
-                          </>
+                        {links.map((l) => (
+                          <a href={url(l.href)}>
+                            <Spell text={l.label} />
+                          </a>
                         ))}
                       </p>
                     )}
-                    <a href={url(hubPath(hub))} class="ix-links ix-article group">
-                      <span>Read the article: <Spell text={el.name.toLowerCase()} /> isotopes</span>
-                      <span class="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true">→</span>
-                    </a>
+                    {articles.map((a) => (
+                      <a href={url(a.href)} class="ix-links ix-article group">
+                        <span>Read the article: <Spell text={a.label} /></span>
+                        <span class="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true">→</span>
+                      </a>
+                    ))}
                   </div>
                 )}
               </li>
@@ -202,7 +227,7 @@ const jsonLd = [
               common.map((c) => (
                 <tr>
                   <th scope="row" class="whitespace-nowrap" data-sort={c.name}>
-                    <a href={url(`/elements/${slugOf(c.el)}`)}><Spell text={c.name} /></a>{' '}
+                    <a href={url(c.href)}><Spell text={c.name} /></a>{' '}
                     <span class="font-normal text-mute" translate="no">({c.symbol})</span>
                     {c.alias && <span class="block text-xs font-normal text-mute">{c.alias}</span>}
                   </th>

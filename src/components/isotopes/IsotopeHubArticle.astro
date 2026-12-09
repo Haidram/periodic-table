@@ -26,9 +26,9 @@ import {
   isotopeAliases,
   isotopeAnchor,
   isotopeName,
-  isotopePath,
   isotopeSymbol,
   neutrons,
+  ownPagePath,
   referencesFor,
   relatedHubs,
   sdsPath,
@@ -44,7 +44,14 @@ const elName = el.name.toLowerCase();
 const author = 'Siddiqui Saahab';
 const elementHref = url(`/elements/${slugOf(el)}`);
 const pageUrl = absUrl(hubPath(hub), Astro.site);
-const withPage = hub.natural.filter((i) => i.page);
+/** Isotopes with their own page (a hub `page` or a single-isotope article), with its path. */
+const withPage = hub.natural.flatMap((iso) => {
+  const path = ownPagePath(hub, iso);
+  return path ? [{ iso, path }] : [];
+});
+/** The spotlit isotope (shown full width first), then the others as cards. */
+const spot = hub.natural.find((i) => i.spotlight);
+const cards = [...(spot ? [spot] : []), ...hub.natural.filter((i) => i !== spot)];
 const radioactiveNatural = hub.natural.filter((i) => i.status === 'radioactive');
 const references = referencesFor(hub);
 const related = relatedHubs(hub);
@@ -165,13 +172,15 @@ const jsonLd = [
   }
 
   <h2 id={S.isotopes.id}><Spell text={S.isotopes.h} /></h2>
-  <div class="iso-grid">
+  <div class="iso-grid" data-spotlight={spot ? '' : undefined}>
     {
-      hub.natural.map((iso) => {
+      cards.map((iso) => {
         const name = isotopeName(hub, iso);
         const [dash, plain] = isotopeAliases(hub, iso);
+        const page = ownPagePath(hub, iso);
         return (
-          <section class="iso-card" aria-labelledby={isotopeAnchor(hub, iso)} data-status={iso.status}>
+          <section class="iso-card" aria-labelledby={isotopeAnchor(hub, iso)} data-status={iso.status} data-spotlight={iso.spotlight ? '' : undefined}>
+            {iso === spot && <p class="iso-spot-tag">Featured isotope</p>}
             <h3 id={isotopeAnchor(hub, iso)}>
               <span><Spell text={name} /> <span class="font-normal text-body" translate="no">({isotopeSymbol(hub, iso)})</span></span>
               <StabilityBadge status={iso.status} />
@@ -186,9 +195,10 @@ const jsonLd = [
             </dl>
             <p class="iso-meta" translate="no">Also written {dash} or {plain}</p>
             <p><Spell text={iso.about} /></p>
-            {iso.page && (
+            {iso.spotlight?.map((p) => <p><Spell text={p} /></p>)}
+            {page && (
               <p class="iso-card-links">
-                <a href={url(isotopePath(hub, iso))}><Spell text={name} /> page →</a>
+                <a href={url(page)}>{iso.spotlight ? <>Full <Spell text={name.toLowerCase()} /> properties, uses and safety →</> : <><Spell text={name} /> page →</>}</a>
                 {hasSdsPage(hub, iso) && <a href={url(sdsPath(hub, iso))}><Spell text={name} /> SDS summary →</a>}
               </p>
             )}
@@ -245,7 +255,7 @@ const jsonLd = [
     {hub.safety.points.map((p) => <li><strong>{p.label}:</strong> <Spell text={p.text} /></li>)}
   </ul>
   {
-    withPage.filter((iso) => hasSdsPage(hub, iso)).map((iso) => (
+    withPage.filter(({ iso }) => hasSdsPage(hub, iso)).map(({ iso }) => (
       <p>
         Read the <a href={url(sdsPath(hub, iso))}>safety data summary for <Spell text={isotopeName(hub, iso)} /></a>, set out in the
         16 standard SDS sections.
@@ -294,8 +304,8 @@ const jsonLd = [
       title="Related isotope pages"
       headingId="related"
       links={[
-        ...withPage.map((iso) => ({
-          href: url(isotopePath(hub, iso)),
+        ...withPage.map(({ iso, path }) => ({
+          href: url(path),
           title: isotopeName(hub, iso),
           symbol: isotopeSymbol(hub, iso),
           suffix: ': properties, abundance and uses',

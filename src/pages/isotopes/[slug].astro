@@ -1,20 +1,23 @@
 ---
 /**
  * /isotopes/{element} (hub) and /isotopes/{element}-{mass} (one isotope).
- * Both are one path segment, so one route builds them. Data: src/data/isotopes.ts.
+ * Both are one path segment, so one route builds them, along with single-isotope pages
+ * for elements without a hub (ISOTOPE_ARTICLES). Data: src/data/isotopes.ts.
  */
 import type { GetStaticPaths } from 'astro';
 import IsotopeHubArticle from '../../components/isotopes/IsotopeHubArticle.astro';
+import IsotopeArticlePage from '../../components/isotopes/IsotopeArticlePage.astro';
 import IsotopePage from '../../components/isotopes/IsotopePage.astro';
-import { ISOTOPE_HUBS } from '../../data/isotopes';
-import { hubPath, isotopePages, isotopePath } from '../../lib/isotopes';
+import { ISOTOPE_ARTICLES, ISOTOPE_HUBS } from '../../data/isotopes';
+import { articlePath, hubPath, isotopePages, isotopePath } from '../../lib/isotopes';
 
 export const getStaticPaths = (() => [
-  ...ISOTOPE_HUBS.map((hub) => ({ params: { slug: hubPath(hub).replace('/isotopes/', '') }, props: { hub, iso: null } })),
-  ...isotopePages().map(({ hub, iso }) => ({ params: { slug: isotopePath(hub, iso).replace('/isotopes/', '') }, props: { hub, iso } })),
+  ...ISOTOPE_HUBS.map((hub) => ({ params: { slug: hubPath(hub).replace('/isotopes/', '') }, props: { hub, iso: null, article: null } })),
+  ...isotopePages().map(({ hub, iso }) => ({ params: { slug: isotopePath(hub, iso).replace('/isotopes/', '') }, props: { hub, iso, article: null } })),
+  ...ISOTOPE_ARTICLES.map((article) => ({ params: { slug: articlePath(article).replace('/isotopes/', '') }, props: { hub: null, iso: null, article } })),
 ]) satisfies GetStaticPaths;
 
-const { hub, iso } = Astro.props;
+const { hub, iso, article } = Astro.props;
 ---
 
-{iso ? <IsotopePage hub={hub} iso={iso} /> : <IsotopeHubArticle hub={hub} />}
+{article ? <IsotopeArticlePage article={article} /> : iso ? <IsotopePage hub={hub!} iso={iso} /> : <IsotopeHubArticle hub={hub!} />}

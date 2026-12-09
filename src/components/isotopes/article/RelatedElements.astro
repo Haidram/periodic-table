@@ -7,10 +7,10 @@
 import Spell from '../../Spell.astro';
 import { CATEGORIES, slugOf, url } from '../../../lib/elements';
 import { hubPath, relatedElements } from '../../../lib/isotopes';
-import type { IsotopeHub } from '../../../data/isotopes';
 
 interface Props {
-  hub: IsotopeHub;
+  /** The page's element (a hub, or anything with its symbol). */
+  hub: { symbol: string };
 }
 const { hub } = Astro.props;
 const related = relatedElements(hub);

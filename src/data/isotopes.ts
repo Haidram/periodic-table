@@ -17,7 +17,8 @@
  * procedures that have not been checked against a real product SDS.
  */
 
-export interface Isotope {
+/** The nuclear data of one natural isotope (shared by hubs and single-isotope pages). */
+export interface NaturalIsotope {
   /** Mass number. */
   mass: number;
   /** Atomic mass in u, as printed. */
@@ -32,8 +33,16 @@ export interface Isotope {
   decay?: string;
   /** Nuclear spin and parity of the ground state, as printed (e.g. '0+', '9/2+'). */
   spin: string;
+}
+
+export interface Isotope extends NaturalIsotope {
   /** Description under the isotope's own heading on the hub; specific to this isotope. */
   about: string;
+  /**
+   * Extra paragraphs for the isotope people search for most (Search Console): it is
+   * shown full width above the other isotope cards on the hub. At most one per hub.
+   */
+  spotlight?: string[];
   /** Builds /isotopes/{element}-{mass} when set. Only add with real, isotope-specific content. */
   page?: {
     /** Exact <title> for the isotope page. */
@@ -91,6 +100,8 @@ export interface IsotopeHub {
     sections: SdsSection[];
     /** The supplier's official SDS, when you have a link you may use. */
     supplierUrl?: string;
+    /** Four headline facts under the /sds hero, each restating a value from `sections`. */
+    facts?: { label: string; value: string; note: string; icon: 'atom' | 'leaf' | 'layers' | 'chart' | 'alert' | 'truck' | 'tag' }[];
   };
   faqs: Faq[];
 }
@@ -221,6 +232,12 @@ export const ISOTOPE_HUBS: IsotopeHub[] = [
       ],
     },
     sdsPages: {
+      facts: [
+        { label: 'Radioactivity', value: 'None', note: 'stable isotope', icon: 'atom' },
+        { label: 'GHS hazard', value: 'H280', note: 'gas under pressure (GHS04)', icon: 'alert' },
+        { label: 'Transport', value: 'UN1056', note: 'class 2.2, non-flammable gas', icon: 'truck' },
+        { label: 'CAS number', value: '7439-90-9', note: 'krypton', icon: 'tag' },
+      ],
       lead: '{isotope} is a stable, non-radioactive isotope supplied as a compressed gas. Its only hazards are the pressure in the cylinder and, in enclosed spaces, the risk of suffocation as it pushes out oxygen.',
       sections: [
         { title: 'Identification', text: 'Krypton-84, enriched (Kr), supplied as a compressed gas for research and laboratory use.' },
@@ -819,6 +836,140 @@ export const ISOTOPE_HUBS: IsotopeHub[] = [
       { q: 'How many neutrons does hafnium-179 have?', a: '107. Hafnium has 72 protons, so 179 − 72 = 107 neutrons.' },
     ],
   },
+  {
+    symbol: 'W',
+    titleTag: 'Tungsten Isotopes (W) – Abundance, Half-Life, Uses & SDS',
+    description:
+      'Explore all five naturally occurring tungsten isotopes, including W-184, their atomic masses, neutron numbers, natural abundance, stability, uses and safety.',
+    h1: 'Tungsten Isotopes – Natural Abundance, Half-Life, Properties and Uses',
+    blurb: 'All five natural tungsten isotopes, including tungsten-184 and radioactive tungsten-180: abundance, half-lives, Hf–W dating, W-188 generators and safety.',
+    published: '2026-12-10',
+    intro:
+      'Tungsten (W), also known as wolfram, is a transition metal with atomic number 74, in group 6 and period 6 of the periodic table. It has five naturally occurring isotopes: four are observationally stable and one, tungsten-180, is radioactive but extremely long-lived. Tungsten-184 is the most abundant, at 30.64%. Tungsten isotopes are important in planetary science, geological research, nuclear physics and medical isotope production.',
+    tableNote:
+      'Every tungsten atom has 74 protons, and a neutral atom has 74 electrons; the neutron number is the mass number minus 74. Natural abundances are representative terrestrial compositions, not guaranteed compositions of every sample. Isotopic mass differs from the integer mass number and from the standard atomic weight of natural tungsten (183.84). Tungsten-182, -183, -184 and -186 are observationally stable: decay is theoretically possible but has never been observed.',
+    // Masses: NIST (AME2020), rounded to 5 decimals; abundances: CIAAW; spins: NUBASE2020/ENSDF.
+    // W-180 half-life: CRESST measurement (1.59 ± 0.05) × 10¹⁸ years (2014), used by NUBASE2020.
+    natural: [
+      {
+        mass: 180,
+        atomicMass: '179.94671',
+        abundance: '0.12',
+        status: 'radioactive',
+        halfLife: '~1.6 × 10¹⁸ years',
+        decay: 'Alpha decay to hafnium-176',
+        spin: '0+',
+        about:
+          'The rarest naturally occurring tungsten isotope, about 0.12% of natural tungsten, with 106 neutrons. It undergoes alpha decay to hafnium-176 with a half-life of about 1.6 × 10¹⁸ years. This exceptionally slow decay explains why it is still present in nature, and makes it a subject of rare nuclear decay experiments.',
+      },
+      {
+        mass: 182,
+        atomicMass: '181.94820',
+        abundance: '26.50',
+        status: 'stable',
+        spin: '0+',
+        about:
+          'Tungsten-182 has 108 neutrons and makes up about 26.50% of natural tungsten. It is the daughter of hafnium-182, an extinct radionuclide present when the Solar System formed. Measuring tungsten-182 relative to other tungsten isotopes helps scientists study early Solar System differentiation, planetary core formation and the evolution of Earth’s mantle.',
+      },
+      {
+        mass: 183,
+        atomicMass: '182.95022',
+        abundance: '14.31',
+        status: 'stable',
+        spin: '1/2−',
+        about:
+          'Tungsten-183 has 109 neutrons and a natural abundance of about 14.31%. Its nuclear spin of 1/2 sets it apart from the other natural tungsten isotopes, which all have zero ground-state spin. This makes tungsten-183 the isotope used in nuclear magnetic resonance (NMR) spectroscopy of tungsten-containing compounds.',
+      },
+      {
+        mass: 184,
+        atomicMass: '183.95093',
+        abundance: '30.64',
+        status: 'stable',
+        spin: '0+',
+        about:
+          'Tungsten-184 (W-184 or ¹⁸⁴W) is the most abundant naturally occurring tungsten isotope, about 30.64% of natural tungsten. It contains 74 protons, 110 neutrons and, in a neutral atom, 74 electrons. Its isotopic mass is about 183.95093 u and its ground-state nuclear spin is zero.',
+        spotlight: [
+          'Tungsten-184 is observationally stable: no radioactive decay has been established. It is used as a reference isotope in tungsten isotope-ratio measurements, including studies of tungsten-182 variations in geological and meteorite samples. Enriched W-184 is also used in isotope-specific nuclear research.',
+          'The mass number 184 counts the protons and neutrons; it is not the exact atomic mass. The standard atomic weight of natural tungsten is a weighted average of all its natural isotopes.',
+        ],
+      },
+      {
+        mass: 186,
+        atomicMass: '185.95436',
+        abundance: '28.43',
+        status: 'stable',
+        spin: '0+',
+        about:
+          'The heaviest naturally occurring tungsten isotope, about 28.43% of natural tungsten, with 112 neutrons. Enriched tungsten-186 is the reactor target for producing tungsten-188, the parent radionuclide of tungsten-188/rhenium-188 generators used in nuclear medicine.',
+      },
+    ],
+    // Half-lives: NUBASE2020 (rounded).
+    radioactive: [
+      {
+        label: 'Tungsten-188',
+        halfLife: '69.8 days',
+        text: 'Beta-minus decay to rhenium-188. Made from enriched tungsten-186 by double neutron capture, it is the parent in tungsten-188/rhenium-188 generators, which supply rhenium-188 for therapeutic radiopharmaceutical research and some clinical applications.',
+      },
+      {
+        label: 'Tungsten-181',
+        halfLife: '121 days',
+        text: 'Electron capture to tantalum-181. Relevant to activation studies and nuclear research.',
+      },
+      {
+        label: 'Tungsten-185',
+        halfLife: '75.1 days',
+        text: 'Beta-minus decay to rhenium-185. Formed when tungsten-184 captures a neutron, so it matters in activation and nuclear research.',
+      },
+      {
+        label: 'Tungsten-187',
+        halfLife: '23.8 hours',
+        text: 'Beta-minus decay to rhenium-187. Formed when tungsten-186 captures a neutron, and the intermediate step on the way to tungsten-188.',
+      },
+    ],
+    uses: [
+      { label: 'Planetary chronology:', text: 'the hafnium-182 → tungsten-182 system helps constrain the timing of planetary differentiation and core formation.' },
+      { label: 'Geochemistry:', text: 'precise tungsten isotope ratios help investigate the origin and evolution of rocks and meteorites.' },
+      { label: 'Nuclear magnetic resonance:', text: 'tungsten-183 provides a means of studying the chemical environment of tungsten nuclei.' },
+      { label: 'Medical isotope production:', text: 'enriched tungsten-186 is a target material for producing tungsten-188.' },
+      { label: 'Nuclear physics:', text: 'enriched tungsten isotopes support isotope-specific nuclear measurements.' },
+      {
+        label: 'Everyday tungsten:',
+        text: 'cutting tools, tungsten carbide, high-temperature components and radiation shielding use natural tungsten. They depend on its chemical and physical properties, not on isotopic enrichment.',
+      },
+    ],
+    safety: {
+      heading: 'Tungsten isotope SDS and safety information',
+      intro:
+        'The hazards of a tungsten isotope product depend on its chemical form, particle size, isotopic composition and any other ingredients. This is general safety information, not a Safety Data Sheet:',
+      points: [
+        { label: 'Form matters', text: 'bulk metal, fine powder and tungsten compounds should not be assumed to have identical hazards.' },
+        { label: 'Metal powder', text: 'fine tungsten powders may present dust and combustion hazards, depending on the product.' },
+        {
+          label: 'Stable isotopes',
+          text: 'tungsten-182, -183, -184 and -186 are not radioactive, but a stable enriched isotope is not automatically hazard-free: its chemical and physical hazards still apply.',
+        },
+        {
+          label: 'Radioactive preparations',
+          text: 'tungsten-181, -185, -187 and -188, and irradiated tungsten, require an additional radiation safety assessment.',
+        },
+        {
+          label: 'Finding an SDS',
+          text: 'for a tungsten-184, tungsten-182, tungsten-183 or tungsten-186 SDS, use the current Safety Data Sheet supplied by the manufacturer of your material, and check the product identity, physical form and revision date. No supplier-specific SDS has been verified for this page.',
+        },
+      ],
+    },
+    faqs: [
+      { q: 'How many naturally occurring isotopes does tungsten have?', a: 'Five: tungsten-180, -182, -183, -184 and -186 (W-180, W-182, W-183, W-184 and W-186).' },
+      { q: 'Which tungsten isotope is most abundant?', a: 'Tungsten-184 (¹⁸⁴W), with a representative natural abundance of 30.64%.' },
+      { q: 'Is tungsten-184 radioactive?', a: 'No. Tungsten-184 is observationally stable; no radioactive decay has been established.' },
+      { q: 'How many neutrons does tungsten-184 have?', a: '110. Tungsten has 74 protons, so 184 − 74 = 110 neutrons.' },
+      { q: 'What is the atomic mass of tungsten-184?', a: 'Approximately 183.95093 unified atomic mass units (u).' },
+      { q: 'Is tungsten-180 radioactive?', a: 'Yes. It undergoes alpha decay to hafnium-176 with a half-life of about 1.6 × 10¹⁸ years.' },
+      { q: 'What is tungsten-182 used for?', a: 'Isotope-ratio studies of planetary differentiation and early Solar System history, through the hafnium-182 → tungsten-182 system.' },
+      { q: 'Which tungsten isotope is used in NMR spectroscopy?', a: 'Tungsten-183, the only natural tungsten isotope with a nonzero nuclear spin (1/2).' },
+      { q: 'Where can I find a tungsten-184 SDS?', a: 'Request the current product-specific SDS from the supplier of your tungsten-184 material. This page is not an official SDS.' },
+    ],
+  },
 ];
 
 /**
@@ -874,10 +1025,128 @@ export const COMMON_ISOTOPES: CommonIsotope[] = [
   { symbol: 'Tc', mass: 99, suffix: 'm', abundance: null, halfLife: '6.01 hours', knownFor: 'The most used isotope in medical imaging.' },
   { symbol: 'I', mass: 131, abundance: null, halfLife: '8.02 days', knownFor: 'Treating thyroid cancer and overactive thyroid.' },
   { symbol: 'Cs', mass: 137, abundance: null, halfLife: '30.1 years', knownFor: 'Fission product from Chernobyl and Fukushima; industrial gauges.' },
+  { symbol: 'W', mass: 184, abundance: '30.64', halfLife: null, knownFor: 'The most abundant tungsten isotope; a reference isotope in tungsten isotope measurements.' },
   { symbol: 'Rn', mass: 222, abundance: null, halfLife: '3.82 days', knownFor: 'Radon gas in homes, a leading cause of lung cancer.' },
   { symbol: 'Ra', mass: 226, abundance: null, halfLife: '1,600 years', knownFor: 'Studied by Marie Curie; once used in luminous paint.' },
   { symbol: 'U', mass: 235, abundance: '0.7204', halfLife: '704 million years', knownFor: 'Fuel for nuclear reactors: it splits when hit by a slow neutron.' },
   { symbol: 'U', mass: 238, abundance: '99.2742', halfLife: '4.47 billion years', knownFor: 'Uranium–lead dating of rocks; depleted uranium.' },
   { symbol: 'Pu', mass: 239, abundance: null, halfLife: '24,100 years', knownFor: 'Nuclear weapons and mixed-oxide (MOX) reactor fuel.' },
   { symbol: 'Am', mass: 241, abundance: null, halfLife: '432 years', knownFor: 'The ionisation source in smoke detectors.' },
+];
+
+/**
+ * Single-isotope articles at /isotopes/{element}-{mass}, with their own properties,
+ * neutron, stability and sibling-isotope sections (richer than a hub isotope's `page`).
+ * An element may also have a hub (tungsten does): the hub then links to the article and
+ * the article back to the hub. Don't also give that isotope a `page` on the hub; a guard
+ * in src/lib/isotopes.ts stops the two from claiming the same URL and checks that the
+ * article's natural-isotope table matches the hub's.
+ *
+ * Sources, checked 2026-12-09:
+ * - Atomic masses and abundances: CIAAW (ciaaw.org/{element}.htm) and NIST
+ *   "Atomic Weights and Isotopic Compositions" (AME2020 masses).
+ * - Spin, parity and decay data: IAEA LiveChart / NNDC NuDat (ENSDF, NUBASE2020).
+ *
+ * The safety text is general guidance. There is no verified supplier SDS, so these
+ * pages get no /sds summary: never add CAS numbers, GHS codes or hazard statements
+ * here without a real product SDS to check them against.
+ */
+export interface IsotopeArticle {
+  /** Element symbol, e.g. 'W'. */
+  symbol: string;
+  mass: number;
+  /** Atomic mass in u, as printed. */
+  atomicMass: string;
+  /** Natural abundance, % of atoms, as printed. */
+  abundance: string;
+  /** Stability, as printed in the properties table (e.g. 'Observationally stable'). */
+  stability: string;
+  /** Half-life row of the properties table. */
+  halfLife: string;
+  /** Nuclear spin and parity of the ground state (e.g. '0+'). */
+  spin: string;
+  /** First publication date (YYYY-MM-DD). */
+  published: string;
+  /** Date of the last meaningful content change; drives dateModified and sitemap lastmod. */
+  updated?: string;
+  titleTag: string;
+  description: string;
+  /** Page heading, as on the hub-backed isotope pages: "Tungsten-184 (¹⁸⁴W)". */
+  h1: string;
+  /** Opening paragraph; answers "what is it" in the first two sentences. */
+  intro: string;
+  /** "How many neutrons" section. */
+  neutrons: string;
+  /** Every natural isotope of the element, this one included (same values as above for this one). */
+  natural: NaturalIsotope[];
+  naturalNote: string;
+  /** "Is it radioactive?" section. */
+  radioactivity: string;
+  uses: { label: string; text: string }[];
+  usesNote: string;
+  safety: string[];
+  /** States plainly that the section is not an official SDS. */
+  sdsNote: string;
+  faqs: Faq[];
+}
+
+export const ISOTOPE_ARTICLES: IsotopeArticle[] = [
+  {
+    symbol: 'W',
+    mass: 184,
+    atomicMass: '183.95093',
+    abundance: '30.64',
+    stability: 'Observationally stable',
+    halfLife: 'No experimentally established radioactive half-life',
+    spin: '0+',
+    published: '2026-12-09',
+    updated: '2026-12-10',
+    titleTag: 'Tungsten-184 (W-184): Properties, Abundance, Uses & SDS',
+    description:
+      'Explore tungsten-184 (W-184), its atomic mass, neutron number, natural abundance, nuclear spin, stability, scientific applications and safety information.',
+    h1: 'Tungsten-184 (¹⁸⁴W)',
+    intro:
+      'Tungsten-184 (¹⁸⁴W or W-184) is a stable, naturally occurring isotope of tungsten. Its nucleus contains 74 protons and 110 neutrons. It accounts for approximately 30.64% of natural tungsten, making it the most abundant naturally occurring tungsten isotope.',
+    neutrons:
+      'The neutron number is calculated by subtracting the atomic number from the mass number: 184 − 74 = 110 neutrons. All tungsten isotopes have 74 protons, but their neutron numbers differ. The mass number is an integer count of nucleons, whereas isotopic mass is a measured mass expressed in atomic mass units.',
+    // Masses: NIST/AME2020, rounded to 5 decimals; abundances: CIAAW; spins and W-180 decay: NUBASE2020/ENSDF.
+    // Must match the tungsten hub's natural isotopes (checked in src/lib/isotopes.ts).
+    natural: [
+      { mass: 180, atomicMass: '179.94671', abundance: '0.12', status: 'radioactive', halfLife: '~1.6 × 10¹⁸ years', decay: 'Alpha decay to hafnium-176', spin: '0+' },
+      { mass: 182, atomicMass: '181.94820', abundance: '26.50', status: 'stable', spin: '0+' },
+      { mass: 183, atomicMass: '182.95022', abundance: '14.31', status: 'stable', spin: '1/2−' },
+      { mass: 184, atomicMass: '183.95093', abundance: '30.64', status: 'stable', spin: '0+' },
+      { mass: 186, atomicMass: '185.95436', abundance: '28.43', status: 'stable', spin: '0+' },
+    ],
+    naturalNote:
+      'Natural tungsten contains these five isotopes. Tungsten-180 undergoes extremely slow alpha decay; the other four are observationally stable. Natural abundance describes the proportion of atoms, not the percentage by mass.',
+    radioactivity:
+      'Tungsten-184 is considered observationally stable because radioactive decay has not been established experimentally. It has no measured radioactive half-life. Under neutron irradiation it can capture a neutron and form radioactive tungsten-185, which is a different isotope.',
+    uses: [
+      {
+        label: 'Isotope ratio measurements:',
+        text: 'W-184 can serve as a reference isotope in measurements of tungsten isotopic composition, including planetary science studies involving W-182.',
+      },
+      { label: 'Nuclear research:', text: 'enriched W-184 samples can support measurements of neutron interactions and nuclear reaction cross-sections.' },
+      { label: 'Radioisotope production research:', text: 'W-184 can act as a target for producing W-185 through neutron capture.' },
+    ],
+    usesNote:
+      'Ordinary tungsten is used in cutting tools, high-temperature components and radiation shielding. These are applications of tungsten or its compounds generally, not necessarily of enriched W-184.',
+    safety: [
+      'Stable W-184 does not normally require the radiation precautions associated with radioactive tungsten preparations. Chemical and physical hazards depend on whether the material is supplied as bulk metal, powder or a compound. Fine metal powder may present combustible dust hazards.',
+      'Consult the supplier’s current product-specific Safety Data Sheet for storage, handling and exposure controls. Irradiated material requires a separate radiation safety assessment.',
+    ],
+    sdsNote: 'This section is educational and is not an official tungsten-184 SDS. No supplier-specific SDS has been verified for this page.',
+    faqs: [
+      { q: 'How many protons, neutrons and electrons does tungsten-184 have?', a: 'A neutral atom has 74 protons, 110 neutrons and 74 electrons.' },
+      { q: 'What is the atomic mass of tungsten-184?', a: 'Approximately 183.95093 u. Its mass number is 184.' },
+      { q: 'What is the natural abundance of tungsten-184?', a: 'Approximately 30.64% of naturally occurring tungsten atoms are W-184.' },
+      { q: 'What is the half-life of tungsten-184?', a: 'No radioactive half-life has been experimentally established; W-184 is observationally stable.' },
+      { q: 'What is the difference between tungsten-184 and tungsten-186?', a: 'Both contain 74 protons. W-184 contains 110 neutrons, while W-186 contains 112 neutrons.' },
+      {
+        q: 'Where can I find a tungsten-184 SDS?',
+        a: 'Request the current safety data sheet from the supplier of your specific enriched isotope product, taking account of its chemical and physical form.',
+      },
+    ],
+  },
 ];

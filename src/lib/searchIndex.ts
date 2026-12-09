@@ -4,9 +4,9 @@
  * built from the same data, so search can never point at a page that does not exist.
  */
 import { elements, CATEGORIES, slugOf } from './elements';
-import { ISOTOPE_HUBS } from '../data/isotopes';
+import { ISOTOPE_ARTICLES, ISOTOPE_HUBS } from '../data/isotopes';
 import { ARTICLES } from '../data/articles';
-import { hubElement, hubPath, isotopeAnchor, isotopeName, isotopePath, isotopeSymbol } from './isotopes';
+import { articleElement, articleName, articlePath, articleSymbol, hubElement, hubFor, hubPath, isotopeAnchor, isotopeName, isotopeSymbol, ownPagePath } from './isotopes';
 import { spell } from './units';
 
 export type SearchKind = 'element' | 'isotope' | 'guide' | 'article';
@@ -69,10 +69,23 @@ export function buildSearchIndex(): SearchEntry[] {
       t: 'isotope',
       ...both(name),
       d: `${isotopeSymbol(hub, iso)} · ${iso.status === 'stable' ? 'Stable' : 'Radioactive'}${iso.abundance !== null ? ` · ${iso.abundance}% of natural ${hubElement(hub).name.toLowerCase()}` : ''}`,
-      h: iso.page ? isotopePath(hub, iso) : `${hubPath(hub)}#${isotopeAnchor(hub, iso)}`,
+      h: ownPagePath(hub, iso) ?? `${hubPath(hub)}#${isotopeAnchor(hub, iso)}`,
       b: `${iso.mass}${hub.symbol}`,
       // "samarium-152", "sm-152", "152sm"; the client also matches them without the hyphen.
       k: terms(spell(name, 'uk'), spell(name, 'us'), `${hub.symbol}-${iso.mass}`, `${iso.mass}${hub.symbol}`),
+    });
+  }
+
+  // Single-isotope pages for elements without a hub (e.g. tungsten-184).
+  for (const a of ISOTOPE_ARTICLES.filter((a) => !hubFor(a.symbol))) {
+    const name = articleName(a);
+    out.push({
+      t: 'isotope',
+      ...both(name),
+      d: `${articleSymbol(a)} · ${a.stability} · ${a.abundance}% of natural ${articleElement(a).name.toLowerCase()}`,
+      h: articlePath(a),
+      b: `${a.mass}${a.symbol}`,
+      k: terms(spell(name, 'uk'), spell(name, 'us'), `${a.symbol}-${a.mass}`, `${a.mass}${a.symbol}`),
     });
   }
 

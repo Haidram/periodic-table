@@ -1,19 +1,31 @@
 ---
 /**
  * Compact sidebar rows (link icon · name · status) for the hub's natural isotopes with their stability. An isotope links to
- * its own page when it has one, otherwise to its section on this page.
+ * its own page when it has one, otherwise to its section on the hub. On an isotope's own page (`current`), its row is
+ * marked as the current page and the others link back to the hub.
  */
 import Spell from '../../Spell.astro';
 import StabilityBadge from '../StabilityBadge.astro';
 import { url } from '../../../lib/elements';
-import { hubElement, isotopeAnchor, isotopeName, isotopePath, isotopeSymbol } from '../../../lib/isotopes';
+import { hubElement, hubPath, isotopeAnchor, isotopeName, isotopeSymbol, ownPagePath } from '../../../lib/isotopes';
 import type { IsotopeHub } from '../../../data/isotopes';
 
 interface Props {
   hub: IsotopeHub;
+  /** Mass number of the isotope this page is about; omit on the hub itself. */
+  current?: number;
+  /** Where the current isotope's row links: '#overview' on its own page, its page from e.g. its /sds page. */
+  currentHref?: string;
 }
-const { hub } = Astro.props;
+const { hub, current, currentHref = '#overview' } = Astro.props;
 const el = hubElement(hub);
+const onHub = current === undefined;
+const href = (iso: IsotopeHub['natural'][number]) => {
+  if (iso.mass === current) return currentHref;
+  const own = ownPagePath(hub, iso);
+  if (own) return url(own);
+  return onHub ? `#${isotopeAnchor(hub, iso)}` : url(`${hubPath(hub)}#${isotopeAnchor(hub, iso)}`);
+};
 ---
 
 <section class="iso-side-card" aria-labelledby="iso-links-title">
@@ -22,7 +34,7 @@ const el = hubElement(hub);
     {
       hub.natural.map((iso) => (
         <li>
-          <a href={iso.page ? url(isotopePath(hub, iso)) : `#${isotopeAnchor(hub, iso)}`}>
+          <a href={href(iso)} aria-current={iso.mass === current && currentHref === '#overview' ? 'page' : undefined}>
             <svg class="iso-side-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M6.7 9.3a3 3 0 0 0 4.2 0l2-2a3 3 0 0 0-4.2-4.2l-.6.6 M9.3 6.7a3 3 0 0 0-4.2 0l-2 2a3 3 0 0 0 4.2 4.2l.6-.6" />
             </svg>
@@ -36,6 +48,6 @@ const el = hubElement(hub);
     }
   </ul>
   {hub.radioactive.length > 0 && (
-    <a class="iso-side-link" href="#radioactive">Other radioactive isotopes <span aria-hidden="true">→</span></a>
+    <a class="iso-side-link" href={onHub ? '#radioactive' : url(`${hubPath(hub)}#radioactive`)}>Other radioactive isotopes <span aria-hidden="true">→</span></a>
   )}
 </section>

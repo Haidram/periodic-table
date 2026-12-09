@@ -6,11 +6,11 @@
  * named underneath; with none at all, a short note replaces the chart.
  */
 import Spell from '../../Spell.astro';
-import { hubElement, isotopeName, isotopeSymbol } from '../../../lib/isotopes';
-import type { IsotopeHub } from '../../../data/isotopes';
+import { hubElement, isotopeName, isotopeSymbol, type IsotopeSet } from '../../../lib/isotopes';
 
 interface Props {
-  hub: IsotopeHub;
+  /** A hub, or any element's natural isotopes. */
+  hub: IsotopeSet;
 }
 const { hub } = Astro.props;
 const elName = hubElement(hub).name.toLowerCase();
