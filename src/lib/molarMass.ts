@@ -221,7 +221,7 @@ export function resultHtml(r: Result, { elementHref, suggest = [], name = null, 
   const rows = r.rows
     .map(
       (x) => `<tr>
-        <td><a href="${esc(elementHref(x.name))}">${bothSpellings(x.name)}</a> <span class="text-mute" translate="no">(${x.symbol})</span></td>
+        <td><a href="${esc(elementHref(x.name))}"><strong translate="no">${x.symbol}</strong> <span class="mm-el-name">(${bothSpellings(x.name)})</span></a></td>
         <td class="tabular-nums">${x.atoms}</td>
         <td class="tabular-nums">${massLabel(x.mass)}</td>
         <td class="tabular-nums">${trimNum(x.subtotal)}</td>
@@ -238,14 +238,15 @@ export function resultHtml(r: Result, { elementHref, suggest = [], name = null, 
       }`
     : '';
   const fix = fixForm && !name?.element ? fixFormHtml(r.formula, name?.name ?? null) : '';
-  return `<p class="text-sm text-mute">Molar mass of <span class="font-medium text-ink" translate="no">${esc(prettyFormula(r.formula))}</span>${nameHtml}</p>
-    <p class="mt-1 text-[36px] leading-10 font-semibold tracking-[-1.4px] text-ink tabular-nums">${fixed2(r.total)} <span class="text-xl font-medium tracking-normal text-body">g/mol</span></p>
-    <div class="mt-5 overflow-x-auto">
-      <table class="data-table min-w-[520px]">
+  return `<p class="mm-total tabular-nums">${fixed2(r.total)} <span class="mm-total-unit">g/mol</span></p>
+    <p class="mm-of">Molar mass of <span class="mm-formula" translate="no">${esc(prettyFormula(r.formula))}</span>${nameHtml}</p>
+    <h3 class="mm-breakdown-title">Element breakdown</h3>
+    <div class="mm-table-wrap">
+      <table class="data-table mm-table">
         <caption class="sr-only">Molar mass breakdown by element</caption>
         <thead><tr><th scope="col">Element</th><th scope="col">Atoms</th><th scope="col">Atomic mass (g/mol)</th><th scope="col">Subtotal (g/mol)</th><th scope="col">% by mass</th></tr></thead>
         <tbody>${rows}</tbody>
-        <tfoot><tr><th scope="row">Total</th><td></td><td></td><td class="font-semibold text-ink tabular-nums">${trimNum(r.total)}</td><td class="tabular-nums">100%</td></tr></tfoot>
+        <tfoot><tr><th scope="row">Total</th><td></td><td></td><td class="tabular-nums">${trimNum(r.total)}</td><td class="tabular-nums">100%</td></tr></tfoot>
       </table>
     </div>${synthetic}${fix}`;
 }
@@ -258,7 +259,7 @@ export function resultHtml(r: Result, { elementHref, suggest = [], name = null, 
 function fixFormHtml(formula: string, current: string | null): string {
   const label = current ? 'Is this name wrong? Suggest a correction' : 'Know the name of this compound? Suggest it';
   return `<details class="mm-fix mt-4">
-    <summary class="cursor-pointer text-sm text-mute hover:text-ink">${label}</summary>
+    <summary class="cursor-pointer text-sm text-body hover:text-ink"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.25"></circle><path d="M8 7.25v4M8 4.9v.1"></path></svg><span>${label}</span></summary>
     <form class="mt-3 grid gap-3" data-mm-fix>
       <input type="hidden" name="formula" value="${esc(normalizeForKey(formula))}" />
       <input type="hidden" name="current" value="${esc(current ?? '')}" />
@@ -271,7 +272,7 @@ function fixFormHtml(formula: string, current: string | null): string {
       </label>
       <p class="text-xs text-mute">We review every suggestion before changing anything. Please don't include personal details.</p>
       <div class="flex flex-wrap items-center gap-3">
-        <button type="submit" class="inline-flex h-9 items-center rounded-pill bg-ink px-4 text-sm font-medium text-on-ink transition-colors hover:bg-ink/85">Send suggestion</button>
+        <button type="submit" class="mm-btn-primary inline-flex h-9 items-center rounded-[10px] px-4 text-sm font-medium">Send suggestion</button>
         <span class="text-sm text-body" role="status" data-mm-fix-status></span>
       </div>
     </form>

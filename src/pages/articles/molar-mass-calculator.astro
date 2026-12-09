@@ -7,8 +7,12 @@
  *
  * Results are shareable as ?f=H2SO4. The canonical tag (Layout.astro) uses the
  * path only, so every ?f= copy points search engines back to this page.
+ *
+ * Uses the isotope pages' three-column article shell (contents | article | sidebar),
+ * so the TOC, breadcrumbs and theme colours are shared with the other articles.
  */
-import Layout from '../../layouts/Layout.astro';
+import IsotopeArticleLayout from '../../components/isotopes/article/IsotopeArticleLayout.astro';
+import RelatedLinks from '../../components/isotopes/article/RelatedLinks.astro';
 import Spell from '../../components/Spell.astro';
 import { CATEGORIES, SITE, elements, position, slugOf, url } from '../../lib/elements';
 import { fixed2, massLabel, molarMass, prettyFormula, resultHtml, trimNum, type MassTable } from '../../lib/molarMass';
@@ -100,6 +104,35 @@ const faqs = [
   },
 ];
 
+const toc = [
+  { id: 'calculator', label: 'Calculator' },
+  { id: 'what', label: 'What is molar mass?' },
+  { id: 'how', label: 'How to calculate' },
+  { id: 'examples', label: 'Worked examples' },
+  { id: 'compounds', label: 'Common compounds' },
+  { id: 'elements', label: 'Elements table' },
+  { id: 'faq-title', label: 'Common questions' },
+];
+
+const takeaways = [
+  'Molar mass is the mass of one mole of a substance, in grams per mole (g/mol).',
+  'Add the atomic masses of every atom in the formula to get it.',
+  'The calculator shows how much each element contributes to the total.',
+];
+
+/** Sidebar shortcuts; masses come from the same calculation as the calculator. */
+const quick = [
+  { f: 'H2O', tone: 'blue' },
+  { f: 'CO2', tone: 'green' },
+  { f: 'NaCl', tone: 'violet' },
+  { f: 'CaCO3', tone: 'amber' },
+].map((q) => ({ ...q, total: calc(q.f).total }));
+
+const related = [
+  ...ARTICLES.filter((a) => a.href !== '/articles/molar-mass-calculator' && a.tag !== 'Isotopes').map((a) => ({ href: url(a.href), title: a.title })),
+  { href: url('/#table'), title: 'Interactive periodic table' },
+];
+
 const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
 const jsonLd = [
   {
@@ -133,101 +166,121 @@ const jsonLd = [
 ];
 ---
 
-<Layout title={heading} titleTag={titleTag} description={description} jsonLd={jsonLd} ogType="article">
-  <section class="relative isolate overflow-hidden">
-    <div class="mesh pointer-events-none absolute inset-x-0 -top-24 -z-10 mx-auto h-[320px] max-w-[900px] opacity-50 dark:opacity-30" aria-hidden="true"></div>
-    <div class="mx-auto max-w-[760px] px-4 pt-14 pb-6 sm:px-6 md:pt-20">
-      <nav aria-label="Breadcrumb" class="text-xs text-mute">
-        <ol class="flex flex-wrap items-center gap-1.5">
-          <li><a class="hover:text-ink" href={url('/')}>Home</a></li>
-          <li aria-hidden="true">/</li>
-          <li><a class="hover:text-ink" href={url('/articles')}>Articles</a></li>
-          <li aria-hidden="true">/</li>
-          <li aria-current="page" class="text-body">Molar Mass Calculator</li>
-        </ol>
-      </nav>
-      <p class="eyebrow mt-8">Chemistry calculator</p>
-      <h1 class="mt-3 text-[36px] leading-10 font-semibold tracking-[-1.6px] text-balance text-ink md:text-[48px] md:leading-[52px] md:tracking-[-2.2px]">
-        {heading}
-      </h1>
-      <p class="mt-4 font-mono text-xs text-mute">
-        <time datetime={published}>{publishedLabel}</time> · @{author}
-      </p>
-      <p class="mt-5 text-lg text-pretty text-body">
+<IsotopeArticleLayout
+  class="mm-article"
+  title={heading}
+  titleTag={titleTag}
+  description={description}
+  jsonLd={jsonLd}
+  crumbs={[{ label: 'Articles', href: url('/articles') }, { label: 'Molar Mass Calculator' }]}
+  toc={toc}
+>
+  <Fragment slot="hero">
+    <header class="mm-hero">
+      <p class="mm-kicker">Chemistry calculator</p>
+      <h1 class="iso-hero-title mt-2">{heading}</h1>
+      <p class="iso-hero-lead mt-3">
         Type a chemical formula to find its molar mass. The calculator shows how much each element contributes, so you can
         check your homework step by step.
       </p>
-    </div>
-  </section>
-
-  <!-- Calculator -->
-  <section id="calculator" class="mx-auto max-w-[760px] scroll-mt-20 px-4 pt-2 sm:px-6" aria-label="Molar mass calculator">
-    <div class="rounded-md border border-hairline bg-elevated p-5 sm:p-6">
-      <form class="flex flex-col gap-2 sm:flex-row" method="get" data-mm-form data-masses={JSON.stringify(table)} data-element-base={elementBase} data-fix-endpoint={url('/api/compound-name')}>
-        <label for="mm-input" class="sr-only">Chemical formula</label>
-        <input
-          id="mm-input"
-          name="f"
-          type="text"
-          value={DEFAULT}
-          maxlength="120"
-          autocomplete="off"
-          autocapitalize="off"
-          spellcheck="false"
-          placeholder="e.g. Ca(OH)2 or CuSO4·5H2O"
-          aria-describedby="mm-help"
-          class="h-11 w-full rounded-sm border border-hairline bg-canvas px-3 font-mono text-base text-ink shadow-whisper placeholder:text-faint focus-visible:border-ink focus-visible:outline-none"
-        />
-        <button type="submit" class="inline-flex h-11 shrink-0 items-center justify-center rounded-pill bg-ink px-5 font-medium text-on-ink transition-colors hover:bg-ink/85">
-          Calculate
-        </button>
-      </form>
-      <p id="mm-help" class="mt-2 text-xs text-mute">
-        Type a formula or a common name, like glucose or baking soda. In formulas, capitals matter (Co is cobalt, CO is
-        carbon monoxide). Use brackets for groups and · or * for hydrates.
+      <p class="mm-meta">
+        <span>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2.5" y="3.5" width="11" height="10" rx="2"></rect><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"></path>
+          </svg>
+          <time datetime={published}>{publishedLabel}</time>
+        </span>
+        <span>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="8" cy="5.5" r="2.75"></circle><path d="M2.75 13.5c.6-2.4 2.7-4 5.25-4s4.65 1.6 5.25 4"></path>
+          </svg>
+          @{author}
+        </span>
       </p>
-      <p class="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-mute">
-        Try:
-        {
-          EXAMPLES.map((f) => (
-            <a href={calcLink(f)} data-mm-example={f} class="rounded-sm border border-hairline bg-canvas px-2 py-0.5 font-mono text-[13px] text-ink hover:border-mute" translate="no">
-              {prettyFormula(f)}
-            </a>
-          ))
-        }
-      </p>
+    </header>
 
-      <div class="mt-6 border-t border-hairline pt-5" aria-live="polite" data-mm-result set:html={resultHtml(calc(DEFAULT), { elementHref, name: makeNamer(table).nameOf(DEFAULT), fixForm: true })} />
-
-      <div class="mt-4 flex items-center gap-3">
-        <button type="button" class="inline-flex h-9 items-center gap-2 rounded-pill border border-hairline bg-canvas px-4 text-sm font-medium text-ink transition-colors hover:border-mute" data-mm-copy>
-          <svg viewBox="0 0 16 16" class="size-4" fill="none" aria-hidden="true"><path d="M6.5 9.5a3 3 0 0 0 4.24 0l2.12-2.12a3 3 0 0 0-4.24-4.24l-.7.7M9.5 6.5a3 3 0 0 0-4.24 0L3.14 8.62a3 3 0 0 0 4.24 4.24l.7-.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"></path></svg>
-          Copy link to this result
-        </button>
-        <span class="text-xs text-mute" role="status" data-mm-copied></span>
+    <!-- Calculator: input card, then the result card right under it. -->
+    <section id="calculator" class="mm-calc" aria-labelledby="calc-title">
+      <div class="mm-card mm-input-card">
+        <h2 id="calc-title" class="mm-card-title">Calculate Molar Mass</h2>
+        <form class="mm-form" method="get" data-mm-form data-masses={JSON.stringify(table)} data-element-base={elementBase} data-fix-endpoint={url('/api/compound-name')}>
+          <label for="mm-input" class="sr-only">Chemical formula</label>
+          <input
+            id="mm-input"
+            name="f"
+            type="text"
+            value={DEFAULT}
+            maxlength="120"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="e.g. Ca(OH)2 or CuSO4·5H2O"
+            aria-describedby="mm-help"
+            class="mm-input"
+          />
+          <button type="submit" class="mm-btn-primary mm-submit">Calculate</button>
+        </form>
+        <p class="mm-try">
+          <span class="mm-try-label">Try:</span>
+          {
+            EXAMPLES.map((f) => (
+              <a href={calcLink(f)} data-mm-example={f} class="mm-chip" translate="no">
+                {prettyFormula(f)}
+              </a>
+            ))
+          }
+        </p>
+        <p id="mm-help" class="mm-help">
+          Type a formula or a common name, like glucose or baking soda. In formulas, capitals matter (Co is cobalt, CO is
+          carbon monoxide). Use brackets for groups and · or * for hydrates.
+        </p>
       </div>
-    </div>
-  </section>
 
-  <article class="prose mx-auto max-w-[760px] px-4 pt-6 text-pretty text-body sm:px-6">
-    <h2 id="what">What is molar mass?</h2>
-    <p>
-      Molar mass is the mass of one mole of a substance, measured in grams per mole (g/mol). One mole contains 6.022 × 10²³
-      particles (Avogadro’s number). The molar mass of an element in g/mol is the same number as its atomic mass in atomic
-      mass units (u). <a href={href('C')}>Carbon</a>’s atomic mass is {bySymbol.get('C')!.mass} u, so its molar mass is
-      {' '}{bySymbol.get('C')!.mass} g/mol.
-    </p>
+      <div class="mm-card mm-result-card">
+        <div class="mm-result-head">
+          <p class="mm-result-label">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7.5 2.5h5M8.5 2.5v5L3.8 15.3a1.5 1.5 0 0 0 1.3 2.2h9.8a1.5 1.5 0 0 0 1.3-2.2L11.5 7.5v-5M5.6 12.5h8.8"></path>
+            </svg>
+            Result
+          </p>
+          <div class="mm-copy">
+            <span class="mm-copied" role="status" data-mm-copied></span>
+            <button type="button" class="mm-btn-ghost" data-mm-copy>
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6.5 9.5a3 3 0 0 0 4.24 0l2.12-2.12a3 3 0 0 0-4.24-4.24l-.7.7M9.5 6.5a3 3 0 0 0-4.24 0L3.14 8.62a3 3 0 0 0 4.24 4.24l.7-.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"></path></svg>
+              Copy link to this result
+            </button>
+          </div>
+        </div>
+        <div class="mm-result" aria-live="polite" data-mm-result set:html={resultHtml(calc(DEFAULT), { elementHref, name: makeNamer(table).nameOf(DEFAULT), fixForm: true })} />
+      </div>
+    </section>
+  </Fragment>
 
-    <h2 id="how">How to calculate molar mass (3 steps)</h2>
-    <ol>
-      <li>Write down every element in the formula and count its atoms. Numbers outside brackets multiply everything inside.</li>
-      <li>Multiply each element’s atomic mass by its number of atoms.</li>
-      <li>Add the results together.</li>
-    </ol>
+  <h2 id="what">What is molar mass?</h2>
+  <p>
+    Molar mass is the mass of one mole of a substance, measured in grams per mole (g/mol). One mole contains 6.022 × 10²³
+    particles (Avogadro’s number). The molar mass of an element in g/mol is the same number as its atomic mass in atomic
+    mass units (u). <a href={href('C')}>Carbon</a>’s atomic mass is {bySymbol.get('C')!.mass} u, so its molar mass is
+    {' '}{bySymbol.get('C')!.mass} g/mol.
+  </p>
 
-    <h3><Spell text="Worked example: sulfuric acid, H₂SO₄" /></h3>
-    <div class="not-prose mt-3 overflow-x-auto">
-      <table class="data-table min-w-[420px]">
+  <h2 id="how">How to calculate molar mass (3 steps)</h2>
+  <ol class="not-prose mm-steps">
+    <li>Write down every element in the formula and count its atoms. Numbers outside brackets multiply everything inside.</li>
+    <li>Multiply each element’s atomic mass by its number of atoms.</li>
+    <li>Add the results together.</li>
+  </ol>
+
+  <div class="not-prose mm-example" id="examples">
+    <h3 class="mm-example-title">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M7.5 2.5h5M8.5 2.5v5L3.8 15.3a1.5 1.5 0 0 0 1.3 2.2h9.8a1.5 1.5 0 0 0 1.3-2.2L11.5 7.5v-5M5.6 12.5h8.8"></path>
+      </svg>
+      <Spell text="Worked example: sulfuric acid, H₂SO₄" />
+    </h3>
+    <div class="mm-table-wrap">
+      <table class="data-table mm-table">
         <caption class="sr-only"><Spell text="Molar mass of sulfuric acid, step by step" /></caption>
         <thead>
           <tr><th scope="col">Element</th><th scope="col">Atoms</th><th scope="col">Atomic mass (g/mol)</th><th scope="col">Subtotal</th></tr>
@@ -236,7 +289,7 @@ const jsonLd = [
           {
             sulfuric.rows.map((r) => (
               <tr>
-                <td translate="no"><a href={href(r.symbol)} title={r.name}>{r.symbol}</a></td>
+                <td translate="no"><a href={href(r.symbol)} title={r.name}><strong>{r.symbol}</strong></a></td>
                 <td class="tabular-nums">{r.atoms}</td>
                 <td class="tabular-nums">{r.mass}</td>
                 <td class="tabular-nums">{trimNum(r.subtotal)}</td>
@@ -245,108 +298,108 @@ const jsonLd = [
           }
         </tbody>
         <tfoot>
-          <tr><th scope="row">Total</th><td></td><td></td><td class="font-semibold text-ink tabular-nums">{fixed2(sulfuric.total)} g/mol</td></tr>
+          <tr><th scope="row">Total</th><td></td><td></td><td class="tabular-nums">{fixed2(sulfuric.total)} g/mol</td></tr>
         </tfoot>
       </table>
     </div>
+  </div>
 
-    <h3>Worked example: calcium hydroxide, Ca(OH)₂</h3>
-    <p>
+  <div class="not-prose mm-example">
+    <h3 class="mm-example-title">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M7.5 2.5h5M8.5 2.5v5L3.8 15.3a1.5 1.5 0 0 0 1.3 2.2h9.8a1.5 1.5 0 0 0 1.3-2.2L11.5 7.5v-5M5.6 12.5h8.8"></path>
+      </svg>
+      Worked example: calcium hydroxide, Ca(OH)₂
+    </h3>
+    <p class="mm-example-text">
       Ca = {caRow('Ca').mass}, O = 2 × {caRow('O').mass} = {trimNum(caRow('O').subtotal)}, H = 2 × {caRow('H').mass} =
       {' '}{trimNum(caRow('H').subtotal)}. Total = <strong>{fixed2(caoh2.total)} g/mol</strong>.
     </p>
-
-    <h2 id="compounds">Molar mass of common compounds</h2>
-    <div class="not-prose overflow-x-auto">
-      <table class="data-table min-w-[420px]">
-        <caption class="sr-only">Molar mass of common compounds</caption>
-        <thead>
-          <tr><th scope="col">Compound</th><th scope="col">Formula</th><th scope="col">Molar mass (g/mol)</th></tr>
-        </thead>
-        <tbody>
-          {
-            compounds.map((c) => (
-              <tr>
-                <td><Spell text={c.name} /></td>
-                <td translate="no"><a href={calcLink(c.f)} title={`Calculate ${c.f} step by step`}>{prettyFormula(c.f)}</a></td>
-                <td class="tabular-nums">{fixed2(c.total)}</td>
-              </tr>
-            ))
-          }
-        </tbody>
-      </table>
-    </div>
-
-  </article>
-
-  <!-- Molar mass chart: wider than the text column so all 18 groups fit. -->
-  <section class="mx-auto mt-10 max-w-[1200px] px-4 sm:px-6" aria-labelledby="elements">
-    <div class="mx-auto max-w-[760px] xl:max-w-none">
-      <h2 id="elements" class="text-[22px] leading-[30px] font-semibold tracking-[-0.5px] text-ink">Molar mass of common elements</h2>
-      <p class="mt-2 max-w-[640px] text-pretty text-body">
-        The elements you meet most often in chemistry, in their places on the periodic table. Each tile shows the molar
-        mass in g/mol.
-      </p>
-    </div>
-    <div class="mt-6 overflow-x-auto">
-      <div class="grid min-w-[660px] gap-1" style={`grid-template-columns:${gridCols}`} role="list" aria-label="Molar mass of common elements in g/mol">
-        {
-          gaps.map((g) => (
-            <span
-              class="mm-gap"
-              style={`grid-row:${gapRow(g.from)} / ${lastRow + 1};grid-column:${g.col}`}
-              role="listitem"
-              aria-label={`${gapLabel(g)} not shown`}
-            >
-              <span aria-hidden="true">{gapLabel(g)}</span>
-            </span>
-          ))
-        }
-        {
-          blanks.map((pos) => (
-            <span class="mm-blank" style={`grid-row:${pos.row};grid-column:${pos.col}`} aria-hidden="true"></span>
-          ))
-        }
-        {
-          commonElements.map(({ e, pos, color }) => (
-            <a
-              href={url(`/elements/${slugOf(e)}`)}
-              role="listitem"
-              class="mm-cell"
-              style={`grid-row:${pos.row};grid-column:${colMap.get(pos.col)};--cat:${color}`}
-              aria-label={`${e.name}, ${e.symbol}: ${massLabel(e.mass)} g/mol`}
-            >
-              <span class="font-mono text-[9px] text-mute tabular-nums">{e.number}</span>
-              <span class="text-[15px] leading-none font-semibold tracking-[-0.4px]" translate="no">{e.symbol}</span>
-              <span class="font-mono text-[10px] leading-none font-medium tabular-nums">{massLabel(e.mass)}</span>
-            </a>
-          ))
-        }
-      </div>
-    </div>
-  </section>
-
-  <div class="prose mx-auto mt-6 max-w-[760px] px-4 text-pretty text-body sm:px-6">
-    <p>
-      Need another element? Every element page lists its atomic mass, and the <a href={url('/#table')}>interactive periodic
-      table</a> shows all 118. For the charges these elements form in compounds, see the
-      {' '}<a href={url('/articles/element-charges')}>ion charge chart</a>.
-    </p>
   </div>
 
+  <h2 id="compounds">Molar mass of common compounds</h2>
+  <div class="not-prose mm-table-wrap mm-table-card">
+    <table class="data-table mm-table">
+      <caption class="sr-only">Molar mass of common compounds</caption>
+      <thead>
+        <tr><th scope="col">Compound</th><th scope="col">Formula</th><th scope="col">Molar mass (g/mol)</th></tr>
+      </thead>
+      <tbody>
+        {
+          compounds.map((c) => (
+            <tr>
+              <td><Spell text={c.name} /></td>
+              <td translate="no"><a href={calcLink(c.f)} title={`Calculate ${c.f} step by step`}>{prettyFormula(c.f)}</a></td>
+              <td class="tabular-nums">{fixed2(c.total)}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Molar mass chart: scrolls sideways when the column is narrower than the 18 groups need. -->
+  <h2 id="elements">Molar mass of common elements</h2>
+  <p>
+    The elements you meet most often in chemistry, in their places on the periodic table. Each tile shows the molar mass in
+    g/mol.
+  </p>
+  <div class="not-prose mm-chart-card">
+    <div class="grid min-w-[620px] gap-1" style={`grid-template-columns:${gridCols}`} role="list" aria-label="Molar mass of common elements in g/mol">
+      {
+        gaps.map((g) => (
+          <span
+            class="mm-gap"
+            style={`grid-row:${gapRow(g.from)} / ${lastRow + 1};grid-column:${g.col}`}
+            role="listitem"
+            aria-label={`${gapLabel(g)} not shown`}
+          >
+            <span aria-hidden="true">{gapLabel(g)}</span>
+          </span>
+        ))
+      }
+      {
+        blanks.map((pos) => (
+          <span class="mm-blank" style={`grid-row:${pos.row};grid-column:${pos.col}`} aria-hidden="true"></span>
+        ))
+      }
+      {
+        commonElements.map(({ e, pos, color }) => (
+          <a
+            href={url(`/elements/${slugOf(e)}`)}
+            role="listitem"
+            class="mm-cell"
+            style={`grid-row:${pos.row};grid-column:${colMap.get(pos.col)};--cat:${color}`}
+            aria-label={`${e.name}, ${e.symbol}: ${massLabel(e.mass)} g/mol`}
+          >
+            <span class="font-mono text-[9px] text-body tabular-nums">{e.number}</span>
+            <span class="text-[15px] leading-none font-semibold tracking-[-0.4px]" translate="no">{e.symbol}</span>
+            <span class="font-mono text-[10px] leading-none font-medium tabular-nums">{massLabel(e.mass)}</span>
+          </a>
+        ))
+      }
+    </div>
+  </div>
+
+  <p>
+    Need another element? Every element page lists its atomic mass, and the <a href={url('/#table')}>interactive periodic
+    table</a> shows all 118. For the charges these elements form in compounds, see the
+    {' '}<a href={url('/articles/element-charges')}>ion charge chart</a>.
+  </p>
+
   <!-- FAQ: same format as the home page -->
-  <section class="mx-auto mt-20 max-w-[760px] px-4 sm:px-6" aria-labelledby="faq-title">
-    <div class="grid gap-10 md:grid-cols-[1fr_2fr]">
+  <section class="not-prose mm-faq" aria-labelledby="faq-title">
+    <div class="grid gap-6 md:grid-cols-[1fr_2fr] md:gap-8">
       <div>
         <p class="eyebrow">FAQ</p>
-        <h2 id="faq-title" class="mt-3 text-[28px] leading-9 font-semibold tracking-[-1px] md:text-heading md:tracking-[-1.28px]">
+        <h2 id="faq-title" class="mt-3 text-[26px] leading-8 font-semibold tracking-[-0.9px] text-ink">
           Common Questions
         </h2>
       </div>
-      <div class="divide-y divide-hairline rounded-md border border-hairline bg-elevated">
+      <div class="mm-faq-list">
         {
           faqs.map((f) => (
-            <details class="group px-6 py-4">
+            <details class="group px-5 py-4">
               <summary class="flex cursor-pointer list-none items-center justify-between gap-4 rounded-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
                 <Spell text={f.q} />
                 <span class="text-mute transition-transform group-open:rotate-45 motion-reduce:transition-none" aria-hidden="true">+</span>
@@ -357,87 +410,538 @@ const jsonLd = [
         }
       </div>
     </div>
-
-    <div class="mt-12 flex flex-wrap gap-3">
-      <a href="#calculator" class="inline-flex h-11 items-center rounded-pill bg-ink px-5 font-medium text-on-ink transition-colors hover:bg-ink/85">
-        Back to the Calculator
-      </a>
-      <a href={url('/#table')} class="inline-flex h-11 items-center rounded-pill border border-hairline bg-canvas px-5 font-medium text-ink transition-colors hover:border-mute">
-        Explore the Table
-      </a>
-    </div>
   </section>
-</Layout>
+
+  <div class="not-prose mm-cta">
+    <a href="#calculator" class="mm-btn-primary inline-flex h-11 items-center rounded-[10px] px-5 font-medium">
+      Back to the Calculator
+    </a>
+    <a href={url('/#table')} class="mm-btn-ghost mm-btn-lg">
+      Explore the Table
+    </a>
+  </div>
+
+  <Fragment slot="aside">
+    <section class="iso-side-card" aria-labelledby="takeaways-title">
+      <h2 id="takeaways-title" class="iso-side-title">Key takeaways</h2>
+      <ul class="mm-checks">{takeaways.map((t) => <li>{t}</li>)}</ul>
+    </section>
+
+    <section class="iso-side-card" aria-labelledby="steps-title">
+      <h2 id="steps-title" class="iso-side-title">Calculation steps</h2>
+      <ol class="mm-side-steps">
+        <li>Enter a chemical formula (e.g. <span translate="no">H₂SO₄</span>) or a common name.</li>
+        <li>Click Calculate.</li>
+        <li>View the molar mass and each element’s contribution.</li>
+      </ol>
+    </section>
+
+    <section class="iso-side-card" aria-labelledby="quick-title">
+      <h2 id="quick-title" class="iso-side-title">Quick examples</h2>
+      <ul class="mm-quick">
+        {
+          quick.map((q) => (
+            <li>
+              <a href={calcLink(q.f)} class="mm-quick-row" data-tone={q.tone} title={`Calculate ${q.f} step by step`}>
+                <span class="mm-quick-f" translate="no">{prettyFormula(q.f)}</span>
+                <span class="mm-quick-arrow" aria-hidden="true">→</span>
+                <span class="tabular-nums">{fixed2(q.total)} g/mol</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <RelatedLinks title="Related articles" headingId="related-title" links={related} />
+  </Fragment>
+</IsotopeArticleLayout>
 
 <style>
-  /* Result + data tables (the result markup is injected, so these are global within the page). */
-  :global(.data-table) {
-    width: 100%;
-    text-align: left;
-    font-size: 14px;
+  /* ---------- Shell: column widths (TOC ~210–220, sidebar ~284–296) ---------- */
+  @media (min-width: 1280px) {
+    :global(.mm-article .iso-article-grid) {
+      grid-template-columns: 210px minmax(0, 1fr) 284px;
+      gap: 28px;
+    }
   }
-  :global(.data-table th) {
-    padding: 10px 16px 10px 0;
-    border-bottom: 1px solid var(--color-hairline);
+  @media (min-width: 1440px) {
+    :global(.mm-article .iso-article-grid) {
+      grid-template-columns: 220px minmax(0, 1fr) 296px;
+      gap: 36px;
+    }
+  }
+  :global(.mm-article .iso-main-col) {
+    width: 100%;
+    max-width: 780px;
+    margin-inline: auto;
+  }
+  :global(.mm-article) {
+    /* Blue fill for primary buttons: same in both themes, so white text keeps 4.5:1. */
+    --mm-primary: #0070f3;
+    --mm-primary-hover: #0761d1;
+    --mm-card-tint: color-mix(in srgb, var(--color-link) 4%, var(--color-canvas));
+    --mm-row-hl: color-mix(in srgb, var(--color-link) 11%, var(--color-canvas));
+    --mm-q-blue: #0070f3;
+    --mm-q-green: #16a34a;
+    --mm-q-violet: #7928ca;
+    --mm-q-amber: #d97706;
+  }
+  :global(:root[data-theme='dark'] .mm-article) {
+    --mm-card-tint: color-mix(in srgb, var(--color-link) 5%, var(--color-elevated));
+    --mm-row-hl: color-mix(in srgb, var(--color-link) 18%, var(--color-elevated));
+    --mm-q-blue: #3291ff;
+    --mm-q-green: #3ecf8e;
+    --mm-q-violet: #b48aff;
+    --mm-q-amber: #f5a623;
+  }
+
+  /* ---------- Hero ---------- */
+  .mm-kicker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-body);
+  }
+  .mm-kicker::before {
+    content: '';
+    width: 3px;
+    height: 14px;
+    border-radius: 2px;
+    background: var(--color-link);
+  }
+  .mm-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    margin-top: 12px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--color-body);
+  }
+  .mm-meta > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .mm-meta svg {
+    width: 15px;
+    height: 15px;
+    color: var(--color-mute);
+  }
+
+  /* ---------- Buttons (also used inside the injected result markup) ---------- */
+  :global(.mm-article .mm-btn-primary) {
+    background: var(--mm-primary);
+    color: #fff;
+    transition: background-color 0.15s;
+  }
+  :global(.mm-article .mm-btn-primary:hover) {
+    background: var(--mm-primary-hover);
+  }
+  :global(.mm-article .mm-btn-primary:disabled) {
+    opacity: 0.6;
+  }
+  .mm-btn-ghost {
+    display: inline-flex;
+    height: 34px;
+    align-items: center;
+    gap: 7px;
+    padding: 0 12px;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 10px;
+    background: var(--iso-card-bg);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-ink);
+    white-space: nowrap;
+    transition: border-color 0.15s;
+  }
+  .mm-btn-lg {
+    height: 44px;
+    padding: 0 20px;
+    font-size: 15px;
+  }
+  .mm-btn-ghost:hover {
+    border-color: var(--color-mute);
+  }
+  .mm-btn-ghost svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  /* ---------- Calculator ---------- */
+  .mm-calc {
+    display: grid;
+    /* minmax(0, …) so the breakdown table scrolls inside its card instead of widening the page. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-top: 22px;
+    scroll-margin-top: 80px;
+  }
+  .mm-card {
+    padding: 20px;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 12px;
+    background: var(--iso-card-bg);
+  }
+  .mm-input-card {
+    background: var(--mm-card-tint);
+  }
+  .mm-card-title {
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    color: var(--color-ink);
+  }
+  .mm-form {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .mm-input {
+    height: 46px;
+    min-width: 0;
+    flex: 1;
+    padding: 0 14px;
+    border: 1px solid var(--color-hairline-soft);
+    border-radius: 10px;
+    background: var(--color-canvas);
+    font-size: 16px;
+    color: var(--color-ink);
+    box-shadow: var(--shadow-whisper);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  :global(:root[data-theme='dark']) .mm-input {
+    border-color: var(--color-hairline);
+  }
+  .mm-input::placeholder {
+    color: var(--color-faint);
+  }
+  .mm-input:focus-visible {
+    border-color: var(--color-link);
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-link) 22%, transparent);
+  }
+  .mm-submit {
+    height: 46px;
+    flex-shrink: 0;
+    padding: 0 22px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .mm-try {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .mm-try-label {
+    margin-right: 2px;
+    font-size: 13px;
     font-weight: 600;
     color: var(--color-ink);
   }
-  :global(.data-table td) {
-    padding: 8px 16px 8px 0;
-    border-bottom: 1px solid var(--color-hairline-soft);
-    vertical-align: top;
+  .mm-chip {
+    display: inline-flex;
+    min-height: 30px;
+    align-items: center;
+    padding: 0 10px;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 8px;
+    background: var(--color-canvas);
+    font-size: 13.5px;
+    color: var(--color-ink);
+    transition: border-color 0.15s, color 0.15s;
   }
-  :global(.data-table tfoot th),
-  :global(.data-table tfoot td) {
+  :global(:root[data-theme='dark']) .mm-chip {
+    background: var(--color-elevated);
+  }
+  .mm-chip:hover {
+    border-color: var(--color-link);
+    color: var(--iso-accent-fg);
+  }
+  .mm-help {
+    margin-top: 10px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--color-body);
+  }
+
+  /* Result card */
+  .mm-result-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+  }
+  .mm-result-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 650;
+    color: var(--color-ink);
+  }
+  .mm-result-label svg {
+    width: 20px;
+    height: 20px;
+    color: var(--color-link);
+  }
+  .mm-copy {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .mm-copied {
+    font-size: 12.5px;
+    color: var(--color-body);
+  }
+  .mm-result {
+    margin-top: 6px;
+  }
+  .mm-result :global(.mm-total) {
+    font-size: 34px;
+    line-height: 40px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--iso-accent-fg);
+  }
+  .mm-result :global(.mm-total-unit) {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .mm-result :global(.mm-of) {
+    margin-top: 2px;
+    font-size: 14px;
+    color: var(--color-body);
+  }
+  .mm-result :global(.mm-formula) {
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .mm-result :global(.mm-breakdown-title) {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--iso-card-border);
+    font-size: 15px;
+    font-weight: 650;
+    color: var(--color-ink);
+  }
+  .mm-result :global(.mm-table-wrap) {
+    margin-top: 10px;
+  }
+  .mm-result :global(.mm-el-name) {
+    font-weight: 400;
+    color: var(--color-body);
+  }
+  .mm-result :global(.mm-error) {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--color-error) 8%, transparent);
+  }
+
+  /* ---------- Tables (result, worked example, compounds) ---------- */
+  :global(.mm-article .mm-table-wrap) {
+    position: relative;
+    overflow-x: auto;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 10px;
+    -webkit-overflow-scrolling: touch;
+  }
+  :global(.mm-article .mm-table) {
+    min-width: 480px;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+  :global(.mm-article .mm-table th),
+  :global(.mm-article .mm-table td) {
+    padding: 8px 12px;
+    vertical-align: middle;
+  }
+  :global(.mm-article .mm-table thead th) {
+    background: var(--iso-surface);
+    border-bottom: 1px solid var(--iso-card-border);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  :global(.mm-article .mm-table tbody td) {
+    border-bottom: 1px solid var(--iso-card-border);
+  }
+  :global(.mm-article .mm-table tbody tr:last-child td) {
     border-bottom: 0;
   }
-  :global(.data-table a) {
-    color: var(--color-ink);
+  :global(.mm-article .mm-table tbody td + td) {
+    border-left: 1px solid var(--iso-card-border);
   }
-  :global(.data-table a:hover) {
+  :global(.mm-article .mm-table a) {
+    color: var(--color-ink);
+    text-decoration: none;
+  }
+  :global(.mm-article .mm-table a:hover) {
+    color: var(--iso-accent-fg);
     text-decoration: underline;
+    text-underline-offset: 3px;
   }
-  :global(.mm-error) {
-    color: var(--color-error);
-    font-size: 14px;
+  :global(.mm-article .mm-table strong) {
+    font-weight: 650;
   }
-  :global(.mm-suggest) {
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--color-hairline);
-    background: var(--color-canvas);
-    padding: 1px 8px;
-    font-family: var(--font-mono);
-    font-weight: 500;
+  /* Highlighted total row */
+  :global(.mm-article .mm-table tfoot th),
+  :global(.mm-article .mm-table tfoot td) {
+    border-top: 1px solid color-mix(in srgb, var(--color-link) 30%, var(--iso-card-border));
+    background: var(--mm-row-hl);
+    font-weight: 650;
     color: var(--color-ink);
-    cursor: pointer;
   }
-  :global(.mm-suggest:hover) {
-    border-color: var(--color-mute);
+  :global(.mm-article .mm-table-card) {
+    background: var(--iso-card-bg);
   }
-  :global(.mm-field) {
+  :global(.mm-article .mm-table-card .mm-table) {
+    min-width: 420px;
+  }
+
+  /* ---------- Correction form (injected) ---------- */
+  :global(.mm-article .mm-fix summary) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    list-style: none;
+    font-size: 12.5px;
+  }
+  :global(.mm-article .mm-fix summary::-webkit-details-marker) {
+    display: none;
+  }
+  :global(.mm-article .mm-fix summary svg) {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    color: var(--color-mute);
+  }
+  :global(.mm-article .mm-fix summary span) {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  }
+  :global(.mm-article .mm-field) {
     height: 2.5rem;
     width: 100%;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--color-hairline);
+    border-radius: 10px;
+    border: 1px solid var(--color-hairline-soft);
     background: var(--color-canvas);
     padding: 0 0.75rem;
     font-weight: 400;
     color: var(--color-ink);
   }
-  :global(.mm-field:focus-visible) {
-    border-color: var(--color-ink);
+  :global(:root[data-theme='dark'] .mm-article .mm-field) {
+    border-color: var(--color-hairline);
+  }
+  :global(.mm-article .mm-field:focus-visible) {
+    border-color: var(--color-link);
     outline: none;
   }
-  :global(.mm-fix summary::-webkit-details-marker) {
-    display: none;
+  :global(.mm-article .mm-error) {
+    color: var(--color-error);
+    font-size: 14px;
   }
-  :global(.mm-fix summary) {
-    list-style: none;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  :global(.mm-article .mm-suggest) {
+    border-radius: 8px;
+    border: 1px solid var(--iso-card-border);
+    background: var(--color-canvas);
+    padding: 1px 8px;
+    font-weight: 500;
+    color: var(--color-ink);
+    cursor: pointer;
+  }
+  :global(.mm-article .mm-suggest:hover) {
+    border-color: var(--color-link);
+  }
+
+  /* ---------- Article body ---------- */
+  .mm-steps {
+    display: grid;
+    gap: 10px;
+    margin-top: 14px;
+    counter-reset: step;
+  }
+  .mm-steps > li {
+    position: relative;
+    padding-left: 36px;
+    counter-increment: step;
+  }
+  .mm-steps > li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 1px;
+    display: grid;
+    width: 24px;
+    height: 24px;
+    place-content: center;
+    border-radius: 999px;
+    background: var(--iso-accent-soft);
+    font-size: 12.5px;
+    font-weight: 650;
+    color: var(--iso-accent-fg);
+  }
+  .mm-example {
+    padding: 16px;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 12px;
+    background: var(--iso-card-bg);
+    scroll-margin-top: 80px;
+  }
+  :global(.iso-prose) > .mm-example {
+    margin-top: 20px;
+  }
+  :global(.iso-prose) > .mm-example + .mm-example {
+    margin-top: 12px;
+  }
+  .mm-example-title.mm-example-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    font-size: 15.5px;
+    line-height: 22px;
+    font-weight: 650;
+    color: var(--color-ink);
+  }
+  .mm-example-title svg {
+    width: 19px;
+    height: 19px;
+    flex-shrink: 0;
+    color: var(--color-link);
+  }
+  .mm-example-text {
+    font-size: 14.5px;
+    line-height: 1.65;
+  }
+  .mm-example-text strong {
+    font-weight: 650;
+    color: var(--color-ink);
   }
 
   /* Molar mass chart */
+  .mm-chart-card {
+    overflow-x: auto;
+    padding: 12px;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 12px;
+    background: var(--iso-card-bg);
+  }
   .mm-cell {
     display: flex;
     flex-direction: column;
@@ -446,21 +950,22 @@ const jsonLd = [
     gap: 3px;
     min-height: 58px;
     padding: 4px 2px;
-    border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--cat) var(--cat-tint), var(--color-elevated));
+    border-radius: 8px;
+    border: 1px solid color-mix(in srgb, var(--cat) var(--iso-tile-edge), transparent);
+    background: color-mix(in srgb, var(--cat) var(--cat-tint), var(--iso-tile-base));
     color: var(--color-ink);
-    transition: transform 0.15s, box-shadow 0.15s;
+    transition: transform 0.15s, border-color 0.15s;
   }
   .mm-cell:hover {
     transform: translateY(-2px);
-    box-shadow: inset 0 0 0 1px var(--color-ink);
+    border-color: var(--cat);
   }
   .mm-gap {
     display: grid;
     place-items: center;
-    border-radius: var(--radius-sm);
+    border-radius: 8px;
     background: repeating-linear-gradient(-45deg, transparent 0 5px, var(--color-hairline-soft) 5px 6px);
-    color: var(--color-mute);
+    color: var(--color-body);
     font-size: 10px;
     white-space: nowrap;
   }
@@ -470,53 +975,164 @@ const jsonLd = [
   }
   .mm-blank {
     min-height: 58px;
-    border-radius: var(--radius-sm);
-    border: 1px dashed var(--color-hairline-soft);
+    border-radius: 8px;
+    border: 1px dashed var(--iso-card-border);
   }
+
+  /* FAQ (home page format) */
+  :global(.iso-prose) > .mm-faq {
+    margin-top: 44px;
+  }
+  .mm-faq-list {
+    border: 1px solid var(--iso-card-border);
+    border-radius: 12px;
+    background: var(--iso-card-bg);
+  }
+  .mm-faq-list > details + details {
+    border-top: 1px solid var(--iso-card-border);
+  }
+  .mm-faq.mm-faq h2 {
+    margin-top: 12px;
+    scroll-margin-top: 80px;
+  }
+  .mm-cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  :global(.iso-prose) > .mm-cta {
+    margin-top: 32px;
+  }
+
+  /* ---------- Sidebar ---------- */
+  .mm-checks {
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--color-body);
+  }
+  .mm-checks > li {
+    position: relative;
+    padding-left: 24px;
+  }
+  .mm-checks > li::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 4px;
+    width: 12px;
+    height: 7px;
+    border-left: 2px solid var(--mm-q-green);
+    border-bottom: 2px solid var(--mm-q-green);
+    transform: rotate(-45deg);
+  }
+  .mm-side-steps {
+    display: grid;
+    gap: 10px;
+    margin-top: 12px;
+    counter-reset: step;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--color-body);
+  }
+  .mm-side-steps > li {
+    position: relative;
+    min-height: 26px;
+    padding-left: 38px;
+    counter-increment: step;
+  }
+  .mm-side-steps > li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: -1px;
+    display: grid;
+    width: 26px;
+    height: 26px;
+    place-content: center;
+    border-radius: 999px;
+    background: var(--iso-accent-soft);
+    font-size: 12.5px;
+    font-weight: 650;
+    color: var(--iso-accent-fg);
+  }
+  .mm-quick {
+    display: grid;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .mm-quick-row {
+    --tone: var(--mm-q-blue);
+    display: flex;
+    min-height: 40px;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 10px;
+    border: 1px solid color-mix(in srgb, var(--tone) 22%, transparent);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--tone) 9%, var(--iso-card-bg));
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--color-ink);
+    transition: border-color 0.15s;
+  }
+  .mm-quick-row:hover {
+    border-color: var(--tone);
+  }
+  .mm-quick-row[data-tone='green'] {
+    --tone: var(--mm-q-green);
+  }
+  .mm-quick-row[data-tone='violet'] {
+    --tone: var(--mm-q-violet);
+  }
+  .mm-quick-row[data-tone='amber'] {
+    --tone: var(--mm-q-amber);
+  }
+  .mm-quick-f {
+    min-width: 52px;
+    font-weight: 650;
+  }
+  .mm-quick-arrow {
+    color: var(--color-body);
+  }
+
+  /* ---------- Phones ---------- */
+  @media (max-width: 639.98px) {
+    .mm-card {
+      padding: 16px;
+    }
+    .mm-form {
+      flex-direction: column;
+    }
+    .mm-input {
+      flex: none;
+      width: 100%;
+    }
+    .mm-submit {
+      width: 100%;
+    }
+    .mm-result :global(.mm-total) {
+      font-size: 30px;
+      line-height: 36px;
+    }
+    .mm-chip {
+      min-height: 36px;
+    }
+    .mm-copy {
+      width: 100%;
+      flex-direction: row-reverse;
+      justify-content: flex-end;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .mm-cell,
     .mm-cell:hover {
       transition: none;
       transform: none;
     }
-  }
-
-  /* Prose */
-  .prose > :global(* + *) {
-    margin-top: 1rem;
-  }
-  .prose :global(h2) {
-    margin-top: 2.5rem;
-    font-size: 1.375rem;
-    line-height: 1.875rem;
-    font-weight: 600;
-    letter-spacing: -0.5px;
-    color: var(--color-ink);
-  }
-  .prose :global(h3) {
-    margin-top: 1.75rem;
-    font-size: 1.0625rem;
-    font-weight: 600;
-    color: var(--color-ink);
-  }
-  .prose :global(h3 + p) {
-    margin-top: 0.5rem;
-  }
-  .prose :global(ol:not(.not-prose *)) {
-    list-style: decimal;
-    padding-left: 1.25rem;
-  }
-  .prose :global(ol > li + li) {
-    margin-top: 0.375rem;
-  }
-  .prose :global(strong) {
-    font-weight: 600;
-    color: var(--color-ink);
-  }
-  .prose :global(p > a) {
-    color: var(--color-ink);
-    text-decoration: underline;
-    text-underline-offset: 3px;
   }
 </style>
 
@@ -603,8 +1219,9 @@ const jsonLd = [
       run();
     }),
   );
-  // Links elsewhere on the page that open a formula (e.g. the compounds table) load it without a reload.
-  document.querySelectorAll<HTMLAnchorElement>('.prose a[href*="?f="]').forEach((a) =>
+  // Links elsewhere on the page that open a formula (the compounds table, the sidebar's
+  // quick examples) load it without a reload.
+  document.querySelectorAll<HTMLAnchorElement>('.mm-article a[href*="?f="]:not([data-mm-example])').forEach((a) =>
     a.addEventListener('click', (e) => {
       e.preventDefault();
       input.value = new URL(a.href).searchParams.get('f') ?? '';
