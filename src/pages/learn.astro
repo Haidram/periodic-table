@@ -1,7 +1,7 @@
 ﻿---
 import { url } from '../lib/elements';
 import Layout from '../layouts/Layout.astro';
-import YouTubeEmbed from '../components/YouTubeEmbed.astro';
+import VideoPanel from '../components/VideoPanel.astro';
 import MnemonicSet from '../components/MnemonicSet.astro';
 import NavIcon, { type NavIconName } from '../components/NavIcon.astro';
 import Spell from '../components/Spell.astro';
@@ -152,20 +152,7 @@ const planned: { title: string; body: string; icon: NavIconName }[] = [
       }
     </div>
 
-    <section class="mx-auto mt-6 max-w-[1200px] px-4 sm:px-6 md:mt-8" aria-labelledby="video-title">
-      <div class="l-panel l-video grid items-center gap-6 md:grid-cols-[1fr_1.5fr] md:gap-8">
-        <div>
-          <p class="eyebrow">Watch</p>
-          <h2 id="video-title" class="mt-2 text-[26px] leading-8 font-semibold tracking-[-0.9px] text-balance md:text-[30px] md:leading-9 md:tracking-[-1.1px]">
-            The periodic table in motion.
-          </h2>
-          <p class="mt-2 text-[15px] text-body"><Spell text="See how the table is organised and the patterns it reveals." /></p>
-        </div>
-        <div class="min-w-0">
-          <YouTubeEmbed id="8w8e7X3YDB8" title="Periodic table video" />
-        </div>
-      </div>
-    </section>
+    <VideoPanel class="mx-auto mt-6 max-w-[1200px] px-4 sm:px-6 md:mt-8" />
   </div>
 </Layout>
 
@@ -422,14 +409,6 @@ const planned: { title: string; body: string; icon: NavIconName }[] = [
     white-space: nowrap;
   }
 
-  .l-video {
-    background: var(--l-softer);
-  }
-  @media (min-width: 768px) {
-    .l-video {
-      padding: 26px;
-    }
-  }
 </style>
 
 <script>

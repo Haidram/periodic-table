@@ -1,0 +1,54 @@
+---
+/**
+ * The site video as a card: "Watch" heading on the left, the player on the right (stacked on small
+ * screens). Same card on the home, Learn, Articles and element pages.
+ * `class` sets the outer section's spacing and width.
+ */
+import YouTubeEmbed from './YouTubeEmbed.astro';
+import Spell from './Spell.astro';
+
+interface Props {
+  class?: string;
+  headingId?: string;
+}
+
+const { class: className = 'mx-auto max-w-[1200px] px-4 sm:px-6', headingId = 'video-title' } = Astro.props;
+---
+
+<section class={className} aria-labelledby={headingId}>
+  <div class="video-panel grid items-center gap-6 md:grid-cols-[1fr_1.5fr] md:gap-8">
+    <div>
+      <p class="eyebrow">Watch</p>
+      <h2 id={headingId} class="mt-2 text-[26px] leading-8 font-semibold tracking-[-0.9px] text-balance md:text-[30px] md:leading-9 md:tracking-[-1.1px]">
+        The periodic table in motion.
+      </h2>
+      <p class="mt-2 text-[15px] text-body"><Spell text="See how the table is organised and the patterns it reveals." /></p>
+    </div>
+    <div class="min-w-0">
+      <YouTubeEmbed id="8w8e7X3YDB8" title="Periodic table video" />
+    </div>
+  </div>
+</section>
+
+<style>
+  .video-panel {
+    padding: 16px;
+    border-radius: 18px;
+    border: 1px solid #e1e6ef;
+    background: #fafbfe;
+  }
+  :global(:root[data-theme='dark']) .video-panel {
+    border-color: var(--color-hairline);
+    background: #0d0d0d;
+  }
+  @media (min-width: 640px) {
+    .video-panel {
+      padding: 22px;
+    }
+  }
+  @media (min-width: 768px) {
+    .video-panel {
+      padding: 26px;
+    }
+  }
+</style>

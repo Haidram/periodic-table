@@ -20,7 +20,7 @@ import {
 import { supply } from '../../data/supply';
 import Measure from '../../components/Measure.astro';
 import Spell from '../../components/Spell.astro';
-import YouTubeEmbed from '../../components/YouTubeEmbed.astro';
+import VideoPanel from '../../components/VideoPanel.astro';
 import { ABBR, BLOCK_NAMES, type MeasureKind } from '../../lib/units';
 import { Image, getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
@@ -351,13 +351,7 @@ const guides = [
     </section>
 
     <!-- Video -->
-    <section class="mt-4 rounded-md border border-hairline bg-elevated p-6" aria-labelledby="watch">
-      <h2 id="watch" class="eyebrow">Watch</h2>
-      <p class="mt-2 text-sm text-body">The periodic table in motion.</p>
-      <div class="mx-auto mt-4 max-w-[900px]">
-        <YouTubeEmbed id="8w8e7X3YDB8" title="Periodic table video" />
-      </div>
-    </section>
+    <VideoPanel class="mt-4" headingId="watch" />
 
     <!-- Prev / Next -->
     <nav class="mt-4 grid gap-4 sm:grid-cols-2" aria-label="Adjacent elements">

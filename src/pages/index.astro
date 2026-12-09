@@ -2,7 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import PeriodicTable from '../components/PeriodicTable.astro';
 import Spell from '../components/Spell.astro';
-import YouTubeEmbed from '../components/YouTubeEmbed.astro';
+import VideoPanel from '../components/VideoPanel.astro';
 import { SITE, url } from '../lib/elements';
 import { spell, spellBoth } from '../lib/units';
 import { SITE_PAGES } from '../data/sitePages';
@@ -189,15 +189,7 @@ const jsonLd = [
   <PeriodicTable />
 
   <!-- Video -->
-  <section class="mx-auto mt-28 max-w-[1200px] px-4 sm:px-6" aria-labelledby="video-title">
-    <p class="eyebrow">Watch</p>
-    <h2 id="video-title" class="mt-3 max-w-2xl text-[28px] leading-9 font-semibold tracking-[-1px] text-balance md:text-heading md:tracking-[-1.28px]">
-      The periodic table in motion.
-    </h2>
-    <div class="mt-10 mx-auto max-w-[900px]">
-      <YouTubeEmbed id="8w8e7X3YDB8" title="Periodic table video" />
-    </div>
-  </section>
+  <VideoPanel class="mx-auto mt-28 max-w-[1200px] px-4 sm:px-6" />
 
   <!-- Features -->
   <section class="mx-auto mt-28 max-w-[1200px] px-4 sm:px-6" aria-labelledby="features-title">

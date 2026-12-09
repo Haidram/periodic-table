@@ -2,7 +2,7 @@
 /** Index of all articles, newest first. The list lives in src/data/articles.ts. */
 import Layout from '../layouts/Layout.astro';
 import ArticleCard from '../components/ArticleCard.astro';
-import ArticleVideo from '../components/ArticleVideo.astro';
+import VideoPanel from '../components/VideoPanel.astro';
 import { ARTICLES } from '../data/articles';
 import { SITE, url } from '../lib/elements';
 
@@ -67,5 +67,5 @@ const jsonLd = [
       ))
     }
   </ul>
-  <ArticleVideo />
+  <VideoPanel class="mx-auto mt-20 max-w-[1200px] px-4 sm:px-6" />
 </Layout>
