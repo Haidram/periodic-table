@@ -1,0 +1,52 @@
+---
+/**
+ * Three-column article shell for isotope pages: table of contents | article | sidebar.
+ *   ≥1280px  TOC sidebar (sticky) · article · sidebar
+ *   ≥1024px  article (with a collapsible TOC) · sidebar
+ *   <1024px  one column; the sidebar follows the article
+ * The article, hero included, is static HTML; the only script is the TOC's
+ * scroll-spy and the data tables' sorting.
+ */
+import Layout from '../../../layouts/Layout.astro';
+import ArticleTableOfContents, { type TocItem } from './ArticleTableOfContents.astro';
+import Breadcrumbs, { type Crumb } from './Breadcrumbs.astro';
+import '../../../styles/article.css';
+import '../../../styles/isotope-article.css';
+
+interface Props {
+  title: string;
+  titleTag?: string;
+  description: string;
+  jsonLd: Record<string, unknown>[];
+  crumbs: Crumb[];
+  toc: TocItem[];
+}
+const { title, titleTag, description, jsonLd, crumbs, toc } = Astro.props;
+---
+
+<Layout title={title} titleTag={titleTag} description={description} jsonLd={jsonLd} ogType="article">
+  <div class="iso-article">
+    <div class="mx-auto max-w-[1200px] px-4 pt-6 pb-16 sm:px-6 md:pt-8">
+      <Breadcrumbs crumbs={crumbs} />
+      <div class="iso-article-grid mt-6">
+        <aside class="iso-toc-col" aria-label="Table of contents">
+          <ArticleTableOfContents items={toc} variant="sidebar" />
+        </aside>
+
+        <article class="iso-main-col">
+          <slot name="hero" />
+          <div class="iso-toc-inline">
+            <ArticleTableOfContents items={toc} variant="inline" />
+          </div>
+          <div class="prose iso-prose">
+            <slot />
+          </div>
+        </article>
+
+        <aside class="iso-aside-col" aria-label="Related information">
+          <slot name="aside" />
+        </aside>
+      </div>
+    </div>
+  </div>
+</Layout>

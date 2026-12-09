@@ -4,7 +4,7 @@
  * Both are one path segment, so one route builds them. Data: src/data/isotopes.ts.
  */
 import type { GetStaticPaths } from 'astro';
-import IsotopeHubPage from '../../components/isotopes/IsotopeHubPage.astro';
+import IsotopeHubArticle from '../../components/isotopes/IsotopeHubArticle.astro';
 import IsotopePage from '../../components/isotopes/IsotopePage.astro';
 import { ISOTOPE_HUBS } from '../../data/isotopes';
 import { hubPath, isotopePages, isotopePath } from '../../lib/isotopes';
@@ -17,4 +17,4 @@ export const getStaticPaths = (() => [
 const { hub, iso } = Astro.props;
 ---
 
-{iso ? <IsotopePage hub={hub} iso={iso} /> : <IsotopeHubPage hub={hub} />}
+{iso ? <IsotopePage hub={hub} iso={iso} /> : <IsotopeHubArticle hub={hub} />}

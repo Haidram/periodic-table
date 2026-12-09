@@ -88,5 +88,50 @@ export const elementTileStyle = (category: keyof typeof CATEGORIES) =>
 
 export const absUrl = (path: string, site: URL | undefined) => new URL(url(path), site).href;
 
+/** Standard atomic weight exactly as in the element data (178.49); [mass number] for elements without one. */
+export const atomicWeight = (m: number) => (Number.isInteger(m) ? `[${m}]` : String(m));
+
+const SUP_DIGITS: Record<string, string> = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-' };
+const UNIT_SECONDS: Record<string, number> = { second: 1, minute: 60, hour: 3600, day: 86400, year: 31_557_600 };
+const SCALE: Record<string, number> = { thousand: 1e3, million: 1e6, billion: 1e9 };
+
+/**
+ * Half-life text → seconds, so tables sort by time rather than text. Handles
+ * "42.4 days", "8.9 million years" and "2.0 × 10¹⁵ years". Returns null for text it
+ * does not recognise (that row then sorts last), never a guess.
+ */
+export function halfLifeSeconds(text: string): number | null {
+  const m = text
+    .replace(/^(?:~\s*|about\s+)/i, '')
+    .match(/^([\d,.]+)(?:\s*×\s*10([⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+))?\s+(?:(thousand|million|billion)\s+)?(second|minute|hour|day|year)s?$/);
+  if (!m) return null;
+  const exp = m[2] ? Number([...m[2]].map((c) => SUP_DIGITS[c]).join('')) : 0;
+  return Number(m[1].replace(/,/g, '')) * 10 ** exp * (m[3] ? SCALE[m[3]] : 1) * UNIT_SECONDS[m[4]];
+}
+
+/** Counts for the quick-fact cards. `mostAbundant` is null when no isotope has an abundance. */
+export function hubStats(hub: IsotopeHub) {
+  const withAbundance = hub.natural.filter((i) => i.abundance !== null);
+  return {
+    natural: hub.natural.length,
+    stable: hub.natural.filter((i) => i.status === 'stable').length,
+    radioactiveNatural: hub.natural.filter((i) => i.status === 'radioactive').length,
+    mostAbundant: withAbundance.length ? withAbundance.reduce((a, b) => (Number(b.abundance) > Number(a.abundance) ? b : a)) : null,
+  };
+}
+
+/**
+ * Elements related to a hub's element: the rest of its group (nearest period first),
+ * then its neighbours by atomic number. f-block elements (no group) get neighbours only.
+ * Each comes with its isotope hub when one exists, so links prefer the isotope page.
+ */
+export function relatedElements(hub: IsotopeHub, count = 5) {
+  const el = hubElement(hub);
+  const group = el.group === null ? [] : elements.filter((e) => e.group === el.group && e !== el).sort((a, b) => Math.abs(a.period - el.period) - Math.abs(b.period - el.period) || a.period - b.period);
+  const neighbours = elements.filter((e) => Math.abs(e.number - el.number) === 1);
+  const picked = [...new Set([...group.slice(0, 3), ...neighbours])].slice(0, count);
+  return picked.map((e) => ({ el: e, hub: hubFor(e.symbol), relation: el.group !== null && e.group === el.group ? `Group ${el.group}` : 'Neighbour' }));
+}
+
 export const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });

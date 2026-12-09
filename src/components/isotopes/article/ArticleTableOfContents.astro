@@ -1,0 +1,102 @@
+---
+/**
+ * "On this page" navigation, built from the same list that names the article's H2s.
+ * - sidebar: sticky list for wide screens, with the section in view highlighted.
+ * - inline: collapsible <details> for narrower screens (closes after a link is used).
+ * Links are plain anchors, so it works without JavaScript; the script only adds the
+ * highlight. Smooth scrolling comes from global.css (off for reduced motion).
+ */
+import Spell from '../../Spell.astro';
+
+export interface TocItem {
+  id: string;
+  label: string;
+}
+interface Props {
+  items: TocItem[];
+  variant: 'sidebar' | 'inline';
+}
+const { items, variant } = Astro.props;
+---
+
+{
+  variant === 'sidebar' ? (
+    <nav class="iso-toc" aria-labelledby="toc-sidebar-title" data-toc>
+      <p id="toc-sidebar-title" class="eyebrow">On this page</p>
+      <ol class="mt-3">
+        {items.map((t) => (
+          <li>
+            <a href={`#${t.id}`} data-toc-link={t.id}>
+              <Spell text={t.label} />
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  ) : (
+    <details class="iso-toc-details" data-toc-details>
+      <summary>
+        <span>On this page</span>
+        <svg class="iso-toc-chevron size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 6l4 4 4-4" />
+        </svg>
+      </summary>
+      <nav aria-label="On this page" data-toc>
+        <ol>
+          {items.map((t) => (
+            <li>
+              <a href={`#${t.id}`} data-toc-link={t.id}>
+                <Spell text={t.label} />
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    </details>
+  )
+}
+
+<script>
+  // Scroll-spy: mark the link of the last section whose heading has scrolled past
+  // the top third of the viewport. Runs once per page, for both TOC variants.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]')];
+  const ids = [...new Set(links.map((a) => a.dataset.tocLink!))];
+  const headings = ids.map((id) => document.getElementById(id)).filter((h): h is HTMLElement => h !== null);
+
+  if (headings.length) {
+    let current = '';
+    const update = () => {
+      const line = window.innerHeight / 3;
+      let active = headings[0].id;
+      for (const h of headings) {
+        if (h.getBoundingClientRect().top - line <= 0) active = h.id;
+        else break;
+      }
+      if (active === current) return;
+      current = active;
+      for (const a of links) {
+        if (a.dataset.tocLink === active) a.setAttribute('aria-current', 'location');
+        else a.removeAttribute('aria-current');
+      }
+    };
+    let queued = false;
+    const onScroll = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        update();
+      });
+    };
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', onScroll, { passive: true });
+    update();
+  }
+
+  // Collapse the inline TOC once a section is chosen.
+  for (const details of document.querySelectorAll<HTMLDetailsElement>('[data-toc-details]')) {
+    details.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('a')) details.open = false;
+    });
+  }
+</script>

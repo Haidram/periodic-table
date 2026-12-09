@@ -1,0 +1,128 @@
+---
+/**
+ * Natural isotope table. Each isotope links to its own page when one exists, otherwise
+ * to its section further down. Mass number, abundance and half-life headers sort the
+ * table (keys in data-sort; empty keys go last). Stable isotopes sort as the longest
+ * half-life.
+ */
+import Spell from '../../Spell.astro';
+import StabilityBadge from '../StabilityBadge.astro';
+import { url } from '../../../lib/elements';
+import { halfLifeSeconds, hubElement, isotopeAnchor, isotopeName, isotopePath, isotopeSymbol, neutrons } from '../../../lib/isotopes';
+import type { IsotopeHub } from '../../../data/isotopes';
+
+interface Props {
+  hub: IsotopeHub;
+}
+const { hub } = Astro.props;
+const elName = hubElement(hub).name.toLowerCase();
+const tableId = `iso-table-${hub.symbol.toLowerCase()}`;
+
+const cols: { label: string; sort?: 'number' }[] = [
+  { label: 'Isotope' },
+  { label: 'Mass number', sort: 'number' },
+  { label: 'Stability' },
+  { label: 'Natural abundance', sort: 'number' },
+  { label: 'Half-life', sort: 'number' },
+  { label: 'Neutrons' },
+  { label: 'Atomic mass (u)' },
+  { label: 'Spin' },
+];
+---
+
+<div class="iso-table-wrap" tabindex="0" role="region" aria-label={`Table of natural ${elName} isotopes (scrolls sideways)`}>
+  <table class="data-table iso-table" id={tableId} data-sortable>
+    <caption class="sr-only">
+      Natural isotopes of {elName}: mass number, stability, natural abundance, half-life, neutrons, atomic mass and nuclear spin. Mass number,
+      abundance and half-life headers are buttons that sort the table.
+    </caption>
+    <thead>
+      <tr>
+        {
+          cols.map((c, i) =>
+            c.sort ? (
+              <th scope="col">
+                <button type="button" class="iso-sort-btn" data-col={i}>
+                  {c.label}
+                  <span class="iso-sort-icon" aria-hidden="true" />
+                </button>
+              </th>
+            ) : (
+              <th scope="col">{c.label}</th>
+            ),
+          )
+        }
+      </tr>
+    </thead>
+    <tbody>
+      {
+        hub.natural.map((iso) => {
+          const hl = iso.status === 'stable' ? Infinity : iso.halfLife ? halfLifeSeconds(iso.halfLife) : null;
+          return (
+            <tr>
+              <th scope="row" class="whitespace-nowrap">
+                <a href={iso.page ? url(isotopePath(hub, iso)) : `#${isotopeAnchor(hub, iso)}`} class="font-medium">
+                  <Spell text={isotopeName(hub, iso)} />
+                </a>
+                <span class="block text-xs font-normal text-body" translate="no">{isotopeSymbol(hub, iso)}</span>
+              </th>
+              <td class="tabular-nums" data-sort={iso.mass}>{iso.mass}</td>
+              <td><StabilityBadge status={iso.status} /></td>
+              <td class="whitespace-nowrap" data-sort={iso.abundance ?? ''}>
+                {iso.abundance === null ? (
+                  <span class="text-body">Not natural</span>
+                ) : (
+                  <span class="iso-abund">
+                    <span class="tabular-nums">{iso.abundance}%</span>
+                    <span class="iso-abund-track" aria-hidden="true">
+                      <span style={`width:max(2px, ${iso.abundance}%)`} />
+                    </span>
+                  </span>
+                )}
+              </td>
+              <td class="whitespace-nowrap" data-sort={hl === null ? '' : hl === Infinity ? 'Infinity' : hl}>
+                {iso.status === 'stable' ? (
+                  <>
+                    <span aria-hidden="true" class="text-body">—</span>
+                    <span class="sr-only">None: stable</span>
+                  </>
+                ) : (
+                  (iso.halfLife ?? <span class="text-body">Not measured</span>)
+                )}
+              </td>
+              <td class="tabular-nums">{neutrons(hub, iso)}</td>
+              <td class="tabular-nums">{iso.atomicMass}</td>
+              <td class="tabular-nums whitespace-nowrap" translate="no">{iso.spin}</td>
+            </tr>
+          );
+        })
+      }
+    </tbody>
+  </table>
+</div>
+
+<script>
+  for (const table of document.querySelectorAll<HTMLTableElement>('table[data-sortable]')) {
+    const tbody = table.tBodies[0];
+    const buttons = [...table.querySelectorAll<HTMLButtonElement>('.iso-sort-btn')];
+    const original = [...tbody.rows];
+    const key = (row: HTMLTableRowElement, col: number) => (row.cells[col] as HTMLElement).dataset.sort ?? '';
+
+    for (const btn of buttons) {
+      btn.addEventListener('click', () => {
+        const th = btn.closest('th')!;
+        const col = Number(btn.dataset.col);
+        const dir = th.getAttribute('aria-sort') === 'ascending' ? -1 : 1;
+        for (const b of buttons) b.closest('th')!.removeAttribute('aria-sort');
+        th.setAttribute('aria-sort', dir === 1 ? 'ascending' : 'descending');
+        const rows = [...original].sort((a, b) => {
+          const ka = key(a, col);
+          const kb = key(b, col);
+          if (ka === '' || kb === '') return ka === kb ? 0 : ka === '' ? 1 : -1;
+          return (Number(ka) - Number(kb) || 0) * dir || original.indexOf(a) - original.indexOf(b);
+        });
+        tbody.append(...rows);
+      });
+    }
+  }
+</script>

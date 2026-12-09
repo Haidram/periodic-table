@@ -1,0 +1,38 @@
+---
+/** Sidebar card of the element's basic data (src/data/elements.ts). Missing values are left out. */
+import Spell from '../../Spell.astro';
+import { CATEGORIES, prettyConfig, slugOf, url, type Element } from '../../../lib/elements';
+import { atomicWeight as formatMass } from '../../../lib/isotopes';
+
+interface Props {
+  el: Element;
+}
+const { el } = Astro.props;
+const rows: [string, string][] = [
+  ['Symbol', el.symbol],
+  ['Atomic number', String(el.number)],
+  ['Atomic weight', formatMass(el.mass)],
+  ...(el.group !== null ? ([['Group', String(el.group)]] as [string, string][]) : []),
+  ['Period', String(el.period)],
+  ['Category', CATEGORIES[el.category].label],
+];
+---
+
+<section class="iso-side-card" aria-labelledby="glance-title">
+  <h2 id="glance-title" class="iso-side-title"><Spell text={`${el.name} at a glance`} /></h2>
+  <dl class="iso-glance">
+    {
+      rows.map(([k, v]) => (
+        <div>
+          <dt>{k}</dt>
+          <dd translate={k === 'Symbol' ? 'no' : undefined}>{v}</dd>
+        </div>
+      ))
+    }
+    <div class="iso-glance-wide">
+      <dt>Electron configuration</dt>
+      <dd class="font-mono" translate="no">{prettyConfig(el.config)}</dd>
+    </div>
+  </dl>
+  <a class="iso-side-link" href={url(`/elements/${slugOf(el)}`)}><Spell text={`${el.name} element page`} /> <span aria-hidden="true">→</span></a>
+</section>

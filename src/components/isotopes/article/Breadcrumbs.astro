@@ -1,0 +1,38 @@
+---
+/** Visible breadcrumb trail. Keep it in step with the page's BreadcrumbList JSON-LD. */
+import Spell from '../../Spell.astro';
+import { url } from '../../../lib/elements';
+
+export interface Crumb {
+  label: string;
+  /** Omit for the current page. */
+  href?: string;
+}
+interface Props {
+  /** Items after Home. */
+  crumbs: Crumb[];
+}
+const { crumbs } = Astro.props;
+---
+
+<nav aria-label="Breadcrumb" class="text-sm text-body">
+  <ol class="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+    <li><a class="iso-crumb" href={url('/')}>Home</a></li>
+    {
+      crumbs.map((c) => (
+        <>
+          <li aria-hidden="true" class="text-faint">
+            <svg class="size-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 3.5 10.5 8 6 12.5" />
+            </svg>
+          </li>
+          {c.href ? (
+            <li><a class="iso-crumb" href={c.href}><Spell text={c.label} /></a></li>
+          ) : (
+            <li aria-current="page" class="font-medium text-ink"><Spell text={c.label} /></li>
+          )}
+        </>
+      ))
+    }
+  </ol>
+</nav>

@@ -1,0 +1,50 @@
+---
+/**
+ * Article header: element tile (category colour) beside the eyebrow, H1, byline and lead.
+ * All element values come from src/data/elements.ts.
+ */
+import Spell from '../../Spell.astro';
+import { CATEGORIES, slugOf, url, type Element } from '../../../lib/elements';
+import { atomicWeight as formatMass } from '../../../lib/isotopes';
+import { elementTileStyle, formatDate } from '../../../lib/isotopes';
+
+interface Props {
+  el: Element;
+  eyebrow: string;
+  published: string;
+  updated?: string;
+  author: string;
+}
+const { el, eyebrow, published, updated, author } = Astro.props;
+const cat = CATEGORIES[el.category];
+---
+
+<header class="iso-hero">
+  <a
+    href={url(`/elements/${slugOf(el)}`)}
+    class="iso-hero-tile"
+    style={`${elementTileStyle(el.category)};--cat:${cat.color}`}
+    aria-label={`${el.name} element page: atomic number ${el.number}, symbol ${el.symbol}, standard atomic weight ${formatMass(el.mass)}, ${cat.label.toLowerCase()}`}
+    translate="no"
+  >
+    <span class="iso-hero-tile-num">{el.number}</span>
+    <span class="iso-hero-tile-sym">{el.symbol}</span>
+    <span class="iso-hero-tile-name"><Spell text={el.name} /></span>
+    <span class="iso-hero-tile-mass">{formatMass(el.mass)}</span>
+  </a>
+  <div class="min-w-0">
+    <p class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span class="eyebrow">{eyebrow}</span>
+      <span class="iso-cat-chip" style={`--cat:${cat.color}`}><span aria-hidden="true"></span>{cat.label}</span>
+    </p>
+    <h1 class="mt-3 text-[28px] leading-[34px] font-semibold tracking-[-1px] text-balance text-ink sm:text-[34px] sm:leading-[40px] sm:tracking-[-1.3px]">
+      <slot name="title" />
+    </h1>
+    <p class="mt-3 font-mono text-xs text-body">
+      <time datetime={published}>{formatDate(published)}</time>
+      {updated && updated !== published && <> · Updated <time datetime={updated}>{formatDate(updated)}</time></>}
+      {' '}· @{author}
+    </p>
+  </div>
+  <p class="iso-hero-lead"><slot /></p>
+</header>

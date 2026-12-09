@@ -99,16 +99,6 @@
   background: #3ecf8e;
 }
 
-/* Abundance bar under the percentage in isotope tables. */
-.abund-bar {
-  display: block;
-  width: 64px;
-  height: 3px;
-  margin-top: 4px;
-  border-radius: 2px;
-  background: linear-gradient(to right, var(--color-ink) var(--w), var(--color-hairline-soft) var(--w));
-}
-
 /* "Also written Kr-84 or 84Kr · 36 protons…" line under each isotope heading. */
 .prose .iso-meta {
   margin-top: 0.375rem;
@@ -119,6 +109,79 @@
 }
 .prose .iso-meta + p {
   margin-top: 0.5rem;
+}
+
+/* "Isotopes in detail": one card per isotope, two columns from sm up. */
+.prose .iso-grid {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 40rem) {
+  .prose .iso-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* An odd last card spans both columns instead of leaving a hole. */
+  .prose .iso-card:last-child:nth-child(odd) {
+    grid-column: span 2;
+  }
+}
+.prose .iso-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-md, 8px);
+  background: var(--color-elevated);
+  padding: 1.25rem;
+  font-size: 0.9375rem;
+}
+.prose .iso-card > * {
+  margin-top: 0;
+}
+.prose .iso-card h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+  margin-top: 0;
+}
+.prose .iso-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem 0.75rem;
+  border-block: 1px solid var(--color-hairline);
+  padding-block: 0.625rem;
+  font-size: 13px;
+}
+.prose .iso-facts .col-span-2 {
+  grid-column: span 2;
+}
+.prose .iso-facts dt {
+  color: var(--color-mute);
+  font-size: 11px;
+}
+.prose .iso-facts dd {
+  color: var(--color-ink);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.prose .iso-card .iso-meta {
+  margin-top: 0;
+}
+.prose .iso-card-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-top: auto;
+  padding-top: 0.25rem;
+  font-size: 0.875rem;
+}
+.prose .iso-card-links a {
+  color: var(--color-ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .prose ol.refs {

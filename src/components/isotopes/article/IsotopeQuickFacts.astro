@@ -1,0 +1,64 @@
+---
+/** Four headline numbers under the hero. Counts are derived from the hub data, never typed in. */
+import Spell from '../../Spell.astro';
+import { hubElement, hubStats, isotopeName } from '../../../lib/isotopes';
+import type { IsotopeHub } from '../../../data/isotopes';
+
+interface Props {
+  hub: IsotopeHub;
+}
+const { hub } = Astro.props;
+const el = hubElement(hub);
+const s = hubStats(hub);
+const icon = {
+  atom: 'M8 9.25a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z M8 14c3.3 0 6-2.7 6-6S11.3 2 8 2 2 4.7 2 8s2.7 6 6 6Z M2 8h12',
+  layers: 'M8 2 2 5l6 3 6-3-6-3Z M2 8l6 3 6-3 M2 11l6 3 6-3',
+  shield: 'M8 2 3 4v4c0 3 2.2 5.2 5 6 2.8-.8 5-3 5-6V4L8 2Z M5.75 8 7.25 9.5 10.5 6.5',
+  chart: 'M2.5 13.5h11 M4.5 11V8 M8 11V3.5 M11.5 11V6',
+};
+const facts = [
+  { label: 'Atomic number', value: String(el.number), note: `${el.number} protons in every atom`, icon: icon.atom },
+  {
+    label: 'Natural isotopes',
+    value: String(s.natural),
+    note: s.radioactiveNatural ? `incl. ${s.radioactiveNatural} long-lived radioactive` : 'all stable',
+    icon: icon.layers,
+  },
+  { label: 'Stable isotopes', value: String(s.stable), note: s.stable ? 'no decay ever observed' : 'none: every isotope decays', icon: icon.shield },
+  {
+    label: 'Most abundant',
+    value: s.mostAbundant ? `${s.mostAbundant.mass}${hub.symbol}` : '—',
+    note: s.mostAbundant ? `${isotopeName(hub, s.mostAbundant)}, ${s.mostAbundant.abundance}%` : 'no natural abundance',
+    icon: icon.chart,
+    sup: s.mostAbundant ? String(s.mostAbundant.mass) : null,
+  },
+];
+---
+
+<ul class="iso-facts-grid" aria-label={`${el.name} isotopes in numbers`}>
+  {
+    facts.map((f) => (
+      <li class="iso-fact">
+        <span class="iso-fact-icon" aria-hidden="true">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d={f.icon} />
+          </svg>
+        </span>
+        <span class="iso-fact-label">{f.label}</span>
+        <span class="iso-fact-value" translate="no">
+          {f.sup ? (
+            <>
+              <sup>{f.sup}</sup>
+              {hub.symbol}
+            </>
+          ) : (
+            f.value
+          )}
+        </span>
+        <span class="iso-fact-note">
+          <Spell text={f.note} />
+        </span>
+      </li>
+    ))
+  }
+</ul>

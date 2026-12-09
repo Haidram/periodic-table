@@ -1,0 +1,68 @@
+---
+/**
+ * Horizontal bar chart of natural abundance (% of atoms), from the same hub data as the
+ * table. Plain HTML/CSS: one hue, exact values labelled on every bar, an axis from 0 to
+ * the next 10% above the largest value. Isotopes without an abundance are left out and
+ * named underneath; with none at all, a short note replaces the chart.
+ */
+import Spell from '../../Spell.astro';
+import { hubElement, isotopeName, isotopeSymbol } from '../../../lib/isotopes';
+import type { IsotopeHub } from '../../../data/isotopes';
+
+interface Props {
+  hub: IsotopeHub;
+}
+const { hub } = Astro.props;
+const elName = hubElement(hub).name.toLowerCase();
+const rows = hub.natural.filter((i) => i.abundance !== null);
+const missing = hub.natural.filter((i) => i.abundance === null);
+const max = Math.min(100, Math.ceil(Math.max(0, ...rows.map((r) => Number(r.abundance))) / 10) * 10) || 10;
+const step = max <= 50 ? 10 : 20;
+const ticks = Array.from({ length: max / step + 1 }, (_, i) => i * step);
+---
+
+{
+  rows.length === 0 ? (
+    <p class="iso-chart-empty">
+      <Spell text={`No isotope of ${elName} occurs in nature in measurable amounts, so there is no natural abundance to chart.`} />
+    </p>
+  ) : (
+    <figure class="iso-chart">
+      <figcaption class="iso-chart-title">
+        <span class="sr-only"><Spell text={`Natural abundance of ${elName} isotopes: `} /></span>% of atoms in natural <Spell text={elName} />{' '}
+        <span class="font-normal text-body">· IUPAC CIAAW values, same as the table above</span>
+      </figcaption>
+      <ul class="iso-chart-rows" style={`--max:${max}`}>
+        {rows.map((iso) => (
+          <li class="iso-chart-row">
+            <span class="iso-chart-label">
+              <span class="font-medium text-ink" translate="no">{isotopeSymbol(hub, iso)}</span>{' '}
+              <span class="text-body">
+                <Spell text={isotopeName(hub, iso)} />
+                {iso.status === 'radioactive' && ', radioactive'}
+              </span>
+            </span>
+            <span class="iso-chart-bar" aria-hidden="true">
+              <span style={`width:max(2px, calc(${iso.abundance} / var(--max) * 100%))`} />
+            </span>
+            <span class="iso-chart-value tabular-nums">{iso.abundance}%</span>
+          </li>
+        ))}
+      </ul>
+      <div class="iso-chart-axis" aria-hidden="true">
+        <span />
+        <span class="iso-chart-ticks">
+          {ticks.map((t) => (
+            <span style={`left:${(t / max) * 100}%`}>{t}%</span>
+          ))}
+        </span>
+        <span />
+      </div>
+      {missing.length > 0 && (
+        <p class="mt-3 text-xs text-body">
+          Not charted (no natural abundance): {missing.map((i, n) => <>{n > 0 && ', '}<Spell text={isotopeName(hub, i)} /></>)}.
+        </p>
+      )}
+    </figure>
+  )
+}

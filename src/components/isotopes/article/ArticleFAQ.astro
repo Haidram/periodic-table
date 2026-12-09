@@ -1,0 +1,37 @@
+---
+/**
+ * FAQ accordion. Answers are in the HTML (closed <details>), matching the FAQPage JSON-LD.
+ * The heading text goes in the default slot.
+ */
+import Spell from '../../Spell.astro';
+import type { Faq } from '../../../data/isotopes';
+
+interface Props {
+  id: string;
+  faqs: Faq[];
+}
+const { id, faqs } = Astro.props;
+---
+
+<section class="not-prose iso-faq" aria-labelledby={id}>
+  <h2 id={id} class="iso-h2"><slot /></h2>
+  <div class="iso-faq-list">
+    {
+      faqs.map((f) => (
+        <details class="group">
+          <summary>
+            <h3>
+              <Spell text={f.q} />
+            </h3>
+            <svg class="iso-faq-icon size-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+              <path d="M8 3v10M3 8h10" />
+            </svg>
+          </summary>
+          <p>
+            <Spell text={f.a} />
+          </p>
+        </details>
+      ))
+    }
+  </div>
+</section>

@@ -1,0 +1,50 @@
+---
+/**
+ * Compact element cards: same group, then neighbours by atomic number (lib/isotopes
+ * relatedElements). Links go to the element's isotope page when there is one,
+ * otherwise to its element page.
+ */
+import Spell from '../../Spell.astro';
+import { slugOf, url } from '../../../lib/elements';
+import { elementTileStyle, hubPath, relatedElements } from '../../../lib/isotopes';
+import type { IsotopeHub } from '../../../data/isotopes';
+
+interface Props {
+  hub: IsotopeHub;
+}
+const { hub } = Astro.props;
+const related = relatedElements(hub);
+---
+
+{
+  related.length > 0 && (
+    <section class="iso-side-card" aria-labelledby="related-el-title">
+      <h2 id="related-el-title" class="iso-side-title">Related elements</h2>
+      <ul class="iso-rel-grid">
+        {related.map(({ el, hub: h, relation }) => (
+          <li>
+            <a
+              href={url(h ? hubPath(h) : `/elements/${slugOf(el)}`)}
+              class="iso-rel-card"
+              aria-label={`${el.name} (${el.symbol}, atomic number ${el.number}): ${h ? 'isotopes' : 'element page'}`}
+            >
+              <span class="iso-rel-tile" style={elementTileStyle(el.category)} translate="no">
+                <span class="iso-rel-num">{el.number}</span>
+                <span class="iso-rel-sym">{el.symbol}</span>
+              </span>
+              <span class="min-w-0">
+                <span class="block truncate font-medium text-ink">
+                  <Spell text={el.name} />
+                </span>
+                <span class="block text-xs text-body">
+                  {relation}
+                  {h ? ' · Isotopes' : ''}
+                </span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
