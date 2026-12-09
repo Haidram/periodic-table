@@ -107,6 +107,17 @@ const US_SPELLING: [RegExp, string][] = [
   [/fibre/gi, 'fiber'],
   [/polaris/gi, 'polariz'],
   [/specialis/gi, 'specializ'],
+  [/organis(?=e|ed|es|ing|ation)/gi, 'organiz'],
+  [/galvanis/gi, 'galvaniz'],
+  [/vulcanis/gi, 'vulcaniz'],
+  [/iodis/gi, 'iodiz'],
+  [/authoris/gi, 'authoriz'],
+  [/labell/gi, 'label'],
+  [/behaviour/gi, 'behavior'],
+  [/favour/gi, 'favor'],
+  [/centre/gi, 'center'],
+  [/licence/gi, 'license'],
+  [/haemoglobin/gi, 'hemoglobin'],
 ];
 
 /**

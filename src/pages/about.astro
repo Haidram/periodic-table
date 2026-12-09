@@ -1,5 +1,6 @@
 ---
 import InfoPage from '../layouts/InfoPage.astro';
+import Spell from '../components/Spell.astro';
 import { url } from '../lib/elements';
 ---
 
@@ -13,7 +14,7 @@ import { url } from '../lib/elements';
   <h2>Why we built it</h2>
   <p>
     Most periodic tables online are either a static image or a cluttered page buried under adverts. We wanted something
-    different: a labeled, interactive periodic table that loads instantly, works on any device and shows the facts
+    different: a <Spell text="labelled" />, interactive periodic table that loads instantly, works on any device and shows the facts
     people actually look up, such as atomic mass, common charges, electronegativity, density, rarity and the country
     that supplies most of each element.
   </p>
@@ -37,7 +38,7 @@ import { url } from '../lib/elements';
     <li><strong>Physical properties and crustal abundance</strong> come from standard reference tables such as the CRC Handbook of Chemistry and Physics.</li>
     <li><strong>Common charges</strong> follow IUPAC and standard inorganic chemistry texts.</li>
     <li><strong>Supply and top-producing countries</strong> are based on USGS Mineral Commodity Summaries and the World Nuclear Association, rounded and approximate.</li>
-    <li><strong>Element photos</strong> come from Wikimedia Commons and are credited, with their licence, on each element page.</li>
+    <li><strong>Element photos</strong> come from Wikimedia Commons and are credited, with their <Spell text="licence" />, on each element page.</li>
   </ul>
   <p>
     Values for the heaviest synthetic elements are often predictions rather than measurements, and supply figures change

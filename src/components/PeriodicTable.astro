@@ -79,7 +79,7 @@ const views = [
 ];
 const printStyles = [
   { id: 'color', label: 'Colour', us: 'Color', body: 'Colour coding with its legend.', bodyUs: 'Color coding with its legend.' },
-  { id: 'gray', label: 'Grayscale', us: 'Grayscale', body: 'No colour; each box shows its value.', bodyUs: 'No color; each box shows its value.' },
+  { id: 'gray', label: 'Greyscale', us: 'Grayscale', body: 'No colour; each box shows its value.', bodyUs: 'No color; each box shows its value.' },
   { id: 'both', label: 'Both', us: 'Both', body: 'Colour coding plus each box’s value.', bodyUs: 'Color coding plus each box’s value.' },
 ];
 ---
@@ -151,7 +151,8 @@ const printStyles = [
         }
       </div>
       <div class="flex flex-wrap items-center gap-2 md:justify-end">
-      <div role="group" aria-label="Color elements by" class="inline-flex rounded-pill border border-hairline bg-elevated p-1 shadow-whisper">
+      <span id="pt-view-label" class="sr-only"><span class="u-uk">Colour elements by</span><span class="u-us">Color elements by</span></span>
+      <div role="group" aria-labelledby="pt-view-label" class="inline-flex rounded-pill border border-hairline bg-elevated p-1 shadow-whisper">
         {
           views.map((v, i) => (
             <button
@@ -1110,7 +1111,7 @@ const printStyles = [
     if (style !== 'gray') legend?.setAttribute('data-print-keep', '');
 
     const units = currentUnits();
-    const styleLabel = style === 'gray' ? 'Grayscale' : style === 'both' ? (units === 'us' ? 'Color + values' : 'Colour + values') : units === 'us' ? 'Color' : 'Colour';
+    const styleLabel = style === 'gray' ? (units === 'us' ? 'Grayscale' : 'Greyscale') : style === 'both' ? (units === 'us' ? 'Color + values' : 'Colour + values') : units === 'us' ? 'Color' : 'Colour';
     printTitle.textContent = `Periodic table of elements: ${VIEW_TITLES[view]}${view === 'state' ? ` at ${tempText()}` : ''}`;
     printSub.textContent = `${styleLabel} · periodictablefree.com`;
 

@@ -1,5 +1,6 @@
 ---
 import InfoPage from '../layouts/InfoPage.astro';
+import Spell from '../components/Spell.astro';
 import { SITE, url } from '../lib/elements';
 import { LEGAL_UPDATED } from '../data/sitePages';
 ---
@@ -22,7 +23,7 @@ import { LEGAL_UPDATED } from '../data/sitePages';
   <p>The site is free for personal, educational and non-commercial use. You agree not to:</p>
   <ul>
     <li>Use the site in a way that breaks any law or regulation.</li>
-    <li>Attempt to disrupt, overload or gain unauthorised access to the site or its hosting.</li>
+    <li>Attempt to disrupt, overload or gain <Spell text="unauthorised" /> access to the site or its hosting.</li>
     <li>Scrape or copy the site at a scale that harms its performance for other visitors.</li>
     <li>Present the site or its content as your own, or imply that we endorse you or your product.</li>
   </ul>
@@ -46,8 +47,8 @@ import { LEGAL_UPDATED } from '../data/sitePages';
   </ul>
   <p>
     Please <a href={url('/contact')}>contact us</a> before republishing substantial parts of the site or using it
-    commercially. Element photos are third-party works from Wikimedia Commons; each is used under the licence credited on
-    its element page, and your reuse of them is governed by that licence.
+    commercially. Element photos are third-party works from Wikimedia Commons; each is used under the <Spell text="licence" /> credited on
+    its element page, and your reuse of them is governed by that <Spell text="licence" />.
   </p>
 
   <h2>5. External links</h2>
