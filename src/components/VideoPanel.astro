@@ -13,7 +13,29 @@ interface Props {
 }
 
 const { class: className = 'mx-auto max-w-[1200px] px-4 sm:px-6', headingId = 'video-title' } = Astro.props;
+
+/** The site video. One place for its ID, text and upload date (VideoObject structured data). */
+const VIDEO = {
+  id: '8w8e7X3YDB8',
+  title: 'Periodic table video',
+  name: 'The periodic table in motion',
+  description: 'See how the periodic table is organised and the patterns it reveals.',
+  /** YouTube upload date. */
+  uploadDate: '2026-12-04',
+};
+const videoLd = {
+  '@context': 'https://schema.org',
+  '@type': 'VideoObject',
+  name: VIDEO.name,
+  description: VIDEO.description,
+  thumbnailUrl: [`https://i.ytimg.com/vi/${VIDEO.id}/maxresdefault.jpg`, `https://i.ytimg.com/vi/${VIDEO.id}/hqdefault.jpg`],
+  uploadDate: VIDEO.uploadDate,
+  embedUrl: `https://www.youtube.com/embed/${VIDEO.id}`,
+  contentUrl: `https://www.youtube.com/watch?v=${VIDEO.id}`,
+};
 ---
+
+<script type="application/ld+json" set:html={JSON.stringify(videoLd)} />
 
 <section class={className} aria-labelledby={headingId}>
   <div class="video-panel grid items-center gap-6 md:grid-cols-[1fr_1.5fr] md:gap-8">
@@ -25,7 +47,7 @@ const { class: className = 'mx-auto max-w-[1200px] px-4 sm:px-6', headingId = 'v
       <p class="mt-2 text-[15px] text-body"><Spell text="See how the table is organised and the patterns it reveals." /></p>
     </div>
     <div class="min-w-0">
-      <YouTubeEmbed id="8w8e7X3YDB8" title="Periodic table video" />
+      <YouTubeEmbed id={VIDEO.id} title={VIDEO.title} />
     </div>
   </div>
 </section>
