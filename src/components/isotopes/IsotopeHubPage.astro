@@ -2,7 +2,6 @@
 /** Isotope hub, e.g. /isotopes/krypton (SEO article pack, article 3). */
 import Layout from '../../layouts/Layout.astro';
 import ArticleHero from '../ArticleHero.astro';
-import ArticleVideo from '../ArticleVideo.astro';
 import Spell from '../Spell.astro';
 import { SITE, slugOf, url } from '../../lib/elements';
 import { absUrl, hubElement, hubPath, isotopeName, isotopePath, isotopeSymbol, neutrons, sdsPath } from '../../lib/isotopes';
@@ -147,5 +146,4 @@ const jsonLd = [
       {' '}<a href={elementHref}><Spell text={el.name} /> element page</a>.
     </p>
   </article>
-  <ArticleVideo />
 </Layout>

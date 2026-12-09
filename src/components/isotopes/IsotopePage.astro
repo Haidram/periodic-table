@@ -2,7 +2,6 @@
 /** One isotope, e.g. /isotopes/krypton-84. */
 import Layout from '../../layouts/Layout.astro';
 import ArticleHero from '../ArticleHero.astro';
-import ArticleVideo from '../ArticleVideo.astro';
 import Spell from '../Spell.astro';
 import { SITE, slugOf, url } from '../../lib/elements';
 import { absUrl, hubElement, hubPath, isotopeName, isotopePath, isotopeSymbol, neutrons, sdsPath } from '../../lib/isotopes';
@@ -122,5 +121,4 @@ const jsonLd = [
       {' '}<Spell text={el.name.toLowerCase()} /> in a formula, try the <a href={url('/articles/molar-mass-calculator')}>molar mass calculator</a>.
     </p>
   </article>
-  <ArticleVideo />
 </Layout>

@@ -10,16 +10,18 @@
  */
 import Layout from '../../layouts/Layout.astro';
 import Spell from '../../components/Spell.astro';
-import ArticleVideo from '../../components/ArticleVideo.astro';
-import { SITE, elements, slugOf, url } from '../../lib/elements';
+import { CATEGORIES, SITE, elements, position, slugOf, url } from '../../lib/elements';
 import { fixed2, massLabel, molarMass, prettyFormula, resultHtml, trimNum, type MassTable } from '../../lib/molarMass';
 import { makeNamer } from '../../lib/compoundNames';
+import { ARTICLES } from '../../data/articles';
 
 const titleTag = 'Molar Mass Calculator – Free, With Step-by-Step Working';
 const description =
   'Enter any chemical formula (H2SO4, Ca(OH)2, C6H12O6) and get its molar mass in g/mol instantly, with every step shown. Free and accurate.';
 const heading = 'Molar Mass Calculator';
 const published = '2026-12-08';
+/** Last content change, from src/data/articles.ts (also the sitemap's lastmod). */
+const updated = ARTICLES.find((a) => a.href === '/articles/molar-mass-calculator')?.updated ?? published;
 const author = 'Siddiqui Saahab';
 const publishedLabel = new Date(published).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
@@ -51,7 +53,39 @@ const compounds = [
   { name: 'Glucose', f: 'C6H12O6' },
 ].map((c) => ({ ...c, total: calc(c.f).total }));
 
-const commonElements = ['H', 'He', 'C', 'N', 'O', 'Na', 'Mg', 'Al', 'S', 'Cl', 'K', 'Ca', 'Fe', 'Cu', 'Zn', 'Ag', 'Hg', 'Pb'].map((s) => bySymbol.get(s)!);
+/** The elements school chemistry uses most, shown in their periodic table positions. */
+const COMMON = new Set(['H', 'He', 'C', 'N', 'O', 'Na', 'Mg', 'Al', 'S', 'Cl', 'K', 'Ca', 'Fe', 'Cu', 'Zn', 'Ag', 'Hg', 'Pb']);
+const commonElements = elements.filter((e) => COMMON.has(e.symbol)).map((e) => ({ e, pos: position(e), color: CATEGORIES[e.category].color }));
+/*
+ * Groups with no common element collapse into one narrow column labelled with
+ * the groups it stands for, so the chart keeps the table's shape without wide gaps.
+ */
+const lastRow = Math.max(...commonElements.map((c) => c.pos.row));
+const usedCols = new Set(commonElements.map((c) => c.pos.col));
+const colMap = new Map<number, number>();
+const gaps: { col: number; from: number; to: number }[] = [];
+const colWidths: string[] = [];
+for (let g = 1; g <= 18; g++) {
+  if (usedCols.has(g)) {
+    colWidths.push('minmax(0, 1fr)');
+    colMap.set(g, colWidths.length);
+  } else if (gaps.at(-1)?.to === g - 1 && !usedCols.has(g - 1)) {
+    gaps.at(-1)!.to = g;
+  } else {
+    colWidths.push('1.75rem');
+    gaps.push({ col: colWidths.length, from: g, to: g });
+  }
+}
+const gridCols = colWidths.join(' ');
+/** The groups hidden in a gap exist only from period 4 (groups 3-12) or period 2 (13-17). */
+const gapRow = (from: number) => (from >= 3 && from <= 12 ? 4 : from >= 13 ? 2 : 1);
+const gapLabel = (g: { from: number; to: number }) => (g.from === g.to ? `Group ${g.from}` : `Groups ${g.from}–${g.to}`);
+/** Empty outlines for the other main-table slots in the shown groups. */
+const blanks = elements
+  .filter((e) => !COMMON.has(e.symbol))
+  .map((e) => position(e))
+  .filter((pos) => pos.row <= lastRow && colMap.has(pos.col))
+  .map((pos) => ({ row: pos.row, col: colMap.get(pos.col)! }));
 
 const faqs = [
   { q: 'What is the molar mass of zinc?', a: `${bySymbol.get('Zn')!.mass} g/mol.` },
@@ -82,6 +116,7 @@ const jsonLd = [
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     featureList: ['Brackets and nested brackets', 'Hydrates such as CuSO4·5H2O', 'Breakdown by element with % by mass', 'IUPAC standard atomic weights'],
     datePublished: published,
+    dateModified: updated,
     author: { '@type': 'Person', name: author },
     publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url },
     inLanguage: 'en',
@@ -242,32 +277,62 @@ const jsonLd = [
       </table>
     </div>
 
-    <h2 id="elements">Molar mass of common elements</h2>
-    <div class="not-prose overflow-x-auto">
-      <table class="data-table min-w-[420px]">
-        <caption class="sr-only">Molar mass of common elements</caption>
-        <thead>
-          <tr><th scope="col">Element</th><th scope="col">Symbol</th><th scope="col">Molar mass (g/mol)</th></tr>
-        </thead>
-        <tbody>
-          {
-            commonElements.map((e) => (
-              <tr>
-                <td><a href={url(`/elements/${slugOf(e)}`)}><Spell text={e.name} /></a></td>
-                <td class="font-medium text-ink" translate="no">{e.symbol}</td>
-                <td class="tabular-nums">{massLabel(e.mass)}</td>
-              </tr>
-            ))
-          }
-        </tbody>
-      </table>
+  </article>
+
+  <!-- Molar mass chart: wider than the text column so all 18 groups fit. -->
+  <section class="mx-auto mt-10 max-w-[1200px] px-4 sm:px-6" aria-labelledby="elements">
+    <div class="mx-auto max-w-[760px] xl:max-w-none">
+      <h2 id="elements" class="text-[22px] leading-[30px] font-semibold tracking-[-0.5px] text-ink">Molar mass of common elements</h2>
+      <p class="mt-2 max-w-[640px] text-pretty text-body">
+        The elements you meet most often in chemistry, in their places on the periodic table. Each tile shows the molar
+        mass in g/mol.
+      </p>
     </div>
+    <div class="mt-6 overflow-x-auto">
+      <div class="grid min-w-[660px] gap-1" style={`grid-template-columns:${gridCols}`} role="list" aria-label="Molar mass of common elements in g/mol">
+        {
+          gaps.map((g) => (
+            <span
+              class="mm-gap"
+              style={`grid-row:${gapRow(g.from)} / ${lastRow + 1};grid-column:${g.col}`}
+              role="listitem"
+              aria-label={`${gapLabel(g)} not shown`}
+            >
+              <span aria-hidden="true">{gapLabel(g)}</span>
+            </span>
+          ))
+        }
+        {
+          blanks.map((pos) => (
+            <span class="mm-blank" style={`grid-row:${pos.row};grid-column:${pos.col}`} aria-hidden="true"></span>
+          ))
+        }
+        {
+          commonElements.map(({ e, pos, color }) => (
+            <a
+              href={url(`/elements/${slugOf(e)}`)}
+              role="listitem"
+              class="mm-cell"
+              style={`grid-row:${pos.row};grid-column:${colMap.get(pos.col)};--cat:${color}`}
+              aria-label={`${e.name}, ${e.symbol}: ${massLabel(e.mass)} g/mol`}
+            >
+              <span class="font-mono text-[9px] text-mute tabular-nums">{e.number}</span>
+              <span class="text-[15px] leading-none font-semibold tracking-[-0.4px]" translate="no">{e.symbol}</span>
+              <span class="font-mono text-[10px] leading-none font-medium tabular-nums">{massLabel(e.mass)}</span>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <div class="prose mx-auto mt-6 max-w-[760px] px-4 text-pretty text-body sm:px-6">
     <p>
       Need another element? Every element page lists its atomic mass, and the <a href={url('/#table')}>interactive periodic
       table</a> shows all 118. For the charges these elements form in compounds, see the
       {' '}<a href={url('/articles/element-charges')}>ion charge chart</a>.
     </p>
-  </article>
+  </div>
 
   <!-- FAQ: same format as the home page -->
   <section class="mx-auto mt-20 max-w-[760px] px-4 sm:px-6" aria-labelledby="faq-title">
@@ -302,7 +367,6 @@ const jsonLd = [
       </a>
     </div>
   </section>
-  <ArticleVideo />
 </Layout>
 
 <style>
@@ -371,6 +435,50 @@ const jsonLd = [
     list-style: none;
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+
+  /* Molar mass chart */
+  .mm-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3px;
+    min-height: 58px;
+    padding: 4px 2px;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--cat) var(--cat-tint), var(--color-elevated));
+    color: var(--color-ink);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .mm-cell:hover {
+    transform: translateY(-2px);
+    box-shadow: inset 0 0 0 1px var(--color-ink);
+  }
+  .mm-gap {
+    display: grid;
+    place-items: center;
+    border-radius: var(--radius-sm);
+    background: repeating-linear-gradient(-45deg, transparent 0 5px, var(--color-hairline-soft) 5px 6px);
+    color: var(--color-mute);
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  .mm-gap > span {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+  }
+  .mm-blank {
+    min-height: 58px;
+    border-radius: var(--radius-sm);
+    border: 1px dashed var(--color-hairline-soft);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mm-cell,
+    .mm-cell:hover {
+      transition: none;
+      transform: none;
+    }
   }
 
   /* Prose */

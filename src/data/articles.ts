@@ -33,6 +33,7 @@ export const ARTICLES: Article[] = [
     blurb: 'Type any chemical formula, such as H2SO4 or CuSO4·5H2O, and get its molar mass in g/mol with every step shown.',
     tag: 'Chemistry calculator',
     published: '2026-12-08',
+    updated: '2026-12-09',
     author: 'Siddiqui Saahab',
   },
   {
