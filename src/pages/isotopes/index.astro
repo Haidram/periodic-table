@@ -6,10 +6,9 @@
 import Layout from '../../layouts/Layout.astro';
 import Spell from '../../components/Spell.astro';
 import { COMMON_ISOTOPES, ISOTOPE_HUBS, PLANNED_HUBS } from '../../data/isotopes';
-import { SITE, elements, slugOf, url } from '../../lib/elements';
+import { CATEGORIES, SITE, elements, slugOf, url } from '../../lib/elements';
 import { sup } from '../../lib/units';
-import { absUrl, elementTileStyle as tile, hasSdsPage, hubElement, hubPath, isotopeName, isotopePath, sdsPath } from '../../lib/isotopes';
-import '../../styles/article.css';
+import { absUrl, hasSdsPage, hubElement, hubPath, isotopeName, isotopePath, sdsPath } from '../../lib/isotopes';
 
 const title = 'Isotopes of the Elements';
 const titleTag = 'Isotopes of the Elements: Mass, Abundance, Half-Life & SDS';
@@ -74,9 +73,8 @@ const jsonLd = [
 ---
 
 <Layout title={title} titleTag={titleTag} description={description} jsonLd={jsonLd}>
-  <section class="relative isolate overflow-hidden">
-    <div class="mesh pointer-events-none absolute inset-x-0 -top-24 -z-10 mx-auto h-[320px] max-w-[900px] opacity-50 dark:opacity-30" aria-hidden="true"></div>
-    <div class="mx-auto max-w-[1200px] px-4 pt-14 pb-6 sm:px-6 md:pt-20">
+  <div class="iso-index mx-auto max-w-[1200px] px-4 pb-4 sm:px-6">
+    <header class="ix-hero">
       <nav aria-label="Breadcrumb" class="text-xs text-mute">
         <ol class="flex items-center gap-1.5">
           <li><a class="hover:text-ink" href={url('/')}>Home</a></li>
@@ -84,143 +82,496 @@ const jsonLd = [
           <li aria-current="page" class="text-body">Isotopes</li>
         </ol>
       </nav>
-      <p class="eyebrow mt-8">Isotopes</p>
-      <h1 class="mt-3 max-w-2xl text-[36px] leading-10 font-semibold tracking-[-1.6px] text-balance text-ink md:text-[48px] md:leading-[52px] md:tracking-[-2.2px]">
-        {title}
-      </h1>
-      <p class="mt-5 max-w-2xl text-lg text-pretty text-body">
+      <p class="eyebrow mt-7">Isotopes</p>
+      <h1 class="ix-title">{title}</h1>
+      <p class="ix-lead">
         Isotopes are atoms of the same element with different numbers of neutrons. They have the same number of protons,
         so they behave alike in chemistry, but their masses differ and some are radioactive. Each card below lists an
         element’s natural isotopes and how common each one is (the share of atoms in a natural sample).
       </p>
-    </div>
-  </section>
+    </header>
 
-  <ul class="mx-auto mt-6 grid max-w-[1200px] gap-4 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
-    {
-      cards.map(({ el, hub, natural, main, pages }) => {
-        const heading = (
-          <>
-            <span class="grid size-14 shrink-0 place-items-center rounded-sm text-2xl font-semibold tracking-[-0.6px] text-ink" style={tile(el.category)} translate="no" aria-hidden="true">
-              {el.symbol}
-            </span>
-            <span>
-              <span class="block text-lg font-semibold tracking-[-0.3px] text-ink group-hover:underline">Isotopes of <Spell text={el.name} /></span>
-              <span class="mt-0.5 block text-sm text-body">Element {el.number} · {natural.length} natural isotopes</span>
-            </span>
-          </>
-        );
-        return (
-          <li class:list={['relative flex flex-col rounded-md border p-5', hub ? 'border-hairline bg-elevated transition-colors hover:border-ink/30' : 'border-dashed border-hairline bg-canvas']}>
-            {hub && (
-              <span class="absolute top-4 right-4 inline-flex items-center gap-1 rounded-full border border-hairline bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink">
-                <svg class="size-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M4 1.75h5.5L12.25 4.5v9.75H4z" /><path d="M6.25 7.5h3.5M6.25 10.25h3.5" />
-                </svg>
-                Article
-              </span>
-            )}
-            {hub ? (
-              <a href={url(hubPath(hub))} class="group flex items-center gap-4 pr-20">{heading}</a>
-            ) : (
-              <div class="flex items-center gap-4">{heading}</div>
-            )}
-            <p class="mt-4 text-sm text-pretty text-body">
-              Most common: <Spell text={`${el.name}-${main.mass}`} /> <span translate="no">({sup(String(main.mass))}{el.symbol})</span>, {main.abundance}%.
-            </p>
-            <ul class="mt-3 flex flex-wrap gap-1.5" aria-label={`Natural isotopes of ${el.name.toLowerCase()} and their abundance`}>
-              {natural.map((i) => (
-                <li class="rounded-sm border border-hairline bg-canvas px-2 py-0.5 font-mono text-[12px] text-ink tabular-nums" translate="no">
-                  {sup(String(i.mass))}{el.symbol} <span class="text-mute">{i.abundance}%</span>
-                </li>
-              ))}
-            </ul>
-            {hub && pages.length > 0 && (
-              <p class="flex flex-wrap gap-x-4 gap-y-1 pt-4 text-sm">
-                {pages.map((iso) => (
-                  <>
-                    <a href={url(isotopePath(hub, iso))} class="font-medium text-ink underline underline-offset-3">
-                      <Spell text={isotopeName(hub, iso)} />
-                    </a>
-                    {hasSdsPage(hub, iso) && (
-                      <a href={url(sdsPath(hub, iso))} class="font-medium text-ink underline underline-offset-3">
-                        <Spell text={isotopeName(hub, iso)} /> SDS
-                      </a>
+    <section aria-labelledby="natural">
+      <div class="ix-toolbar">
+        <div>
+          <h2 id="natural" class="ix-h2">Natural isotopes by element</h2>
+          <p class="ix-count" aria-live="polite" data-count>{cards.length} elements</p>
+        </div>
+        <label class="ix-search">
+          <span class="sr-only">Search elements</span>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.75" /><path d="m10.5 10.5 3.25 3.25" />
+          </svg>
+          <input type="search" placeholder="Search element or symbol…" autocomplete="off" spellcheck="false" data-search />
+        </label>
+      </div>
+
+      <ul class="ix-grid">
+        {
+          cards.map(({ el, hub, natural, main, pages }) => {
+            const heading = (
+              <>
+                <span class="ix-tile" style={`--cat:${CATEGORIES[el.category].color}`} translate="no" aria-hidden="true">
+                  <small>{el.number}</small>
+                  {el.symbol}
+                </span>
+                <span class="min-w-0">
+                  <span class="ix-card-title">Isotopes of <Spell text={el.name} /></span>
+                  <span class="ix-card-meta">Element {el.number} · {natural.length} natural isotopes</span>
+                </span>
+              </>
+            );
+            return (
+              <li class="ix-card" data-search-text={`${el.name} ${el.symbol} ${el.number}`.toLowerCase()}>
+                {hub ? (
+                  <a href={url(hubPath(hub))} class="ix-head group">{heading}</a>
+                ) : (
+                  <div class="ix-head">{heading}</div>
+                )}
+                <div class="ix-common">
+                  <p>
+                    Most common: <strong><Spell text={`${el.name}-${main.mass}`} /> <span class="font-normal text-mute" translate="no">({sup(String(main.mass))}{el.symbol})</span> · {main.abundance}%</strong>
+                  </p>
+                  <span class="ix-bar" aria-hidden="true"><i style={`width:${Number(main.abundance)}%`}></i></span>
+                </div>
+                <ul class="ix-chips" aria-label={`Natural isotopes of ${el.name.toLowerCase()} and their abundance`}>
+                  {natural.map((i) => (
+                    <li translate="no">
+                      <b>{sup(String(i.mass))}{el.symbol}</b> <span>{i.abundance}%</span>
+                    </li>
+                  ))}
+                </ul>
+                {hub && (
+                  <div class="ix-foot">
+                    {pages.length > 0 && (
+                      <p class="ix-links">
+                        {pages.map((iso) => (
+                          <>
+                            <a href={url(isotopePath(hub, iso))}>
+                              <Spell text={isotopeName(hub, iso)} />
+                            </a>
+                            {hasSdsPage(hub, iso) && (
+                              <a href={url(sdsPath(hub, iso))}>
+                                <Spell text={isotopeName(hub, iso)} /> SDS
+                              </a>
+                            )}
+                          </>
+                        ))}
+                      </p>
                     )}
-                  </>
-                ))}
-              </p>
-            )}
-            {hub && (
-              <div class="mt-auto pt-4">
-                <a href={url(hubPath(hub))} class="group flex items-center justify-between gap-3 border-t border-hairline pt-3 text-sm font-medium text-ink">
-                  <span>Read the article: <Spell text={el.name.toLowerCase()} /> isotopes</span>
-                  <span class="text-mute transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true">→</span>
-                </a>
-              </div>
-            )}
-          </li>
-        );
-      })
-    }
-  </ul>
+                    <a href={url(hubPath(hub))} class="ix-links ix-article group">
+                      <span>Read the article: <Spell text={el.name.toLowerCase()} /> isotopes</span>
+                      <span class="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true">→</span>
+                    </a>
+                  </div>
+                )}
+              </li>
+            );
+          })
+        }
+      </ul>
+      <p class="ix-empty" hidden data-empty>No elements match your search.</p>
+    </section>
 
-  <section class="mx-auto mt-16 max-w-[1200px] px-4 sm:px-6" aria-labelledby="common">
-    <h2 id="common" class="text-2xl font-semibold tracking-[-0.8px] text-ink">Other common isotopes</h2>
-    <p class="mt-3 max-w-2xl text-pretty text-body">
-      Some isotopes are well known in their own right, from the carbon-14 used to date ancient remains to the
-      uranium-235 that fuels nuclear reactors. Stable isotopes never decay; for radioactive ones, the half-life is the
-      time it takes for half of a sample to decay. Select a column heading to sort the table.
-    </p>
-    <div class="mt-6 overflow-x-auto">
-      <table class="data-table min-w-[820px]" id="common-table">
-        <caption class="sr-only">Common isotopes: protons, neutrons, natural abundance, half-life and what each is known for. Column headers are buttons that sort the table.</caption>
-        <thead>
-          <tr>
+    <section class="ix-section" aria-labelledby="common">
+      <h2 id="common" class="ix-h2">Other common isotopes</h2>
+      <p class="ix-text">
+        Some isotopes are well known in their own right, from the carbon-14 used to date ancient remains to the
+        uranium-235 that fuels nuclear reactors. Stable isotopes never decay; for radioactive ones, the half-life is the
+        time it takes for half of a sample to decay. Select a column heading to sort the table.
+      </p>
+      <div class="ix-table-wrap" tabindex="0" role="region" aria-labelledby="common">
+        <table class="ix-table" id="common-table">
+          <caption class="sr-only">Common isotopes: protons, neutrons, natural abundance, half-life and what each is known for. Column headers are buttons that sort the table.</caption>
+          <thead>
+            <tr>
+              {
+                ['Isotope', 'Protons', 'Neutrons', 'Natural abundance', 'Half-life'].map((label, i) => (
+                  <th scope="col">
+                    <button type="button" class="sort-btn" data-col={i} data-type={i === 0 ? 'text' : 'number'}>
+                      {label}<span class="sort-icon" aria-hidden="true"></span>
+                    </button>
+                  </th>
+                ))
+              }
+              <th scope="col">Known for</th>
+            </tr>
+          </thead>
+          <tbody>
             {
-              ['Isotope', 'Protons', 'Neutrons', 'Natural abundance', 'Half-life'].map((label, i) => (
-                <th scope="col" class="whitespace-nowrap">
-                  <button type="button" class="sort-btn" data-col={i} data-type={i === 0 ? 'text' : 'number'}>
-                    {label}<span class="sort-icon" aria-hidden="true"></span>
-                  </button>
-                </th>
+              common.map((c) => (
+                <tr>
+                  <th scope="row" class="whitespace-nowrap" data-sort={c.name}>
+                    <a href={url(`/elements/${slugOf(c.el)}`)}><Spell text={c.name} /></a>{' '}
+                    <span class="font-normal text-mute" translate="no">({c.symbol})</span>
+                    {c.alias && <span class="block text-xs font-normal text-mute">{c.alias}</span>}
+                  </th>
+                  <td class="tabular-nums" data-sort={c.el.number}>{c.el.number}</td>
+                  <td class="tabular-nums" data-sort={c.mass - c.el.number}>{c.mass - c.el.number}</td>
+                  <td class="tabular-nums whitespace-nowrap" data-sort={c.abundance ?? ''}>{c.abundance === null ? 'Trace or none' : `${c.abundance}%`}</td>
+                  <td class="whitespace-nowrap" data-sort={c.halfLifeSeconds === Infinity ? 'Infinity' : c.halfLifeSeconds}>{c.halfLife ?? 'Stable'}</td>
+                  <td><Spell text={c.knownFor} /></td>
+                </tr>
               ))
             }
-            <th scope="col">Known for</th>
-          </tr>
-        </thead>
-        <tbody>
-          {
-            common.map((c) => (
-              <tr>
-                <th scope="row" class="font-medium whitespace-nowrap" data-sort={c.name}>
-                  <a href={url(`/elements/${slugOf(c.el)}`)}><Spell text={c.name} /></a>{' '}
-                  <span class="font-normal text-mute" translate="no">({c.symbol})</span>
-                  {c.alias && <span class="block text-xs font-normal text-mute">{c.alias}</span>}
-                </th>
-                <td class="tabular-nums" data-sort={c.el.number}>{c.el.number}</td>
-                <td class="tabular-nums" data-sort={c.mass - c.el.number}>{c.mass - c.el.number}</td>
-                <td class="tabular-nums whitespace-nowrap" data-sort={c.abundance ?? ''}>{c.abundance === null ? 'Trace or none' : `${c.abundance}%`}</td>
-                <td class="whitespace-nowrap" data-sort={c.halfLifeSeconds === Infinity ? 'Infinity' : c.halfLifeSeconds}>{c.halfLife ?? 'Stable'}</td>
-                <td><Spell text={c.knownFor} /></td>
-              </tr>
-            ))
-          }
-        </tbody>
-      </table>
-    </div>
-  </section>
+          </tbody>
+        </table>
+      </div>
+    </section>
 
-  <section class="mx-auto mt-16 max-w-[1200px] px-4 sm:px-6">
-    <p class="max-w-2xl text-pretty text-body">
-      Looking for an element that isn’t listed yet? Every <a class="text-ink underline underline-offset-3" href={url('/elements')}>element page</a>
-      {' '}shows its standard atomic weight, and the <a class="text-ink underline underline-offset-3" href={url('/articles/molar-mass-calculator')}>molar
+    <p class="ix-note">
+      Looking for an element that isn’t listed yet? Every <a href={url('/elements')}>element page</a>
+      {' '}shows its standard atomic weight, and the <a href={url('/articles/molar-mass-calculator')}>molar
       mass calculator</a> uses those weights for any formula.
     </p>
-  </section>
+  </div>
 </Layout>
 
 <style>
+  /* Isotopes index. Card, tile and table colours follow the Krypton hub article (isotope-article.css). */
+  .iso-index {
+    --ix-line: var(--color-hairline-soft);
+    --ix-line-soft: color-mix(in srgb, var(--color-hairline-soft) 60%, var(--color-canvas));
+    --ix-card: var(--color-canvas);
+    --ix-chip: color-mix(in srgb, var(--color-elevated) 30%, var(--color-canvas));
+    --ix-head: color-mix(in srgb, var(--color-link) 9%, var(--color-canvas));
+    --ix-hover: color-mix(in srgb, var(--color-link) 4%, var(--color-canvas));
+    --ix-track: color-mix(in srgb, var(--color-elevated) 70%, var(--color-canvas));
+    --ix-link: var(--color-link-deep);
+    --ix-tile-tint: 14%;
+    --ix-tile-ink: 58%;
+    --ix-tile-base: var(--color-canvas);
+    --ix-tile-mix: #000;
+  }
+  :global(:root[data-theme='dark']) .iso-index {
+    --ix-line: var(--color-hairline);
+    --ix-line-soft: var(--color-hairline);
+    --ix-card: var(--color-elevated);
+    --ix-chip: color-mix(in srgb, var(--color-hairline) 35%, var(--color-elevated));
+    --ix-head: color-mix(in srgb, var(--color-link) 16%, var(--color-elevated));
+    --ix-hover: color-mix(in srgb, var(--color-link) 7%, var(--color-elevated));
+    --ix-track: var(--color-hairline);
+    --ix-tile-tint: 18%;
+    --ix-tile-ink: 62%;
+    --ix-tile-base: var(--color-elevated);
+    --ix-tile-mix: #fff;
+  }
+
+  .ix-hero {
+    padding: 40px 0 30px;
+    border-bottom: 1px solid var(--ix-line);
+  }
+  .ix-title {
+    margin-top: 8px;
+    font-size: clamp(30px, 1.5rem + 1.6vw, 38px);
+    line-height: 1.15;
+    font-weight: 700;
+    letter-spacing: -1.6px;
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+  .ix-lead {
+    margin-top: 14px;
+    max-width: 760px;
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--color-body);
+    text-wrap: pretty;
+  }
+  .ix-h2 {
+    font-size: 23px;
+    line-height: 1.25;
+    font-weight: 600;
+    letter-spacing: -0.6px;
+    color: var(--color-ink);
+  }
+  .ix-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 28px 0 16px;
+  }
+  .ix-count {
+    margin-top: 2px;
+    font-size: 12.5px;
+    color: var(--color-mute);
+  }
+  .ix-search {
+    position: relative;
+    display: block;
+    width: 100%;
+    max-width: 280px;
+  }
+  .ix-search svg {
+    position: absolute;
+    top: 50%;
+    left: 12px;
+    width: 15px;
+    height: 15px;
+    translate: 0 -50%;
+    color: var(--color-mute);
+    pointer-events: none;
+  }
+  .ix-search input {
+    width: 100%;
+    height: 40px;
+    padding: 0 13px 0 34px;
+    border: 1px solid var(--ix-line);
+    border-radius: 8px;
+    background: var(--ix-card);
+    font-size: 14px;
+    color: var(--color-ink);
+    transition: border-color 0.15s;
+  }
+  .ix-search input::placeholder {
+    color: var(--color-mute);
+  }
+  .ix-search input:hover {
+    border-color: var(--color-mute);
+  }
+
+  .ix-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 16px;
+  }
+  @media (min-width: 1024px) {
+    .ix-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .ix-card {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    padding: 18px;
+    border: 1px solid var(--ix-line);
+    border-radius: 12px;
+    background: var(--ix-card);
+    transition: border-color 0.15s;
+  }
+  .ix-card:hover {
+    border-color: color-mix(in srgb, var(--color-ink) 25%, transparent);
+  }
+  .ix-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .ix-tile {
+    display: grid;
+    flex-shrink: 0;
+    width: 54px;
+    height: 60px;
+    place-content: center;
+    border: 1px solid color-mix(in srgb, var(--cat) 30%, transparent);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--cat) var(--ix-tile-tint), var(--ix-tile-base));
+    color: color-mix(in srgb, var(--cat) var(--ix-tile-ink), var(--ix-tile-mix));
+    text-align: center;
+    font-size: 23px;
+    line-height: 1.15;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  .ix-tile small {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+  .ix-card-title {
+    display: block;
+    font-size: 16px;
+    line-height: 1.35;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+    color: var(--color-ink);
+  }
+  a.ix-head:hover .ix-card-title {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .ix-card-meta {
+    display: block;
+    margin-top: 2px;
+    font-size: 12.5px;
+    color: var(--color-mute);
+  }
+  .ix-common {
+    margin: 16px 0 12px;
+    font-size: 12.5px;
+    color: var(--color-body);
+  }
+  .ix-common strong {
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .ix-bar {
+    display: block;
+    height: 5px;
+    margin-top: 7px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: var(--ix-track);
+  }
+  .ix-bar i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--color-link);
+  }
+  .ix-chips {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .ix-chips li {
+    display: flex;
+    min-width: 0;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 4px 7px;
+    border: 1px solid var(--ix-line-soft);
+    border-radius: 6px;
+    background: var(--ix-chip);
+    font-size: 11.5px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .ix-chips b {
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .ix-chips span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--color-mute);
+  }
+  .ix-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding-top: 11px;
+    border-top: 1px solid var(--ix-line-soft);
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+  .ix-links + .ix-links {
+    margin-top: 11px;
+  }
+  .ix-links a,
+  a.ix-links {
+    color: var(--ix-link);
+  }
+  .ix-links a:hover,
+  a.ix-article:hover span:first-child {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .ix-foot {
+    margin-top: auto;
+  }
+  .ix-card[hidden] {
+    display: none;
+  }
+  .ix-empty {
+    padding: 32px 0;
+    text-align: center;
+    color: var(--color-mute);
+  }
+
+  .ix-section {
+    margin-top: 48px;
+  }
+  .ix-text {
+    margin-top: 8px;
+    max-width: 780px;
+    color: var(--color-body);
+    text-wrap: pretty;
+  }
+  .ix-table-wrap {
+    margin-top: 18px;
+    overflow-x: auto;
+    border: 1px solid var(--ix-line);
+    border-radius: 12px;
+    background: var(--ix-card);
+    -webkit-overflow-scrolling: touch;
+  }
+  .ix-table {
+    width: 100%;
+    min-width: 850px;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    line-height: 1.45;
+    text-align: left;
+  }
+  .ix-table th,
+  .ix-table td {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--ix-line-soft);
+    vertical-align: top;
+  }
+  .ix-table thead th {
+    background: var(--ix-head);
+    border-bottom-color: var(--ix-line);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--color-ink);
+    white-space: nowrap;
+  }
+  .ix-table tbody th {
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .ix-table tbody th a {
+    color: var(--ix-link);
+  }
+  .ix-table tbody th a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .ix-table tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+  .ix-table tbody tr:hover > * {
+    background: var(--ix-hover);
+  }
+  .ix-table td {
+    color: var(--color-body);
+  }
+
+  .ix-note {
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid var(--ix-line);
+    color: var(--color-body);
+    text-wrap: pretty;
+  }
+  .ix-note a {
+    color: var(--ix-link);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  }
+
+  @media (max-width: 639px) {
+    .ix-hero {
+      padding-top: 28px;
+    }
+    .ix-toolbar {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .ix-search {
+      max-width: none;
+    }
+  }
+
   .sort-btn {
     display: inline-flex;
     align-items: center;
@@ -281,4 +632,21 @@ const jsonLd = [
       });
     }
   }
+
+  /** Search: filters the element cards by name, symbol or atomic number. */
+  const search = document.querySelector<HTMLInputElement>('[data-search]');
+  const cardEls = [...document.querySelectorAll<HTMLElement>('[data-search-text]')];
+  const count = document.querySelector<HTMLElement>('[data-count]');
+  const empty = document.querySelector<HTMLElement>('[data-empty]');
+  search?.addEventListener('input', () => {
+    const q = search.value.trim().toLowerCase();
+    let shown = 0;
+    for (const card of cardEls) {
+      const hit = !q || card.dataset.searchText!.includes(q);
+      card.hidden = !hit;
+      if (hit) shown++;
+    }
+    if (count) count.textContent = `${shown} ${shown === 1 ? 'element' : 'elements'}`;
+    if (empty) empty.hidden = shown > 0;
+  });
 </script>
