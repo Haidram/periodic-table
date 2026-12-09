@@ -112,23 +112,18 @@ const jsonLd = [
         );
         return (
           <li class:list={['relative flex flex-col rounded-md border p-5', hub ? 'border-hairline bg-elevated transition-colors hover:border-ink/30' : 'border-dashed border-hairline bg-canvas']}>
-            <span
-              class:list={[
-                'absolute top-4 right-4 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium',
-                hub ? 'border-hairline bg-canvas text-ink' : 'border-hairline text-mute',
-              ]}
-            >
-              {hub && (
+            {hub && (
+              <span class="absolute top-4 right-4 inline-flex items-center gap-1 rounded-full border border-hairline bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink">
                 <svg class="size-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
                   <path d="M4 1.75h5.5L12.25 4.5v9.75H4z" /><path d="M6.25 7.5h3.5M6.25 10.25h3.5" />
                 </svg>
-              )}
-              {hub ? 'Article' : 'Coming soon'}
-            </span>
+                Article
+              </span>
+            )}
             {hub ? (
               <a href={url(hubPath(hub))} class="group flex items-center gap-4 pr-20">{heading}</a>
             ) : (
-              <div class="flex items-center gap-4 pr-24">{heading}</div>
+              <div class="flex items-center gap-4">{heading}</div>
             )}
             <p class="mt-4 text-sm text-pretty text-body">
               Most common: <Spell text={`${el.name}-${main.mass}`} /> <span translate="no">({sup(String(main.mass))}{el.symbol})</span>, {main.abundance}%.
@@ -156,16 +151,14 @@ const jsonLd = [
                 ))}
               </p>
             )}
-            <div class="mt-auto pt-4">
-              {hub ? (
+            {hub && (
+              <div class="mt-auto pt-4">
                 <a href={url(hubPath(hub))} class="group flex items-center justify-between gap-3 border-t border-hairline pt-3 text-sm font-medium text-ink">
                   <span>Read the article: <Spell text={el.name.toLowerCase()} /> isotopes</span>
                   <span class="text-mute transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true">→</span>
                 </a>
-              ) : (
-                <p class="border-t border-dashed border-hairline pt-3 text-sm text-mute">Full article coming soon</p>
-              )}
-            </div>
+              </div>
+            )}
           </li>
         );
       })
