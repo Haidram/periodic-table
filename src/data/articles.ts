@@ -13,6 +13,8 @@ export interface Article {
   tag: string;
   /** ISO date. */
   published: string;
+  /** ISO date of the last real content change; omit if never revised. Sent to search engines as the sitemap's lastmod. */
+  updated?: string;
   author: string;
 }
 

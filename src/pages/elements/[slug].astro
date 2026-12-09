@@ -26,6 +26,7 @@ import { Image, getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import { photos } from '../../data/photos';
 import { fieldGuide } from '../../data/fieldguide';
+import { charges, formatCharges } from '../../data/charges';
 
 const photoFiles = import.meta.glob<{ default: ImageMetadata }>('../../assets/elements/*.{jpg,png}', { eager: true });
 
@@ -51,7 +52,7 @@ const sup = supply[el.symbol];
 const otherShare = sup ? 100 - sup.shares.reduce((sum, [, p]) => sum + p, 0) : 0;
 
 const blk = block(el);
-type Fact = { k: string; v?: string; m?: [MeasureKind, number | null]; abbr?: { short: string; full: string; suffix?: string } };
+type Fact = { k: string; v?: string; m?: [MeasureKind, number | null]; abbr?: { short: string; full: string; suffix?: string }; href?: string };
 const facts: Fact[] = [
   { k: 'Atomic number', v: String(el.number) },
   { k: 'Atomic mass', v: `${formatMass(el.mass)} `, abbr: ABBR.u },
@@ -62,6 +63,7 @@ const facts: Fact[] = [
   { k: 'Density', m: ['density', el.density] },
   { k: 'Melting point', m: ['temp', el.melt] },
   { k: 'Boiling point', m: ['temp', el.boil] },
+  { k: 'Common charges', v: formatCharges(charges[el.symbol]), href: '/articles/element-charges' },
   { k: 'Electronegativity', v: el.electronegativity === null ? '—' : `${el.electronegativity} (Pauling)` },
   { k: 'Discovered', v: el.discovered },
   { k: 'Category', v: cat.label },
@@ -101,6 +103,13 @@ const ogImage = ogPhoto
     }
   : undefined;
 const isoHub = hubFor(el.symbol);
+
+/** Guides that cover this element, linked under Properties. */
+const guides = [
+  { href: '/articles/element-charges', text: 'Ion charge chart: common charges of every element' },
+  { href: '/articles/molar-mass-calculator', text: `Molar mass calculator: work out formulas that contain ${el.name.toLowerCase()}` },
+  ...(el.number <= 20 ? [{ href: '/articles/first-20-elements', text: 'Easy trick to memorise the first 20 elements' }] : []),
+];
 ---
 
 <Layout title={`${el.name} (${el.symbol}): Atomic Mass, Charges & Facts`} description={description} jsonLd={jsonLd} image={ogImage} ogType="article">
@@ -225,7 +234,7 @@ const isoHub = hubFor(el.symbol);
                   {f.k === 'State at' && <>{' '}<Measure kind="temp" value={293.15} /></>}
                 </dt>
                 <dd class="text-right font-medium tabular-nums text-ink">
-                  {f.v}
+                  {f.href ? <a href={url(f.href)} class="underline decoration-hairline underline-offset-4 hover:decoration-ink">{f.v}</a> : f.v}
                   {f.abbr && <abbr title={f.abbr.full}>{f.abbr.short}</abbr>}
                   {f.m && <Measure kind={f.m[0]} value={f.m[1]} />}
                 </dd>
@@ -244,6 +253,14 @@ const isoHub = hubFor(el.symbol);
               <span aria-hidden="true">→</span>
             </a>
           )
+        }
+        {
+          guides.map((g) => (
+            <a href={url(g.href)} class="flex items-center justify-between gap-4 border-t border-hairline px-6 py-3 text-sm font-medium text-ink hover:underline">
+              <span><Spell text={g.text} /></span>
+              <span aria-hidden="true">→</span>
+            </a>
+          ))
         }
       </section>
 
