@@ -1,9 +1,14 @@
 ---
 /**
- * One memory trick: the sentence as word chips, the elements as tiles, a
- * detail panel for the selected element with Previous / Next, and the full
- * word → symbol → element table underneath. Works without JS (first element
- * shown, table always visible); the script adds selection and keyboard nav.
+ * One memory trick on the Learn page: the sentence, its words and element cards,
+ * a detail panel for the selected element with Previous / Next and a progress bar,
+ * the word → symbol → element table, the set highlighted on a mini periodic table,
+ * and links to the neighbouring tricks.
+ *
+ * The section uses `display: contents`, so its four blocks (.mn-ex, .mn-mapping,
+ * .mn-where, .mn-pager) are laid out by the Learn page's workspace grid, next to the
+ * shared lesson sidebar. Works without JS (first element shown, table always
+ * visible); the script adds selection and keyboard navigation.
  */
 import { CATEGORIES, elements, formatMass, position, slugOf, url } from '../lib/elements';
 import { MNEMONICS, MNEMONIC_LANGS, markCue, type MnemonicSet } from '../data/mnemonics';
@@ -33,88 +38,87 @@ for (const other of MNEMONICS) {
 }
 
 const headingId = `${set.id}-title`;
+const pct = (i: number) => `${((i + 1) / total) * 100}%`;
 ---
 
-<section id={set.id} class="mn" data-mn data-mn-lang={set.lang} aria-labelledby={headingId}>
-  <h3 id={headingId} class="text-xl font-semibold tracking-[-0.4px] md:text-2xl md:tracking-[-0.8px]"><Spell text={set.title} /></h3>
-  <p class="mt-2 text-base text-body">
-    <span class="font-semibold text-ink">Trick:</span>{' '}
-    <span class="text-ink" lang={lang}>{set.sentence}</span>
-  </p>
+<section id={set.id} class="mn" data-mn data-mn-lang={set.lang} data-mn-group={set.section} aria-labelledby={headingId} style={`--cols:${total}`}>
+  <!-- Workspace: sentence, words, cards, detail, progress, Previous / Next -->
+  <div class="mn-ex">
+    <div class="mn-inner">
+      <p class="mn-label">Periodic table memory tricks</p>
+      <h3 id={headingId} class="mn-title"><Spell text={set.title} /></h3>
+      <p class="mn-trick">
+        <span class="mn-trick-k">Trick:</span>{' '}
+        <span lang={lang}>{set.sentence}</span>
+      </p>
 
-  <div class="mt-5 rounded-lg border border-hairline bg-elevated p-4 shadow-whisper sm:p-6">
-    <p class="eyebrow">Periodic table memory tricks</p>
-
-    <!-- Word chips -->
-    <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Memory words">
-      {
-        items.map((it, i) => (
-          <button
-            type="button"
-            class="mn-chip"
-            style={`--cat:${it.cat.color}`}
-            data-i={i}
-            aria-pressed={i === 0 ? 'true' : 'false'}
-            aria-label={`${it.cue.word}: ${it.el.name}`}
-            lang={lang}
-          >
-            {it.cue.word}
-          </button>
-        ))
-      }
+      <div class="mn-scroll">
+        <div class="mn-words" role="group" aria-label="Memory words">
+          {
+            items.map((it, i) => (
+              <button
+                type="button"
+                class="mn-chip"
+                data-i={i}
+                aria-pressed={i === 0 ? 'true' : 'false'}
+                aria-label={`${it.cue.word}: ${it.el.name}`}
+                lang={lang}
+              >
+                {it.cue.word}
+              </button>
+            ))
+          }
+        </div>
+        <div class="mn-tiles" role="group" aria-label="Elements">
+          {
+            items.map((it, i) => (
+              <button
+                type="button"
+                class="mn-tile"
+                style={`--cat:${it.cat.color}`}
+                data-i={i}
+                aria-pressed={i === 0 ? 'true' : 'false'}
+                aria-label={`${it.el.name}, ${it.el.symbol}, atomic number ${it.el.number}`}
+              >
+                <span class="mn-tile-n">{it.el.number}</span>
+                <span class="mn-tile-s" translate="no">{it.el.symbol}</span>
+                <span class="mn-tile-name"><Spell text={it.el.name} /></span>
+                <span class="mn-tile-m">{formatMass(it.el.mass)}</span>
+              </button>
+            ))
+          }
+        </div>
+      </div>
     </div>
-
-    <!-- Element tiles -->
-    <div class="mn-tiles mt-3 grid gap-2" role="group" aria-label="Elements">
-      {
-        items.map((it, i) => (
-          <button
-            type="button"
-            class="mn-tile"
-            style={`--cat:${it.cat.color}`}
-            data-i={i}
-            aria-pressed={i === 0 ? 'true' : 'false'}
-            aria-label={`${it.el.name}, ${it.el.symbol}, atomic number ${it.el.number}`}
-          >
-            <span class="font-mono text-[11px] text-mute tabular-nums sm:text-xs">{it.el.number}</span>
-            <span class="text-xl font-semibold tracking-[-0.6px] sm:text-2xl" translate="no">{it.el.symbol}</span>
-            <span class="font-mono text-[10px] text-body tabular-nums sm:text-[11px]">{formatMass(it.el.mass)}</span>
-          </button>
-        ))
-      }
-    </div>
-
-    <hr class="my-5 border-hairline" />
 
     <!-- Detail for the selected element -->
-    <div aria-live="polite">
+    <div class="mn-detail" aria-live="polite">
       {
         items.map((it, i) => (
-          <div class="flex items-start gap-4" data-panel={i} hidden={i !== 0}>
+          <div class="mn-detail-row" data-panel={i} hidden={i !== 0}>
             <div class="mn-big" style={`--cat:${it.cat.color}`} aria-hidden="true">
-              <span class="font-mono text-xs tabular-nums">{it.el.number}</span>
-              <span class="text-[34px] leading-none font-semibold tracking-[-1.4px]" translate="no">{it.el.symbol}</span>
-              <span class="font-mono text-[11px] tabular-nums">{formatMass(it.el.mass)}</span>
+              <span class="mn-tile-n">{it.el.number}</span>
+              <span class="mn-big-s" translate="no">{it.el.symbol}</span>
+              <span class="mn-tile-m">{formatMass(it.el.mass)}</span>
             </div>
             <div class="min-w-0 flex-1">
-              <p class="text-lg font-semibold tracking-[-0.4px] md:text-xl">
+              <p class="text-lg font-semibold tracking-[-0.4px] text-ink md:text-xl">
                 <Spell text={it.el.name} />
               </p>
-              <p class="mt-1 text-base text-ink">
+              <p class="mt-1 text-[15px] text-ink">
                 Mnemonic word:{' '}
                 <span class="font-semibold" lang={lang}>{it.cue.word}</span>
-                {it.cue.approx && (
-                  <span class="ml-1.5 inline-block rounded-full border border-hairline px-2 py-px align-[2px] text-[11px] text-body">
-                    sounds like {it.el.symbol}
-                  </span>
-                )}
+                {it.cue.approx && <span class="mn-approx">sounds like {it.el.symbol}</span>}
               </p>
-              <p class="mt-1 text-sm text-body">Atomic number: {it.el.number}</p>
-              <p class="mt-0.5 flex items-center gap-1.5 text-sm text-body">
-                <span class="size-2 shrink-0 rounded-full" style={`background:${it.cat.color}`} aria-hidden="true" />
-                {set.place} · {it.cat.label}
+              <p class="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm text-body">
+                <span>Atomic number: {it.el.number}</span>
+                <span aria-hidden="true">·</span>
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="size-2 shrink-0 rounded-full" style={`background:${it.cat.color}`} aria-hidden="true" />
+                  {set.place} · {it.cat.label}
+                </span>
               </p>
-              <a href={it.href} class="mt-2 inline-flex text-sm font-medium text-link hover:underline">
+              <a href={it.href} class="mn-link mt-2 inline-flex text-sm font-medium hover:underline">
                 Open <Spell text={it.el.name} /> profile →
               </a>
             </div>
@@ -123,13 +127,17 @@ const headingId = `${set.id}-title`;
       }
     </div>
 
+    <div class="mn-progress" role="progressbar" aria-label="Position in this trick" aria-valuemin="1" aria-valuemax={total} aria-valuenow="1">
+      <i data-bar style={`width:${pct(0)}`}></i>
+    </div>
+
     <!-- Previous / Next -->
-    <div class="mt-5 flex items-center justify-between gap-3">
+    <div class="flex items-center justify-between gap-3">
       <button type="button" class="mn-nav" data-step="-1" disabled>
         <svg viewBox="0 0 16 16" class="size-4" fill="none" aria-hidden="true"><path d="m10 3-5 5 5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
         Previous
       </button>
-      <p class="font-mono text-sm text-body tabular-nums"><span data-pos>1</span> of {total}</p>
+      <p class="text-sm text-mute tabular-nums"><span data-pos class="font-medium text-ink">1</span> of {total}</p>
       <button type="button" class="mn-nav" data-step="1" disabled={total < 2}>
         Next
         <svg viewBox="0 0 16 16" class="size-4" fill="none" aria-hidden="true"><path d="m6 3 5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
@@ -138,47 +146,56 @@ const headingId = `${set.id}-title`;
   </div>
 
   <!-- Full breakdown -->
-  <div class="mt-4 overflow-x-auto">
-    <table class="w-full min-w-[420px] text-left text-sm">
-      <caption class="sr-only"><Spell text={set.title} />: memory word, symbol and element</caption>
-      <thead>
-        <tr class="border-b border-hairline">
-          <th scope="col" class="py-2.5 pr-4 font-semibold">Word</th>
-          <th scope="col" class="py-2.5 pr-4 font-semibold">Symbol</th>
-          <th scope="col" class="py-2.5 font-semibold">Element</th>
-        </tr>
-      </thead>
-      <tbody>
-        {
-          items.map((it, i) => (
-            <tr class="mn-row border-b border-hairline-soft" data-i={i} data-active={i === 0 ? '' : undefined}>
-              <td class="py-2.5 pr-4 text-body" lang={lang}>
-                {it.parts.map((p) => (p.hit ? <b class="font-semibold text-ink">{p.text}</b> : p.text))}
-              </td>
-              <td class="py-2.5 pr-4 font-medium text-ink" translate="no">{it.el.symbol}</td>
-              <td class="py-2.5">
-                <a href={it.href} class="text-ink hover:underline"><Spell text={it.el.name} /></a>
-              </td>
-            </tr>
-          ))
-        }
-      </tbody>
-    </table>
+  <div class="mn-mapping l-panel">
+    <h4 class="l-panel-title">Word-to-element mapping</h4>
+    <div class="overflow-x-auto">
+      <table class="mn-table">
+        <caption class="sr-only"><Spell text={set.title} />: memory word, symbol and element</caption>
+        <thead>
+          <tr>
+            <th scope="col">Word</th>
+            <th scope="col">Symbol</th>
+            <th scope="col">Element</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            items.map((it, i) => (
+              <tr class="mn-row" data-i={i} data-active={i === 0 ? '' : undefined}>
+                <td class="text-body" lang={lang}>
+                  {it.parts.map((p) => (p.hit ? <b class="font-semibold text-ink">{p.text}</b> : p.text))}
+                </td>
+                <td class="font-medium text-ink" translate="no">{it.el.symbol}</td>
+                <td>
+                  <a href={it.href} class="text-ink hover:underline"><Spell text={it.el.name} /></a>
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    {set.note && <p class="mn-note">{set.note}</p>}
   </div>
-  {set.note && <p class="mt-3 text-sm text-mute">{set.note}</p>}
 
   <!-- Where the set sits on the table -->
-  <div class="mt-6 rounded-md border border-hairline bg-elevated p-4 sm:p-6">
-    <p class="eyebrow">Where It Sits</p>
-    <p class="mt-2 text-sm text-body">{set.place} highlighted on the periodic table. The selected element is shown in black. Click an element from another group or series to open its trick.</p>
-    <div class="mt-4 overflow-x-auto">
-      <div class="mn-map grid w-full min-w-[420px] grid-cols-18 gap-[3px]" aria-hidden="true">
+  <div class="mn-where l-panel">
+    <h4 class="l-panel-title">Where it sits</h4>
+    <p class="l-panel-sub">{set.place} highlighted on the periodic table. The selected element is outlined. Click an element from another group or series to open its trick.</p>
+    <div class="mn-map-scroll">
+      <div class="mn-map" aria-hidden="true">
         {
           elements.map((e) => {
             const p = position(e);
             const i = memberIndex.get(e.number);
             const style = `grid-row:${p.row};grid-column:${p.col}`;
             const other = otherTrick.get(e.symbol);
+            const inner = (
+              <>
+                <span class="mn-cell-n">{e.number}</span>
+                <span>{e.symbol}</span>
+              </>
+            );
             return i === undefined ? (
               other ? (
                 <a
@@ -191,11 +208,11 @@ const headingId = `${set.id}-title`;
                   title={`${e.name}: open the ${other.set.short} trick`}
                   translate="no"
                 >
-                  {e.symbol}
+                  {inner}
                 </a>
               ) : (
                 <a href={url(`/elements/${slugOf(e)}`)} tabindex="-1" class="mn-cell" style={style} title={e.name} translate="no">
-                  {e.symbol}
+                  {inner}
                 </a>
               )
             ) : (
@@ -210,7 +227,7 @@ const headingId = `${set.id}-title`;
                 title={e.name}
                 translate="no"
               >
-                {e.symbol}
+                {inner}
               </button>
             );
           })
@@ -222,19 +239,19 @@ const headingId = `${set.id}-title`;
   <!-- Previous / next trick -->
   {
     (prev || next) && (
-      <nav class="mt-4 grid gap-4 sm:grid-cols-2" aria-label="Other memory tricks">
+      <nav class="mn-pager" aria-label="Other memory tricks">
         {prev ? (
-          <a href={`#${prev.id}`} data-mn-link={prev.id} class="rounded-md border border-hairline bg-elevated p-5 transition-colors hover:border-ink/30">
+          <a href={`#${prev.id}`} data-mn-link={prev.id} class="mn-pager-link">
             <span class="text-xs text-mute">← Previous trick</span>
-            <span class="mt-1 block font-semibold"><Spell text={prev.title} /></span>
+            <span class="mt-0.5 block font-semibold text-ink"><Spell text={prev.title} /></span>
           </a>
         ) : (
           <span class="hidden sm:block" />
         )}
         {next && (
-          <a href={`#${next.id}`} data-mn-link={next.id} class="rounded-md border border-hairline bg-elevated p-5 text-right transition-colors hover:border-ink/30">
+          <a href={`#${next.id}`} data-mn-link={next.id} class="mn-pager-link text-right">
             <span class="text-xs text-mute">Next trick →</span>
-            <span class="mt-1 block font-semibold"><Spell text={next.title} /></span>
+            <span class="mt-0.5 block font-semibold text-ink"><Spell text={next.title} /></span>
           </a>
         )}
       </nav>
@@ -243,82 +260,337 @@ const headingId = `${set.id}-title`;
 </section>
 
 <style>
-  .mn-chip {
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--color-hairline);
-    background: var(--color-canvas);
-    padding: 6px 12px;
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--color-ink);
-    transition: background-color 0.15s, border-color 0.15s;
+  /* The Learn page's workspace grid places these blocks; see learn.astro. */
+  .mn {
+    display: contents;
   }
-  .mn-chip:hover {
-    border-color: var(--color-mute);
-  }
-  .mn-chip[aria-pressed='true'] {
-    background: color-mix(in srgb, var(--cat) var(--cat-tint-strong), var(--color-elevated));
-    border-color: var(--cat);
+  .mn[hidden] {
+    display: none;
   }
 
-  .mn-tiles {
-    grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+  .mn-ex {
+    grid-area: ex;
+    min-width: 0;
+    padding: 22px;
+    background: var(--l-surface);
+    border: 1px solid var(--l-line);
+    border-radius: 0 18px 18px 0;
   }
-  .mn-tile {
+  .mn-inner {
+    padding: 18px;
+    border-radius: 14px;
+    border: 1px solid var(--l-line-soft);
+    background: var(--l-soft);
+  }
+  .mn-label {
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--l-label);
+  }
+  .mn-title {
+    margin-top: 6px;
+    font-size: 17px;
+    line-height: 24px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+    color: var(--color-ink);
+  }
+  .mn-trick {
+    margin: 8px 0 18px;
+    font-size: clamp(18px, 2vw, 23px);
+    line-height: 1.4;
+    font-weight: 600;
+    letter-spacing: -0.45px;
+    color: var(--l-accent-ink);
+    text-wrap: balance;
+  }
+  .mn-trick-k {
+    color: var(--color-mute);
+    font-weight: 500;
+  }
+
+  /* Words sit directly above their element cards; both scroll together when narrow. */
+  .mn-scroll {
+    overflow-x: auto;
+    margin: 0 -4px;
+    padding: 2px 4px 4px;
+  }
+  .mn-words,
+  .mn-tiles {
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr));
+    gap: 10px;
+    min-width: calc(var(--cols, 5) * 64px);
+  }
+  .mn-tiles {
+    margin-top: 10px;
+  }
+
+  .mn-chip {
+    min-height: 40px;
+    padding: 7px 4px;
+    border-radius: 10px;
+    border: 1px solid var(--l-line);
+    background: var(--l-surface);
+    font-size: 14px;
+    font-weight: 550;
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .mn-chip:hover {
+    border-color: var(--l-line-strong);
+  }
+  .mn-chip[aria-pressed='true'] {
+    background: var(--l-accent-soft);
+    border-color: var(--l-accent-line);
+    color: var(--l-accent-ink);
+  }
+
+  .mn-tile,
+  .mn-big {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    gap: 4px;
-    min-height: 92px;
-    padding: 8px 4px;
-    border-radius: var(--radius-sm);
-    border: 1px solid transparent;
-    background: color-mix(in srgb, var(--cat) var(--cat-tint), var(--color-canvas));
-    box-shadow: inset 0 2px 0 var(--cat);
+    min-width: 0;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--cat) var(--l-cat-line), var(--l-tile-base));
+    background: color-mix(in srgb, var(--cat) var(--l-cat-fill), var(--l-tile-base));
     color: var(--color-ink);
-    transition: transform 0.15s, background-color 0.15s, border-color 0.15s;
+  }
+  .mn-tile {
+    min-height: 104px;
+    padding: 22px 4px 8px;
+    transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
   }
   .mn-tile:hover {
     transform: translateY(-2px);
   }
   .mn-tile[aria-pressed='true'] {
-    background: color-mix(in srgb, var(--cat) calc(var(--cat-tint-strong) + 10%), var(--color-canvas));
-    border-color: var(--cat);
-    box-shadow: inset 0 3px 0 var(--cat);
+    border-color: var(--l-accent);
+    box-shadow: 0 0 0 1px var(--l-accent), 0 0 0 4px var(--l-accent-ring);
+  }
+  /* Dark: accent blue is too close to transition-metal tiles, so the selection uses ink. */
+  :global(:root[data-theme='dark']) .mn-tile[aria-pressed='true'] {
+    border-color: var(--color-ink);
+    box-shadow: 0 0 0 1px var(--color-ink), 0 0 0 4px rgb(255 255 255 / 0.12);
+  }
+  :global(:root[data-theme='dark']) .mn-cell[data-member][data-active] {
+    border-color: var(--color-ink);
+    box-shadow: inset 0 0 0 1px var(--color-ink);
+  }
+  .mn-tile-n {
+    position: absolute;
+    top: 6px;
+    left: 9px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-body);
+    font-variant-numeric: tabular-nums;
+  }
+  .mn-tile-s {
+    font-size: 30px;
+    line-height: 1.1;
+    font-weight: 600;
+    letter-spacing: -0.8px;
+  }
+  .mn-tile-name {
+    max-width: 100%;
+    margin-top: 2px;
+    padding: 0 2px;
+    font-size: 11.5px;
+    line-height: 15px;
+    color: var(--color-body);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mn-tile-m {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--color-mute);
+    font-variant-numeric: tabular-nums;
   }
 
-  /* Light theme: tiles sit on a grey card, so give them a visible edge. */
-  :global(:root:not([data-theme='dark'])) .mn-tile,
-  :global(:root:not([data-theme='dark'])) .mn-big {
-    border: 1px solid color-mix(in srgb, var(--cat) 55%, var(--color-hairline));
+  .mn-detail {
+    margin: 16px 0;
+    padding: 16px 18px;
+    border-radius: 14px;
+    border: 1px solid var(--l-line-soft);
+    background: var(--l-soft);
   }
-  :global(:root:not([data-theme='dark'])) .mn-tile[aria-pressed='true'] {
-    border-color: var(--cat);
-    outline: 1px solid var(--cat);
+  .mn-detail-row {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  .mn-detail-row[hidden] {
+    display: none;
+  }
+  .mn-big {
+    flex-shrink: 0;
+    justify-content: flex-end;
+    width: 92px;
+    height: 92px;
+    padding: 8px 4px;
+  }
+  .mn-big-s {
+    font-size: 34px;
+    line-height: 1.15;
+    font-weight: 600;
+    letter-spacing: -1.2px;
+  }
+  .mn-approx {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 0 8px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--l-line);
+    font-size: 11px;
+    line-height: 18px;
+    color: var(--color-body);
+    vertical-align: 2px;
+  }
+  .mn-link {
+    color: var(--l-accent-ink);
   }
 
+  .mn-progress {
+    height: 4px;
+    margin-bottom: 14px;
+    border-radius: 9px;
+    background: var(--l-line-soft);
+    overflow: hidden;
+  }
+  .mn-progress i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--l-accent);
+    transition: width 0.2s;
+  }
+
+  .mn-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 10px;
+    border: 1px solid var(--l-line);
+    background: var(--l-surface);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-ink);
+    transition: border-color 0.15s, opacity 0.15s;
+  }
+  .mn-nav:hover:not(:disabled) {
+    border-color: var(--l-line-strong);
+  }
+  .mn-nav:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  /* Mapping table */
+  .mn-mapping.l-panel {
+    grid-area: mapping;
+    margin-top: 26px;
+    padding: 0;
+    overflow: hidden;
+  }
+  .mn-mapping .l-panel-title {
+    padding: 18px 24px 14px;
+  }
+  .mn-table {
+    width: 100%;
+    min-width: 260px;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 14px;
+  }
+  .mn-table th {
+    padding: 10px 24px;
+    background: var(--l-soft);
+    border-top: 1px solid var(--l-line-soft);
+    border-bottom: 1px solid var(--l-line-soft);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-body);
+  }
+  .mn-table td {
+    padding: 11px 24px;
+    border-bottom: 1px solid var(--l-line-soft);
+  }
+  .mn-table tr:last-child td {
+    border-bottom: 0;
+  }
+  .mn-row {
+    cursor: pointer;
+    transition: background-color 0.15s;
+  }
+  .mn-row:hover {
+    background: var(--l-soft);
+  }
+  .mn-row[data-active] {
+    background: var(--l-accent-soft);
+  }
+  .mn-row[data-active] td:first-child {
+    box-shadow: inset 3px 0 var(--l-accent);
+  }
+  .mn-note {
+    padding: 12px 24px 16px;
+    border-top: 1px solid var(--l-line-soft);
+    font-size: 13px;
+    color: var(--color-mute);
+  }
+
+  /* Mini periodic table */
+  .mn-where {
+    grid-area: where;
+    margin-top: 26px;
+  }
+  .mn-map-scroll {
+    margin-top: 14px;
+    overflow-x: auto;
+    padding: 4px 0;
+  }
   .mn-map {
-    grid-template-rows: repeat(7, auto) 6px repeat(2, auto);
+    display: grid;
+    grid-template-columns: repeat(18, minmax(30px, 1fr));
+    grid-template-rows: repeat(7, auto) 8px repeat(2, auto);
+    gap: 3px;
+    min-width: 640px;
+    max-width: 980px;
+    margin: 0 auto;
   }
   .mn-cell {
     display: grid;
-    aspect-ratio: 1;
-    place-items: center;
-    border-radius: 3px;
-    background: var(--color-hairline-soft);
-    font-size: 9px;
+    place-content: center;
+    aspect-ratio: 1.15;
+    padding: 1px;
+    border-radius: 5px;
+    border: 1px solid var(--l-line-soft);
+    background: var(--l-soft);
+    font-size: 12px;
+    line-height: 1.1;
     font-weight: 500;
+    text-align: center;
     color: var(--color-mute);
-    transition: background-color 0.15s, color 0.15s;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
   }
-  @media (min-width: 640px) {
-    .mn-cell {
-      font-size: 12px;
-    }
+  .mn-cell-n {
+    font-size: 8.5px;
+    opacity: 0.75;
+    font-variant-numeric: tabular-nums;
   }
   a.mn-cell:hover {
-    background: var(--color-hairline);
+    border-color: var(--l-line-strong);
     color: var(--color-ink);
   }
   /* Covered by another trick: a little darker, and a ring on hover hints it jumps there. */
@@ -330,65 +602,110 @@ const headingId = `${set.id}-title`;
   }
   .mn-cell[data-member] {
     cursor: pointer;
-    background: color-mix(in srgb, var(--cat) 45%, var(--color-elevated));
-    box-shadow: inset 0 0 0 1px var(--cat);
+    border-color: color-mix(in srgb, var(--cat) var(--l-cat-line), var(--l-tile-base));
+    background: color-mix(in srgb, var(--cat) var(--l-cat-fill), var(--l-tile-base));
     color: var(--color-ink);
     font-weight: 600;
   }
   .mn-cell[data-member][data-active] {
-    background: var(--color-ink);
-    box-shadow: none;
-    color: var(--color-on-ink);
+    border-color: var(--l-accent);
+    box-shadow: inset 0 0 0 1px var(--l-accent), 0 0 0 2px var(--l-accent-ring);
+    position: relative;
+    z-index: 1;
   }
 
-  .mn-big {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: space-between;
-    flex-shrink: 0;
-    width: 104px;
-    height: 104px;
-    padding: 10px 6px;
-    border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--cat) var(--cat-tint-strong), var(--color-canvas));
-    box-shadow: inset 0 3px 0 var(--cat);
-    color: var(--color-ink);
+  .mn-pager {
+    grid-area: pager;
+    display: grid;
+    gap: 12px;
+    margin-top: 18px;
+  }
+  @media (min-width: 640px) {
+    .mn-pager {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .mn-pager-link {
+    padding: 14px 18px;
+    border-radius: 14px;
+    border: 1px solid var(--l-line);
+    background: var(--l-surface);
+    transition: border-color 0.15s;
+  }
+  .mn-pager-link:hover {
+    border-color: var(--l-line-strong);
   }
 
-  .mn-nav {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 40px;
-    padding: 0 16px;
-    border-radius: var(--radius-pill);
-    border: 1px solid var(--color-hairline);
-    background: var(--color-canvas);
-    font-size: 15px;
-    font-weight: 500;
-    color: var(--color-ink);
-    transition: border-color 0.15s, opacity 0.15s;
+  @media (max-width: 899px) {
+    .mn-ex {
+      border-radius: 0 0 18px 18px;
+    }
   }
-  .mn-nav:hover:not(:disabled) {
-    border-color: var(--color-mute);
-  }
-  .mn-nav:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
-
-  .mn-row {
-    cursor: pointer;
-    transition: background-color 0.15s;
-  }
-  .mn-row[data-active] {
-    background: var(--color-elevated);
+  @media (max-width: 639px) {
+    .mn-ex {
+      padding: 12px;
+    }
+    .mn-inner {
+      padding: 12px;
+    }
+    .mn-words,
+    .mn-tiles {
+      gap: 6px;
+      min-width: calc(var(--cols, 5) * 58px);
+    }
+    .mn-chip {
+      font-size: 13px;
+      min-height: 44px;
+    }
+    .mn-tile {
+      min-height: 92px;
+      padding-top: 20px;
+    }
+    .mn-tile-s {
+      font-size: 24px;
+    }
+    .mn-tile-name {
+      font-size: 10px;
+    }
+    .mn-tile-n {
+      left: 6px;
+      font-size: 10px;
+    }
+    .mn-detail {
+      padding: 12px;
+    }
+    .mn-detail-row {
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .mn-big {
+      width: 76px;
+      height: 76px;
+    }
+    .mn-big-s {
+      font-size: 28px;
+    }
+    .mn-mapping .l-panel-title {
+      padding: 16px 14px 12px;
+    }
+    .mn-table th,
+    .mn-table td {
+      padding-left: 14px;
+      padding-right: 14px;
+    }
+    .mn-note {
+      padding: 12px 14px 14px;
+    }
+    .mn-mapping,
+    .mn-where {
+      margin-top: 18px;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .mn-tile,
-    .mn-tile:hover {
+    .mn-tile:hover,
+    .mn-progress i {
       transition: none;
       transform: none;
     }
@@ -405,6 +722,8 @@ const headingId = `${set.id}-title`;
     const prev = root.querySelector<HTMLButtonElement>('[data-step="-1"]')!;
     const next = root.querySelector<HTMLButtonElement>('[data-step="1"]')!;
     const pos = root.querySelector<HTMLElement>('[data-pos]')!;
+    const bar = root.querySelector<HTMLElement>('[data-bar]')!;
+    const progress = bar.parentElement!;
     const total = panels.length;
     let current = 0;
 
@@ -417,7 +736,13 @@ const headingId = `${set.id}-title`;
       prev.disabled = current === 0;
       next.disabled = current === total - 1;
       pos.textContent = String(current + 1);
-      focus?.[current]?.focus();
+      bar.style.width = `${((current + 1) / total) * 100}%`;
+      progress.setAttribute('aria-valuenow', String(current + 1));
+      const target = focus?.[current];
+      if (target) {
+        target.focus();
+        target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
     };
 
     // The Learn page opens this trick at a given element via a custom event.

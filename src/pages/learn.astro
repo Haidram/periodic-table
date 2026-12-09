@@ -3,6 +3,7 @@ import { url } from '../lib/elements';
 import Layout from '../layouts/Layout.astro';
 import YouTubeEmbed from '../components/YouTubeEmbed.astro';
 import MnemonicSet from '../components/MnemonicSet.astro';
+import NavIcon, { type NavIconName } from '../components/NavIcon.astro';
 import Spell from '../components/Spell.astro';
 import { MNEMONICS, MNEMONIC_LANGS, MNEMONIC_SECTIONS, type MnemonicLang } from '../data/mnemonics';
 
@@ -17,10 +18,10 @@ const elementCount = setsIn('hi').reduce((n, m) => n + m.cues.length, 0);
 /** Shown when the URL names no trick: the first English set. */
 const defaultId = 'first-20-1';
 
-const planned = [
-  { title: 'Lanthanides & Actinides', body: 'Memory tricks for the two f-block rows, from lanthanum to lawrencium.' },
-  { title: 'Period Walkthroughs', body: 'Learn each row left to right with short stories and spaced repetition.' },
-  { title: 'Practice Quizzes', body: 'Symbol to name, name to position and blank-table challenges.' },
+const planned: { title: string; body: string; icon: NavIconName }[] = [
+  { title: 'Lanthanides & Actinides', body: 'Memory tricks for the two f-block rows, from lanthanum to lawrencium.', icon: 'elements' },
+  { title: 'Period Walkthroughs', body: 'Learn each row left to right with short stories and spaced repetition.', icon: 'table' },
+  { title: 'Practice Quizzes', body: 'Symbol to name, name to position and blank-table challenges.', icon: 'learn' },
 ];
 ---
 
@@ -28,206 +29,432 @@ const planned = [
   title="Periodic Table Tricks in English, Hindi & Hinglish"
   description={`Easy mnemonics for the periodic table: English sentences for the first 20 elements, plus Hindi and Hinglish tricks for ${elementCount} elements across groups 1, 2, 13–18 and the 3d, 4d and 5d transition series.`}
 >
-  <section class="relative isolate overflow-hidden">
-    <div class="mesh pointer-events-none absolute inset-x-0 -top-24 -z-10 mx-auto h-[360px] max-w-[900px] opacity-60 dark:opacity-35" aria-hidden="true"></div>
-    <div class="mx-auto max-w-[1200px] px-4 pt-20 pb-8 text-center sm:px-6">
-      <p class="eyebrow">Learn</p>
-      <h1 class="mx-auto mt-4 max-w-2xl text-[36px] leading-10 font-semibold tracking-[-1.6px] text-balance md:text-display md:tracking-[-2.4px]">
-        Learn the table with tricks that stick.
-      </h1>
-      <p class="mx-auto mt-5 max-w-lg text-pretty text-body">
-        Memory tricks in English and in Hindi &amp; Hinglish. Read each sentence in order: every word or sound recalls one element symbol.
-      </p>
-      <div class="mt-8 flex flex-wrap justify-center gap-3">
-        <a href="#tricks" class="inline-flex h-11 items-center rounded-pill bg-ink px-5 font-medium text-on-ink transition-colors hover:bg-ink/85">
-          Start Learning
-        </a>
-        <a href={url('/#table')} class="inline-flex h-11 items-center rounded-pill border border-hairline bg-canvas px-5 font-medium text-ink transition-colors hover:border-mute">
-          Explore the Table
-        </a>
-      </div>
+  <div class="learn">
+    <div class="mx-auto max-w-[1200px] px-4 sm:px-6">
+      <section class="l-hero -mx-4 px-4 pt-11 pb-10 text-center sm:-mx-6 sm:px-6 md:pt-14 md:pb-12">
+        <p class="l-pill">Learn</p>
+        <h1 class="mx-auto mt-4 max-w-2xl text-[34px] leading-[1.08] font-semibold tracking-[-1.4px] text-balance md:text-[48px] md:tracking-[-2px]">
+          Learn the table with tricks that stick.
+        </h1>
+        <p class="mx-auto mt-4 max-w-[560px] text-[16px] leading-[1.65] text-pretty text-body">
+          Memory tricks in English and in Hindi &amp; Hinglish. Read each sentence in order: every word or sound recalls one element symbol.
+        </p>
+        <div class="mt-7 flex flex-wrap justify-center gap-3">
+          <a href="#tricks" class="inline-flex h-11 items-center gap-1.5 rounded-pill bg-ink px-6 font-medium text-on-ink transition-colors hover:bg-ink/85">
+            Start Learning <span aria-hidden="true">→</span>
+          </a>
+          <a href={url('/#table')} class="inline-flex h-11 items-center rounded-pill border border-hairline bg-canvas px-6 font-medium text-ink transition-colors hover:border-mute">
+            Explore the Table
+          </a>
+        </div>
+      </section>
     </div>
-  </section>
 
-  <div id="tricks" class="mx-auto mt-8 max-w-[960px] px-4 sm:px-6">
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <p class="text-sm text-body">Choose the language of the tricks.</p>
-      <div class="mn-lang" role="group" aria-label="Trick language" data-mn-lang-toggle>
-        {
-          langs.map((l) => (
-            <button type="button" data-lang={l} aria-pressed={l === 'en' ? 'true' : 'false'} title={MNEMONIC_LANGS[l].long}>
-              {l === 'en' ? 'Eng' : MNEMONIC_LANGS[l].label}
-            </button>
-          ))
-        }
-      </div>
-    </div>
-    <nav aria-label="Choose a memory trick" class="rounded-md border border-hairline bg-elevated p-4 shadow-whisper" data-mn-picker>
-      {
-        sections.map((s) => (
-          <div class="flex flex-col gap-2 py-1.5 sm:flex-row sm:items-center sm:gap-4" data-mn-lang={s.lang}>
-            <p class="eyebrow w-36 shrink-0">{s.title}</p>
-            <ul class="flex flex-wrap gap-1.5">
-              {s.sets.map((m) => (
-                <li>
-                  <a href={`#${m.id}`} data-mn-link={m.id} class="mn-pick">
-                    {m.short}
+    <div id="tricks" class="mx-auto mt-6 max-w-[1200px] px-4 sm:mt-8 sm:px-6">
+      <!-- Lesson heading (follows the chosen trick's section) and the language control -->
+      <div class="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div class="min-w-0 flex-1 basis-[420px]">
+          {
+            sections.map((s) => (
+              <div data-mn-section={s.key} data-mn-lang={s.lang}>
+                <p class="eyebrow">{s.eyebrow}</p>
+                <h2 id={`${s.key}-heading`} class="mt-2 text-[26px] leading-8 font-semibold tracking-[-0.9px] md:text-[30px] md:leading-9 md:tracking-[-1.1px]">
+                  {s.title}
+                </h2>
+                <p class="mt-1.5 text-[15px] text-body">{s.blurb}</p>
+                {s.key === 'first20' && (
+                  <a href={url('/articles/first-20-elements')} class="l-accent-link mt-2 inline-flex text-sm font-medium hover:underline">
+                    <Spell text="Read the full guide: easy trick to memorise the first 20 elements" /> →
                   </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))
-      }
-    </nav>
-    <!-- Pick the trick before first paint so the page never flashes every set. -->
-    <script is:inline define:vars={{ langOf: Object.fromEntries(MNEMONICS.map((m) => [m.id, m.lang])), defaultId }}>
-      (() => {
-        let id = location.hash.slice(1);
-        if (!langOf[id]) id = defaultId;
-        window.__mnPick = id;
-        document.documentElement.dataset.mnLang = langOf[id];
-        document.querySelectorAll('[data-mn-lang-toggle] [data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === langOf[id])));
-        document.querySelectorAll('[data-mn-picker] [data-mn-link]').forEach((a) => a.setAttribute('aria-current', String(a.dataset.mnLink === id)));
-        const style = document.createElement('style');
-        style.id = 'mn-first-paint';
-        style.textContent = `[data-mn]:not(#${id}),[data-mn-section]:not(:has(#${id})){display:none}`;
-        document.head.appendChild(style);
-      })();
-    </script>
+                )}
+              </div>
+            ))
+          }
+        </div>
+        <div class="l-lang" role="group" aria-label="Trick language" data-mn-lang-toggle>
+          {
+            langs.map((l) => (
+              <button type="button" data-lang={l} aria-pressed={l === 'en' ? 'true' : 'false'} title={MNEMONIC_LANGS[l].long}>
+                {MNEMONIC_LANGS[l].label}
+              </button>
+            ))
+          }
+        </div>
+      </div>
 
-    {
-      sections.map((s) => (
-        <section class="mt-16" aria-labelledby={`${s.key}-heading`} data-mn-section data-mn-lang={s.lang}>
-          <p class="eyebrow">{s.eyebrow}</p>
-          <h2 id={`${s.key}-heading`} class="mt-3 text-[28px] leading-9 font-semibold tracking-[-1px] md:text-heading md:tracking-[-1.28px]">
-            {s.title}
-          </h2>
-          <p class="mt-2 text-body">{s.blurb}</p>
-          {s.key === 'first20' && (
-            <a href={url('/articles/first-20-elements')} class="mt-3 inline-flex text-sm font-medium text-link hover:underline">
-              <Spell text="Read the full guide: easy trick to memorise the first 20 elements" /> →
-            </a>
-          )}
-          <div class="mt-10 flex flex-col gap-16">
-            {s.sets.map((m) => {
+      <!-- Workspace: lesson sidebar + the chosen trick (its blocks join this grid) -->
+      <div class="l-work">
+        <nav aria-label="Choose a memory trick" class="l-side" data-mn-picker>
+          <h3 class="l-side-title">Choose a lesson</h3>
+          {
+            sections.map((s) => (
+              <div class="l-side-group" data-mn-lang={s.lang}>
+                <p class="l-side-label">{s.title}</p>
+                <ul class="l-side-list">
+                  {s.sets.map((m) => (
+                    <li>
+                      <a href={`#${m.id}`} data-mn-link={m.id} class="l-pick">
+                        {s.key === 'first20' ? `Elements ${m.short}` : m.short}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))
+          }
+        </nav>
+        <!-- Pick the trick before first paint so the page never flashes every set. -->
+        <script is:inline define:vars={{ langOf: Object.fromEntries(MNEMONICS.map((m) => [m.id, m.lang])), sectionOf: Object.fromEntries(MNEMONICS.map((m) => [m.id, m.section])), defaultId }}>
+          (() => {
+            let id = location.hash.slice(1);
+            if (!langOf[id]) id = defaultId;
+            window.__mnPick = id;
+            document.documentElement.dataset.mnLang = langOf[id];
+            document.querySelectorAll('[data-mn-lang-toggle] [data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === langOf[id])));
+            document.querySelectorAll('[data-mn-picker] [data-mn-link]').forEach((a) => a.setAttribute('aria-current', String(a.dataset.mnLink === id)));
+            const style = document.createElement('style');
+            style.id = 'mn-first-paint';
+            style.textContent = `[data-mn]:not(#${id}),[data-mn-section]:not([data-mn-section="${sectionOf[id]}"]){display:none}`;
+            document.head.appendChild(style);
+          })();
+        </script>
+
+        {
+          sections.map((s) =>
+            s.sets.map((m) => {
               const list = setsIn(m.lang);
               const i = list.indexOf(m);
               return <MnemonicSet set={m} prev={list[i - 1] ?? null} next={list[i + 1] ?? null} />;
-            })}
-          </div>
-        </section>
-      ))
-    }
+            }),
+          )
+        }
+      </div>
 
-    <p class="mt-12 text-sm text-mute">
-      Tricks for the lanthanides, actinides and period 7 transition metals are on the way.
-    </p>
-  </div>
-
-  <div class="mx-auto mt-20 grid max-w-[1200px] gap-4 px-4 sm:px-6 md:grid-cols-3">
-    {
-      planned.map((p) => (
-        <article class="relative rounded-md border border-hairline bg-elevated p-6">
-          <span class="absolute -top-3 -right-2 drop-shadow-[0_4px_8px_rgba(0,0,0,0.25)]">
-            <span class="block bg-ink py-1 pr-3 pl-4 text-[11px] font-semibold tracking-[0.08em] text-on-ink uppercase [clip-path:polygon(0_0,100%_0,100%_100%,0_100%,8px_50%)]">
-              Coming soon
-            </span>
-            <svg class="absolute top-full right-0 size-2 text-ink" viewBox="0 0 8 8" aria-hidden="true">
-              <path d="M0 0h8L0 8z" fill="currentColor" opacity="0.55" />
-            </svg>
-          </span>
-          <h2 class="text-xl font-semibold tracking-[-0.4px]">{p.title}</h2>
-          <p class="mt-2 text-sm text-body">{p.body}</p>
-        </article>
-      ))
-    }
-  </div>
-  <section class="mx-auto mt-20 max-w-[1200px] px-4 sm:px-6" aria-labelledby="video-title">
-    <p class="eyebrow">Watch</p>
-    <h2 id="video-title" class="mt-3 max-w-2xl text-[28px] leading-9 font-semibold tracking-[-1px] text-balance md:text-heading md:tracking-[-1.28px]">
-      The periodic table in motion.
-    </h2>
-    <div class="mx-auto mt-10 max-w-[900px]">
-      <YouTubeEmbed id="8w8e7X3YDB8" title="Periodic table video" />
+      <p class="mt-8 text-sm text-mute">
+        Tricks for the lanthanides, actinides and period 7 transition metals are on the way.
+      </p>
     </div>
-  </section>
+
+    <div class="mx-auto mt-6 grid max-w-[1200px] gap-4 px-4 sm:px-6 md:grid-cols-3 md:gap-5">
+      {
+        planned.map((p) => (
+          <article class="l-panel">
+            <div class="flex items-start justify-between gap-3">
+              <span class="l-icon">
+                <NavIcon name={p.icon} class="size-5" />
+              </span>
+              <span class="l-soon">Coming soon</span>
+            </div>
+            <h2 class="mt-4 text-[17px] leading-6 font-semibold tracking-[-0.3px]">{p.title}</h2>
+            <p class="mt-1.5 text-sm text-body">{p.body}</p>
+          </article>
+        ))
+      }
+    </div>
+
+    <section class="mx-auto mt-6 max-w-[1200px] px-4 sm:px-6 md:mt-8" aria-labelledby="video-title">
+      <div class="l-panel l-video grid items-center gap-6 md:grid-cols-[1fr_1.5fr] md:gap-8">
+        <div>
+          <p class="eyebrow">Watch</p>
+          <h2 id="video-title" class="mt-2 text-[26px] leading-8 font-semibold tracking-[-0.9px] text-balance md:text-[30px] md:leading-9 md:tracking-[-1.1px]">
+            The periodic table in motion.
+          </h2>
+          <p class="mt-2 text-[15px] text-body"><Spell text="See how the table is organised and the patterns it reveals." /></p>
+        </div>
+        <div class="min-w-0">
+          <YouTubeEmbed id="8w8e7X3YDB8" title="Periodic table video" />
+        </div>
+      </div>
+    </section>
+  </div>
 </Layout>
 
-<style>
-  .mn-pick {
-    display: inline-flex;
-    border-radius: var(--radius-pill);
-    border: 1px solid var(--color-hairline);
-    background: var(--color-canvas);
-    padding: 4px 12px;
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--color-body);
-    transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+<style is:global>
+  /* Learn page surfaces. Light values follow the approved design; dark reuses the site tokens. */
+  .learn {
+    --l-surface: #ffffff;
+    --l-soft: #f7f9fc;
+    --l-softer: #fafbfe;
+    --l-line: #e1e6ef;
+    --l-line-soft: #e8ecf3;
+    --l-line-strong: #a9b4c8;
+    --l-label: #687b9c;
+    --l-accent: #315fba;
+    --l-accent-soft: #e8effc;
+    --l-accent-line: #9fb8e8;
+    --l-accent-ink: #244e9a;
+    --l-accent-ring: rgb(49 95 186 / 0.14);
+    --l-tile-base: #ffffff;
+    --l-cat-fill: 15%;
+    --l-cat-line: 34%;
+    --l-icon-bg: #f0edff;
+    --l-icon-ink: #6455c9;
+    padding-bottom: 72px;
   }
-  .mn-pick:hover {
-    border-color: var(--color-mute);
+  :root[data-theme='dark'] .learn {
+    --l-surface: var(--color-canvas);
+    --l-soft: var(--color-elevated);
+    --l-softer: #0d0d0d;
+    --l-line: var(--color-hairline);
+    --l-line-soft: #222222;
+    --l-line-strong: #555555;
+    --l-label: var(--color-mute);
+    --l-accent: var(--color-link);
+    --l-accent-soft: var(--color-link-soft);
+    --l-accent-line: #1f5fae;
+    --l-accent-ink: #8cc2ff;
+    --l-accent-ring: rgb(50 145 255 / 0.25);
+    --l-tile-base: var(--color-canvas);
+    --l-cat-fill: 20%;
+    --l-cat-line: 48%;
+    --l-icon-bg: var(--color-violet-soft);
+    --l-icon-ink: var(--color-violet);
+  }
+
+  .learn .l-panel {
+    padding: 22px;
+    border-radius: 18px;
+    border: 1px solid var(--l-line);
+    background: var(--l-surface);
+  }
+  .learn .l-panel-title {
+    font-size: 17px;
+    line-height: 24px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
     color: var(--color-ink);
   }
-  /* The language toggle hides the other language's picker rows and sections. */
-  :global(:root[data-mn-lang='en'] [data-mn-lang='hi']),
-  :global(:root[data-mn-lang='hi'] [data-mn-lang='en']) {
+  .learn .l-panel-sub {
+    margin-top: 4px;
+    font-size: 13.5px;
+    color: var(--color-body);
+  }
+  .learn .l-accent-link {
+    color: var(--l-accent-ink);
+  }
+  @media (max-width: 639px) {
+    .learn .l-panel {
+      padding: 16px;
+    }
+  }
+
+  /* The language toggle hides the other language's lesson rows, headings and tricks. */
+  :root[data-mn-lang='en'] .learn [data-mn-lang='hi'],
+  :root[data-mn-lang='hi'] .learn [data-mn-lang='en'] {
     display: none;
   }
-  .mn-lang {
-    display: inline-flex;
-    gap: 2px;
-    padding: 3px;
-    border-radius: var(--radius-pill);
-    border: 1px solid var(--color-hairline);
-    background: var(--color-elevated);
+</style>
+
+<style>
+  .l-hero {
+    border-radius: 0 0 28px 28px;
+    background:
+      radial-gradient(ellipse at 22% 0%, #dcecff 0, transparent 55%),
+      radial-gradient(ellipse at 76% 0%, #f0defb 0, transparent 53%),
+      radial-gradient(ellipse at 92% 35%, #fbe6f4 0, transparent 42%);
   }
-  .mn-lang button {
-    min-width: 72px;
-    height: 34px;
-    padding: 0 14px;
+  :global(:root[data-theme='dark']) .l-hero {
+    background:
+      radial-gradient(ellipse at 22% 0%, rgb(50 145 255 / 0.16) 0, transparent 55%),
+      radial-gradient(ellipse at 76% 0%, rgb(196 164 255 / 0.14) 0, transparent 53%),
+      radial-gradient(ellipse at 92% 35%, rgb(255 0 128 / 0.07) 0, transparent 42%);
+  }
+  .l-pill {
+    display: inline-block;
+    padding: 3px 14px;
     border-radius: var(--radius-pill);
+    border: 1px solid #b4d0f0;
+    background: #eaf3ff;
+    font-size: 13px;
+    font-weight: 500;
+    color: #405d89;
+  }
+  :global(:root[data-theme='dark']) .l-pill {
+    border-color: #1f4a7a;
+    background: var(--color-link-soft);
+    color: #8cc2ff;
+  }
+
+  /* Segmented language control */
+  .l-lang {
+    display: inline-flex;
+    gap: 3px;
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--l-soft);
+    border: 1px solid var(--l-line-soft);
+  }
+  .l-lang button {
+    min-width: 84px;
+    height: 36px;
+    padding: 0 18px;
+    border-radius: 9px;
     font-size: 14px;
     font-weight: 500;
     color: var(--color-body);
-    transition: background-color 0.15s, color 0.15s;
+    transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
   }
-  .mn-lang button:hover {
+  .l-lang button:hover {
     color: var(--color-ink);
   }
-  .mn-lang button[aria-pressed='true'] {
-    background: var(--color-ink);
-    color: var(--color-on-ink);
+  .l-lang button[aria-pressed='true'] {
+    background: var(--l-surface);
+    color: var(--l-accent-ink);
+    font-weight: 600;
+    box-shadow: 0 1px 4px rgb(23 32 57 / 0.1), 0 0 0 1px var(--l-line-soft);
   }
-  .mn-pick[aria-current='true'] {
-    border-color: var(--color-ink);
-    background: var(--color-ink);
-    color: var(--color-on-ink);
+
+  /* Workspace grid: the sidebar plus the blocks of the visible MnemonicSet. */
+  .l-work {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'side' 'ex' 'mapping' 'where' 'pager';
+  }
+  .l-side {
+    grid-area: side;
+    padding: 14px;
+    border: 1px solid var(--l-line);
+    border-bottom: 0;
+    border-radius: 18px 18px 0 0;
+    background: var(--l-softer);
+  }
+  .l-side-title {
+    display: none;
+    margin-bottom: 14px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .l-side-group + .l-side-group {
+    margin-top: 10px;
+  }
+  .l-side-label {
+    margin-bottom: 6px;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--l-label);
+  }
+  .l-side-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .l-pick {
+    display: flex;
+    align-items: center;
+    min-height: 38px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--l-line);
+    background: var(--l-surface);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-body);
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .l-pick:hover {
+    color: var(--color-ink);
+    border-color: var(--l-line-strong);
+  }
+  .l-pick[aria-current='true'] {
+    background: var(--l-accent-soft);
+    border-color: var(--l-accent-line);
+    color: var(--l-accent-ink);
+    font-weight: 600;
+  }
+
+  @media (min-width: 900px) {
+    .l-work {
+      grid-template-columns: 220px minmax(0, 1fr);
+      grid-template-areas: 'side ex' 'mapping mapping' 'where where' 'pager pager';
+      box-shadow: none;
+    }
+    .l-side {
+      padding: 20px;
+      border-bottom: 1px solid var(--l-line);
+      border-right: 0;
+      border-radius: 18px 0 0 18px;
+    }
+    .l-side-title {
+      display: block;
+    }
+    .l-side-group + .l-side-group {
+      margin-top: 16px;
+    }
+    .l-side-list {
+      flex-direction: column;
+      gap: 2px;
+    }
+    .l-pick {
+      min-height: 36px;
+      border-color: transparent;
+      background: transparent;
+    }
+    .l-pick:hover {
+      border-color: transparent;
+      background: var(--l-soft);
+    }
+    .l-pick[aria-current='true'] {
+      border-color: var(--l-accent-line);
+    }
+  }
+
+  /* Coming soon */
+  .l-icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: var(--l-icon-bg);
+    color: var(--l-icon-ink);
+  }
+  .l-soon {
+    padding: 2px 10px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--l-line-soft);
+    background: var(--l-soft);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--color-body);
+    white-space: nowrap;
+  }
+
+  .l-video {
+    background: var(--l-softer);
+  }
+  @media (min-width: 768px) {
+    .l-video {
+      padding: 26px;
+    }
   }
 </style>
 
 <script>
   // Only one trick is shown at a time. The choice comes from the URL hash (shareable,
-  // Back works), else the first (group 1).
+  // Back works), else the first English set.
   const sets = [...document.querySelectorAll<HTMLElement>('[data-mn]')];
   const sections = [...document.querySelectorAll<HTMLElement>('[data-mn-section]')];
   const picks = [...document.querySelectorAll<HTMLAnchorElement>('[data-mn-picker] [data-mn-link]')];
   const top = document.getElementById('tricks')!;
   const ids = sets.map((s) => s.id);
   const langToggles = [...document.querySelectorAll<HTMLButtonElement>('[data-mn-lang-toggle] [data-lang]')];
-  const langOf = (id: string) => sets.find((s) => s.id === id)?.dataset.mnLang ?? 'en';
+  const setOf = (id: string) => sets.find((s) => s.id === id);
+  const langOf = (id: string) => setOf(id)?.dataset.mnLang ?? 'en';
   /** Last trick viewed in each language this visit, so toggling back returns to it. */
   const lastIn = new Map<string, string>();
 
   const show = (want: string) => {
     const id = ids.includes(want) ? want : 'first-20-1';
     const lang = langOf(id);
+    const group = setOf(id)?.dataset.mnGroup;
     lastIn.set(lang, id);
     document.documentElement.dataset.mnLang = lang;
     for (const b of langToggles) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
     for (const s of sets) s.hidden = s.id !== id;
-    for (const sec of sections) sec.hidden = !sec.querySelector(`#${id}`);
+    for (const sec of sections) sec.hidden = sec.dataset.mnSection !== group;
     for (const p of picks) p.setAttribute('aria-current', String(p.dataset.mnLink === id));
     return id;
   };
