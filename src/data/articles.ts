@@ -1,3 +1,6 @@
+import { ISOTOPE_HUBS } from './isotopes';
+import { hubElement, hubPath } from '../lib/isotopes';
+
 /**
  * Every published article, newest first. Adding an entry here lists the
  * article on /articles and in "Latest articles" on the home page.
@@ -18,15 +21,20 @@ export interface Article {
   author: string;
 }
 
+/** One card per isotope hub, built from src/data/isotopes.ts so new hubs are listed automatically. */
+const ISOTOPE_ARTICLES: Article[] = ISOTOPE_HUBS.map((hub) => ({
+  href: hubPath(hub),
+  title: `Isotopes of ${hubElement(hub).name}`,
+  blurb: hub.blurb,
+  tag: 'Isotopes',
+  published: hub.published,
+  updated: hub.updated,
+  author: 'Siddiqui Saahab',
+}));
+
+/** Newest first; articles published the same day keep the order below. */
 export const ARTICLES: Article[] = [
-  {
-    href: '/isotopes/krypton',
-    title: 'Isotopes of Krypton',
-    blurb: 'All six natural krypton isotopes with mass, abundance and neutrons, the key radioactive ones, and a safety data summary.',
-    tag: 'Isotopes',
-    published: '2026-12-09',
-    author: 'Siddiqui Saahab',
-  },
+  ...ISOTOPE_ARTICLES,
   {
     href: '/articles/molar-mass-calculator',
     title: 'Molar Mass Calculator',
@@ -52,7 +60,7 @@ export const ARTICLES: Article[] = [
     published: '2026-12-08',
     author: 'Siddiqui Saahab',
   },
-];
+].sort((a, b) => b.published.localeCompare(a.published));
 
 export const formatArticleDate = (iso: string) =>
   new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });

@@ -7,7 +7,7 @@ import Layout from '../../layouts/Layout.astro';
 import ArticleHero from '../ArticleHero.astro';
 import Spell from '../Spell.astro';
 import { SITE, slugOf, url } from '../../lib/elements';
-import { absUrl, hubElement, hubPath, isotopeName, isotopePath, isotopeSymbol, sdsPath } from '../../lib/isotopes';
+import { absUrl, hubElement, hubModified, hubPath, isotopeName, isotopePath, isotopeSymbol, sdsPath } from '../../lib/isotopes';
 import type { Isotope, IsotopeHub } from '../../data/isotopes';
 import '../../styles/article.css';
 
@@ -17,6 +17,8 @@ interface Props {
 }
 const { hub, iso } = Astro.props;
 const el = hubElement(hub);
+/** Only built for hubs with sdsPages (see sdsPages() in src/lib/isotopes.ts). */
+const sds = hub.sdsPages!;
 const author = 'Siddiqui Saahab';
 const name = isotopeName(hub, iso);
 const symbol = isotopeSymbol(hub, iso);
@@ -32,7 +34,7 @@ const jsonLd = [
     headline: h1,
     description,
     datePublished: hub.published,
-    dateModified: hub.published,
+    dateModified: hubModified(hub),
     author: { '@type': 'Person', name: author },
     publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url },
     mainEntityOfPage: pageUrl,
@@ -44,7 +46,7 @@ const jsonLd = [
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.url },
       { '@type': 'ListItem', position: 2, name: 'Isotopes', item: absUrl('/isotopes', Astro.site) },
-      { '@type': 'ListItem', position: 3, name: el.name, item: absUrl(hubPath(hub), Astro.site) },
+      { '@type': 'ListItem', position: 3, name: `${el.name} isotopes`, item: absUrl(hubPath(hub), Astro.site) },
       { '@type': 'ListItem', position: 4, name, item: absUrl(isotopePath(hub, iso), Astro.site) },
       { '@type': 'ListItem', position: 5, name: 'SDS', item: pageUrl },
     ],
@@ -56,7 +58,7 @@ const jsonLd = [
   <ArticleHero
     crumbs={[
       { label: 'Isotopes', href: url('/isotopes') },
-      { label: el.name, href: url(hubPath(hub)) },
+      { label: `${el.name} isotopes`, href: url(hubPath(hub)) },
       { label: name, href: url(isotopePath(hub, iso)) },
       { label: 'SDS' },
     ]}
@@ -65,7 +67,7 @@ const jsonLd = [
     author={author}
   >
     <Fragment slot="title"><Spell text={h1} /></Fragment>
-    <Spell text={hub.sds.lead.replace('{isotope}', name)} />
+    <Spell text={sds.lead.replace('{isotope}', name)} />
   </ArticleHero>
 
   <article class="prose mx-auto max-w-[760px] px-4 pt-2 text-pretty text-body sm:px-6">
@@ -73,7 +75,7 @@ const jsonLd = [
       <p class="font-medium text-ink">This is a summary, not a supplier’s safety data sheet.</p>
       <p class="mt-1">
         It explains the hazards in plain language for students and teachers. If you handle the gas, follow the full SDS that
-        comes with your cylinder{hub.sds.supplierUrl ? <>, also available from the <a class="lead-link" href={hub.sds.supplierUrl} rel="noopener">supplier</a></> : ''}.
+        comes with your cylinder{sds.supplierUrl ? <>, also available from the <a class="lead-link" href={sds.supplierUrl} rel="noopener">supplier</a></> : ''}.
       </p>
     </div>
 
@@ -86,7 +88,7 @@ const jsonLd = [
         </thead>
         <tbody>
           {
-            hub.sds.sections.map((s, i) => (
+            sds.sections.map((s, i) => (
               <tr id={`section-${i + 1}`}>
                 <td class="font-mono tabular-nums text-mute">{i + 1}</td>
                 <th scope="row" class="font-medium">{s.title}</th>
@@ -101,7 +103,7 @@ const jsonLd = [
     <h2 id="more">More about <Spell text={name.toLowerCase()} /></h2>
     <p>
       See the <a href={url(isotopePath(hub, iso))}><Spell text={name} /> isotope page</a> for its properties, the
-      {' '}<a href={url(hubPath(hub))}><Spell text={hub.h1.toLowerCase()} /></a> for all natural isotopes, or the
+      {' '}<a href={url(hubPath(hub))}>table of all <Spell text={el.name.toLowerCase()} /> isotopes</a> for all natural isotopes, or the
       {' '}<a href={url(`/elements/${slugOf(el)}`)}><Spell text={el.name} /> element page</a>.
     </p>
   </article>

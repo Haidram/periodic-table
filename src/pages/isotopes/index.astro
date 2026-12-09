@@ -6,9 +6,9 @@
 import Layout from '../../layouts/Layout.astro';
 import Spell from '../../components/Spell.astro';
 import { COMMON_ISOTOPES, ISOTOPE_HUBS, PLANNED_HUBS } from '../../data/isotopes';
-import { CATEGORIES, SITE, elements, slugOf, url } from '../../lib/elements';
+import { SITE, elements, slugOf, url } from '../../lib/elements';
 import { sup } from '../../lib/units';
-import { absUrl, hubElement, hubPath, isotopeName, isotopePath, sdsPath } from '../../lib/isotopes';
+import { absUrl, elementTileStyle as tile, hasSdsPage, hubElement, hubPath, isotopeName, isotopePath, sdsPath } from '../../lib/isotopes';
 import '../../styles/article.css';
 
 const title = 'Isotopes of the Elements';
@@ -48,8 +48,6 @@ const common = COMMON_ISOTOPES.map((c) => {
   const el = elements.find((e) => e.symbol === c.symbol)!;
   return { ...c, el, halfLifeSeconds: c.halfLife ? seconds(c.halfLife) : Infinity, name: `${el.name}-${c.mass}${c.suffix ?? ''}`, symbol: `${sup(String(c.mass))}${c.suffix === 'm' ? 'ᵐ' : (c.suffix ?? '')}${el.symbol}` };
 });
-const tile = (category: keyof typeof CATEGORIES) =>
-  `background:color-mix(in srgb, ${CATEGORIES[category].color} var(--cat-tint-strong), var(--color-canvas));box-shadow:inset 0 2px 0 ${CATEGORIES[category].color}`;
 
 const jsonLd = [
   {
@@ -61,7 +59,7 @@ const jsonLd = [
     isPartOf: { '@type': 'WebSite', name: SITE.name, url: SITE.url },
     mainEntity: {
       '@type': 'ItemList',
-      itemListElement: hubs.map(({ hub }, i) => ({ '@type': 'ListItem', position: i + 1, name: hub.h1, url: absUrl(hubPath(hub), Astro.site) })),
+      itemListElement: hubs.map(({ hub }, i) => ({ '@type': 'ListItem', position: i + 1, name: `Isotopes of ${hubElement(hub).name.toLowerCase()}`, url: absUrl(hubPath(hub), Astro.site) })),
     },
   },
   {
@@ -136,9 +134,11 @@ const jsonLd = [
                     <a href={url(isotopePath(hub, iso))} class="font-medium text-ink underline underline-offset-3">
                       <Spell text={isotopeName(hub, iso)} />
                     </a>
-                    <a href={url(sdsPath(hub, iso))} class="font-medium text-ink underline underline-offset-3">
-                      <Spell text={isotopeName(hub, iso)} /> SDS
-                    </a>
+                    {hasSdsPage(hub, iso) && (
+                      <a href={url(sdsPath(hub, iso))} class="font-medium text-ink underline underline-offset-3">
+                        <Spell text={isotopeName(hub, iso)} /> SDS
+                      </a>
+                    )}
                   </>
                 ))}
               </p>

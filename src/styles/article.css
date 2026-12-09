@@ -63,3 +63,79 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* Isotope hubs: stable / radioactive label (text first; colour only repeats it). */
+.iso-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 8px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  letter-spacing: 0;
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+.iso-badge-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--color-mute);
+}
+.iso-badge[data-status='stable'] .iso-badge-dot {
+  background: #0a8f5a;
+}
+.iso-badge[data-status='radioactive'] {
+  border-color: color-mix(in srgb, var(--color-warning) 55%, var(--color-hairline));
+  background: color-mix(in srgb, var(--color-warning) 16%, transparent);
+}
+.iso-badge[data-status='radioactive'] .iso-badge-dot {
+  background: var(--color-warning);
+}
+:root[data-theme='dark'] .iso-badge[data-status='stable'] .iso-badge-dot {
+  background: #3ecf8e;
+}
+
+/* Abundance bar under the percentage in isotope tables. */
+.abund-bar {
+  display: block;
+  width: 64px;
+  height: 3px;
+  margin-top: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--color-ink) var(--w), var(--color-hairline-soft) var(--w));
+}
+
+/* "Also written Kr-84 or 84Kr · 36 protons…" line under each isotope heading. */
+.prose .iso-meta {
+  margin-top: 0.375rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--color-mute);
+}
+.prose .iso-meta + p {
+  margin-top: 0.5rem;
+}
+
+.prose ol.refs {
+  list-style: decimal;
+  padding-left: 1.25rem;
+  font-size: 14px;
+}
+.prose ol.refs > li + li {
+  margin-top: 0.375rem;
+}
+.prose ol.refs a {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Keep in-page anchor targets clear of the sticky header. */
+.prose [id] {
+  scroll-margin-top: 80px;
+}

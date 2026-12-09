@@ -1,14 +1,20 @@
 /**
- * Isotope hubs (SEO article pack, article 3): one hub per element at
- * /isotopes/{element}, a page per searched isotope at /isotopes/{element}-{mass},
- * and a safety data summary at /isotopes/{element}-{mass}/sds.
+ * Isotope hubs: one hub per element at /isotopes/{element}, a page per searched
+ * isotope at /isotopes/{element}-{mass} (when `page` is set), and, only for hubs
+ * with verified safety data, a safety summary at /isotopes/{element}-{mass}/sds.
  *
- * Add an element by adding an entry here; the pages are built from this data.
- * Atomic masses and abundances: IUPAC CIAAW isotopic compositions / AME2020.
+ * Add an element by adding an entry to ISOTOPE_HUBS; its hub, sitemap entry,
+ * /isotopes card and element-page link are all built from this data.
  *
- * Safety summaries are our own short summaries of the hazards. They are not a
- * supplier's SDS and must not be copied from one. Link to the supplier's official
- * SDS with `sds.supplierUrl` once you have one you are allowed to link.
+ * Sources (see referencesFor() in src/lib/isotopes.ts, shown on every hub):
+ * - Atomic masses and natural abundances: IUPAC CIAAW isotopic compositions
+ *   (ciaaw.org/{element}.htm), which match AME2020.
+ * - Nuclear spin, half-lives and decay modes: IAEA LiveChart of Nuclides (ENSDF),
+ *   checked 2026-12-09.
+ *
+ * Safety text is our own general summary of the hazards. It is not a supplier's
+ * SDS: never copy one, and never add CAS numbers, GHS codes or emergency
+ * procedures that have not been checked against a real product SDS.
  */
 
 export interface Isotope {
@@ -18,11 +24,17 @@ export interface Isotope {
   atomicMass: string;
   /** Natural abundance, % (as printed), or null for isotopes not found in nature in measurable amounts. */
   abundance: string | null;
-  /** Short stability text for the table. */
-  stability: string;
-  /** Nuclear spin and parity, as printed (e.g. "0+", "9/2+"). */
-  spin?: string;
-  /** Builds /isotopes/{element}-{mass} (and its /sds page) when set. */
+  /** 'stable': no decay has ever been observed. 'radioactive': decays; give `halfLife`. */
+  status: 'stable' | 'radioactive';
+  /** Half-life as printed, for radioactive isotopes (e.g. '1.07 × 10¹¹ years'). */
+  halfLife?: string;
+  /** Decay mode and product as printed (e.g. 'Alpha decay to neodymium-143'). */
+  decay?: string;
+  /** Nuclear spin and parity of the ground state, as printed (e.g. '0+', '9/2+'). */
+  spin: string;
+  /** Description under the isotope's own heading on the hub; specific to this isotope. */
+  about: string;
+  /** Builds /isotopes/{element}-{mass} when set. Only add with real, isotope-specific content. */
   page?: {
     /** Exact <title> for the isotope page. */
     titleTag: string;
@@ -38,51 +50,111 @@ export interface SdsSection {
   text: string;
 }
 
+export interface Faq {
+  q: string;
+  /** Plain text (it is also sent as FAQPage structured data). */
+  a: string;
+}
+
 export interface IsotopeHub {
   /** Element symbol, e.g. 'Kr'. */
   symbol: string;
   titleTag: string;
   description: string;
   h1: string;
+  /** One or two sentences for the hub's card on /articles. */
+  blurb: string;
+  /** First publication date (YYYY-MM-DD). */
   published: string;
+  /** Date of the last meaningful content change; drives dateModified and sitemap lastmod. */
+  updated?: string;
+  /** Lead paragraph: answers the main question in the first sentences. */
   intro: string;
+  /** Paragraph under the natural isotope table. */
+  tableNote: string;
   natural: Isotope[];
-  radioactive: { label: string; text: string }[];
+  /** Notable isotopes not (or barely) found in nature. */
+  radioactive: { label: string; halfLife: string; text: string }[];
   uses: { label: string; text: string }[];
-  sds: {
-    /** Heading and intro of the hub's safety summary. */
+  safety: {
     heading: string;
-    /** Opening of each /sds page; {isotope} becomes the isotope's name. */
-    lead: string;
     intro: string;
     points: { label: string; text: string }[];
-    /** 16 GHS sections for the /sds page. */
+  };
+  /**
+   * 16-section safety summary pages for the isotopes with a `page`. Only for
+   * hubs whose hazard data has been checked against real product SDSs.
+   */
+  sdsPages?: {
+    /** Opening of each /sds page; {isotope} becomes the isotope's name. */
+    lead: string;
     sections: SdsSection[];
     /** The supplier's official SDS, when you have a link you may use. */
     supplierUrl?: string;
   };
+  faqs: Faq[];
 }
 
 export const ISOTOPE_HUBS: IsotopeHub[] = [
   {
     symbol: 'Kr',
-    titleTag: 'Krypton Isotopes: Mass, Abundance, Half-Life & SDS',
-    description: 'All isotopes of krypton (Kr-78 to Kr-86) with atomic mass, natural abundance, neutrons, half-life and safety data sheets.',
-    h1: 'Isotopes of Krypton',
+    titleTag: 'Krypton Isotopes (Kr) – Abundance, Half-Life, Uses & SDS',
+    description:
+      'Explore krypton-78, Kr-80, Kr-82, Kr-83, Kr-84 and Kr-86, their abundance, radioactive isotopes, applications and safety information.',
+    h1: 'Krypton Isotopes – Natural Abundance, Half-Life, Properties and Uses',
+    blurb: 'All six natural krypton isotopes with mass, abundance and neutrons, krypton-81 and krypton-85 dating, and safety information.',
     published: '2026-12-09',
     intro:
-      'Krypton (Kr, atomic number 36) has six isotopes that occur in nature. Every krypton atom has 36 protons; the isotopes differ only in their number of neutrons. Krypton-84 is the most common, making up about 57% of natural krypton. Krypton’s standard atomic weight, 83.798, is the average of these isotopes weighted by abundance.',
+      'Krypton (Kr, atomic number 36) is a colourless, odourless noble gas found in trace amounts in Earth’s atmosphere. Six krypton isotopes occur in nature. Every krypton atom has 36 protons; the isotopes differ only in their number of neutrons. Krypton-84 is the most common, making up about 57% of natural krypton. Krypton isotopes are used to date ancient groundwater and ice, in precision measurement and in lung imaging.',
+    tableNote:
+      'Krypton-78 decays, but so slowly that it counts as effectively stable; the other five have never been seen to decay. Tiny amounts of radioactive krypton-81 and krypton-85 are also present in air, far too little to change krypton’s atomic weight.',
     natural: [
-      { mass: 78, atomicMass: '77.92036', abundance: '0.355', stability: 'Effectively stable (decay half-life ~9 × 10²¹ years)', spin: '0+' },
-      { mass: 80, atomicMass: '79.91638', abundance: '2.286', stability: 'Stable', spin: '0+' },
-      { mass: 82, atomicMass: '81.91348', abundance: '11.593', stability: 'Stable', spin: '0+' },
-      { mass: 83, atomicMass: '82.91413', abundance: '11.500', stability: 'Stable', spin: '9/2+' },
+      {
+        mass: 78,
+        atomicMass: '77.92037',
+        abundance: '0.355',
+        status: 'radioactive',
+        halfLife: '~9 × 10²¹ years',
+        decay: 'Double electron capture to selenium-78',
+        spin: '0+',
+        about:
+          'The rarest natural krypton isotope. In 2013 an underground experiment detected its two-neutrino double electron capture, in which a nucleus captures two of its own electrons at once, with a half-life of about 9 × 10²¹ years: hundreds of billions of times the age of the universe.',
+      },
+      {
+        mass: 80,
+        atomicMass: '79.91638',
+        abundance: '2.286',
+        status: 'stable',
+        spin: '0+',
+        about:
+          'A stable isotope with 44 neutrons. In meteorites and lunar rocks, extra krypton-80 forms when bromine-79 captures neutrons, so noble-gas geochemists use excess krypton-80 as a record of neutron exposure.',
+      },
+      {
+        mass: 82,
+        atomicMass: '81.91348',
+        abundance: '11.593',
+        status: 'stable',
+        spin: '0+',
+        about:
+          'Stable, with 46 neutrons. Enriched krypton-82 is the cyclotron target for making rubidium-81, which decays to the krypton-81m used in lung ventilation scans. It is also measured in mass spectrometry and gas isotope analysis.',
+      },
+      {
+        mass: 83,
+        atomicMass: '82.91413',
+        abundance: '11.500',
+        status: 'stable',
+        spin: '9/2+',
+        about:
+          'The only stable krypton isotope with a nuclear spin (9/2), which makes it the one visible to nuclear magnetic resonance (NMR). Hyperpolarised krypton-83 has been studied as an experimental contrast gas for lung MRI.',
+      },
       {
         mass: 84,
         atomicMass: '83.91150',
         abundance: '56.987',
-        stability: 'Stable',
+        status: 'stable',
         spin: '0+',
+        about:
+          'The most abundant krypton isotope, 56.987% of natural krypton. It is the reference isotope in noble-gas geochemistry, so the others are reported as ratios to it, and most of the krypton in lighting and insulated glazing is krypton-84.',
         page: {
           titleTag: 'Krypton-84 (⁸⁴Kr): Properties, Abundance & SDS',
           description:
@@ -96,42 +168,60 @@ export const ISOTOPE_HUBS: IsotopeHub[] = [
           ],
         },
       },
-      { mass: 86, atomicMass: '85.91061', abundance: '17.279', stability: 'Stable', spin: '0+' },
+      {
+        mass: 86,
+        atomicMass: '85.91061',
+        abundance: '17.279',
+        status: 'stable',
+        spin: '0+',
+        about:
+          'With 50 neutrons, krypton-86 has a closed neutron shell (a “magic number”). From 1960 to 1983 the metre was defined as 1,650,763.73 wavelengths of the orange-red light emitted by krypton-86 atoms.',
+      },
     ],
     radioactive: [
       {
         label: 'Krypton-85',
-        text: 'has a half-life of about 10.7 years and decays by beta emission. It is released by nuclear fuel reprocessing and is used in leak detection.',
+        halfLife: '10.7 years',
+        text: 'A beta emitter released mainly by nuclear fuel reprocessing. It is monitored in the atmosphere and used in leak detection and as a tracer for young groundwater.',
       },
       {
         label: 'Krypton-81',
-        text: 'has a half-life of about 229,000 years. It forms in the upper atmosphere and is used to date very old groundwater and ice.',
+        halfLife: '213,000–229,000 years',
+        text: 'Made by cosmic rays in the upper atmosphere. Counted atom by atom with atom trap trace analysis, it dates groundwater and polar ice up to about a million years old. Published evaluations of its half-life differ, hence the range.',
+      },
+      {
+        label: 'Krypton-81m',
+        halfLife: '13 seconds',
+        text: 'A short-lived excited state drawn from a rubidium-81 generator. Patients breathe it in for lung ventilation scans; the short half-life keeps the radiation dose low.',
       },
     ],
     uses: [
-      { label: 'Krypton-83', text: 'has a nuclear spin, so researchers use it in NMR and in experimental lung MRI.' },
-      {
-        label: 'Krypton-82',
-        text: 'is the target for making rubidium-81, the parent of the krypton-81m generators used in lung ventilation scans.',
-      },
-      {
-        label: 'Krypton-86',
-        text: 'once defined the metre: from 1960 to 1983, the metre was based on the wavelength of orange light it emits.',
-      },
+      { label: 'Dating water and ice:', text: 'krypton-81 dates groundwater and ice from about 50,000 to over a million years old.' },
+      { label: 'Monitoring:', text: 'krypton-85 in air tracks nuclear fuel reprocessing and serves as a tracer in hydrology and oceanography.' },
+      { label: 'Medical imaging:', text: 'krypton-82 is the starting material for krypton-81m lung ventilation scans.' },
+      { label: 'Measurement:', text: 'krypton-86 light defined the metre from 1960 to 1983, and krypton-83 is studied for lung MRI.' },
+      { label: 'Lighting and glazing:', text: 'these use natural krypton, which is mostly krypton-84; no enrichment is needed.' },
     ],
-    sds: {
-      heading: 'Safety data (SDS) summary for krypton gas',
-      lead: '{isotope} is a stable, non-radioactive isotope supplied as a compressed gas. Its only hazards are the pressure in the cylinder and, in enclosed spaces, the risk of suffocation as it pushes out oxygen.',
-      intro: 'Enriched krypton isotopes are supplied as compressed gas and share the hazards of natural krypton:',
+    safety: {
+      heading: 'Krypton isotope SDS and safety information',
+      intro:
+        'Enriched stable krypton isotopes are supplied as compressed gas and share the hazards of natural krypton. This is general safety information, not a Safety Data Sheet:',
       points: [
         { label: 'GHS classification', text: 'Gas under pressure (H280: contains gas under pressure; may explode if heated).' },
         { label: 'Main hazard', text: 'simple asphyxiant. In enclosed spaces it can push out oxygen without warning.' },
         { label: 'Handling', text: 'use in well-ventilated areas, secure cylinders upright, and keep them away from heat.' },
         {
           label: 'Not radioactive',
-          text: 'the stable isotopes (Kr-78 to Kr-86) are not radioactive. Krypton-85 is, and needs a separate SDS and radiation controls.',
+          text: 'the stable isotopes krypton-80 to krypton-86 are not radioactive, and krypton-78 decays far too slowly to matter. Krypton-85 is radioactive and needs its own SDS and radiation controls.',
+        },
+        {
+          label: 'Finding an SDS',
+          text: 'for a krypton-80, krypton-82, krypton-83 or krypton-84 SDS, use the current SDS from the supplier of your cylinder: it states the exact enrichment and pressure.',
         },
       ],
+    },
+    sdsPages: {
+      lead: '{isotope} is a stable, non-radioactive isotope supplied as a compressed gas. Its only hazards are the pressure in the cylinder and, in enclosed spaces, the risk of suffocation as it pushes out oxygen.',
       sections: [
         { title: 'Identification', text: 'Krypton-84, enriched (Kr), supplied as a compressed gas for research and laboratory use.' },
         { title: 'Hazard identification', text: 'Gas under pressure (GHS04), signal word Warning, H280: contains gas under pressure; may explode if heated. Can displace oxygen and cause rapid suffocation.' },
@@ -151,6 +241,583 @@ export const ISOTOPE_HUBS: IsotopeHub[] = [
         { title: 'Other information', text: 'This is a summary of the hazards, not a supplier’s safety data sheet. Always follow the SDS supplied with your cylinder.' },
       ],
     },
+    faqs: [
+      {
+        q: 'How many isotopes of krypton occur in nature?',
+        a: 'Six are listed in the standard natural abundance table: krypton-78, -80, -82, -83, -84 and -86. Traces of radioactive krypton-81 and krypton-85 also occur in air, but in amounts far too small to list.',
+      },
+      { q: 'Which krypton isotope is the most abundant?', a: 'Krypton-84 (⁸⁴Kr), at 56.987% of natural krypton, followed by krypton-86 at 17.279%.' },
+      { q: 'Is krypton-84 radioactive?', a: 'No. Krypton-84 is stable: it has 36 protons and 48 neutrons and does not decay.' },
+      {
+        q: 'What is krypton-81 used for?',
+        a: 'Dating very old groundwater and polar ice. It forms in the atmosphere, dissolves in water and then decays with a half-life of a little over 200,000 years, so the fraction left shows how long the water has been underground.',
+      },
+      {
+        q: 'What is special about krypton-86?',
+        a: 'From 1960 to 1983 the metre was defined as 1,650,763.73 wavelengths of the orange-red light emitted by krypton-86 atoms. It also has a magic number of neutrons (50).',
+      },
+      { q: 'How many neutrons does krypton-80 have?', a: '44. Its mass number is 80 and krypton has 36 protons, so 80 − 36 = 44 neutrons.' },
+    ],
+  },
+  {
+    symbol: 'Sm',
+    titleTag: 'Samarium Isotopes (Sm) – Abundance, Half-Life, Uses & SDS',
+    description:
+      'Explore the seven naturally occurring samarium isotopes, their neutron numbers, abundance, half-lives, applications and safety information.',
+    h1: 'Samarium Isotopes – Natural Abundance, Half-Life, Properties and Uses',
+    blurb: 'The seven natural samarium isotopes, from samarium-144 to samarium-154: abundance, half-lives, Sm–Nd dating and samarium-153 in medicine.',
+    published: '2026-12-09',
+    intro:
+      'Samarium (Sm, atomic number 62) is a rare-earth metal in the lanthanide series with seven naturally occurring isotopes. Two of them, samarium-147 and samarium-148, are radioactive but decay so slowly that they have survived since Earth formed; the other five have never been seen to decay. Samarium-152 is the most abundant, at 26.74% of natural samarium. Samarium isotopes are important in rock dating, nuclear reactors and nuclear medicine.',
+    tableNote:
+      'Every samarium atom has 62 protons; the isotopes differ only in their number of neutrons. No decay has ever been detected in samarium-144, -149, -150, -152 or -154, so they are listed as stable, although theory allows some of them to decay with half-lives far longer than the age of the universe. Because samarium-147 is in every natural sample, natural samarium is very weakly radioactive.',
+    natural: [
+      {
+        mass: 144,
+        atomicMass: '143.91201',
+        abundance: '3.08',
+        status: 'stable',
+        spin: '0+',
+        about:
+          'The lightest natural samarium isotope. Its 82 neutrons form a closed shell (a “magic number”), which makes it a reference point in nuclear-structure research. It is also one of the rare proton-rich “p-nuclei” that stars cannot build by the neutron capture that makes most heavy elements, so it is studied in nuclear astrophysics.',
+      },
+      {
+        mass: 147,
+        atomicMass: '146.91490',
+        abundance: '15.00',
+        status: 'radioactive',
+        halfLife: '1.07 × 10¹¹ years',
+        decay: 'Alpha decay to neodymium-143',
+        spin: '7/2−',
+        about:
+          'Samarium-147 decays by alpha emission to neodymium-143 with a half-life of about 1.07 × 10¹¹ years (107 billion years), nearly eight times the age of the universe; geochronologists conventionally use 1.06 × 10¹¹ years. The slow build-up of neodymium-143 is the basis of samarium–neodymium (Sm–Nd) dating, used on rocks and meteorites and to trace how Earth’s crust and mantle formed.',
+      },
+      {
+        mass: 148,
+        atomicMass: '147.91483',
+        abundance: '11.25',
+        status: 'radioactive',
+        halfLife: '6.5 × 10¹⁵ years',
+        decay: 'Alpha decay to neodymium-144',
+        spin: '0+',
+        about:
+          'Samarium-148 also decays by alpha emission, to neodymium-144, but far more slowly: its half-life is about 6.5 × 10¹⁵ years, close to 500,000 times the age of the universe. Its activity is so low that it adds almost nothing to the radioactivity of natural samarium.',
+      },
+      {
+        mass: 149,
+        atomicMass: '148.91719',
+        abundance: '13.82',
+        status: 'stable',
+        spin: '7/2−',
+        about:
+          'Samarium-149 absorbs slow (thermal) neutrons extremely strongly, with a capture cross-section of about 40,000 barns, one of the largest of any stable nuclide. It builds up in uranium fuel from the decay of fission products, and this “samarium poisoning” has to be allowed for when running a nuclear reactor.',
+      },
+      {
+        mass: 150,
+        atomicMass: '149.91728',
+        abundance: '7.37',
+        status: 'stable',
+        spin: '0+',
+        about:
+          'A stable isotope with 88 neutrons. Samarium-150 forms when samarium-149 captures a neutron, so samarium exposed to neutrons has less samarium-149 and more samarium-150. Scientists use this shift to measure neutron exposure in meteorites, lunar samples and the natural fission reactors at Oklo in Gabon.',
+      },
+      {
+        mass: 152,
+        atomicMass: '151.91974',
+        abundance: '26.74',
+        status: 'stable',
+        spin: '0+',
+        about:
+          'The most abundant samarium isotope. Enriched samarium-152 is irradiated with neutrons to make samarium-153, the radioactive isotope in the bone-pain medicine samarium-153 lexidronam. With 90 neutrons, its nucleus sits where nuclei change from spherical to deformed shapes, so it is a much-studied case in nuclear structure.',
+      },
+      {
+        mass: 154,
+        atomicMass: '153.92222',
+        abundance: '22.74',
+        status: 'stable',
+        spin: '0+',
+        about:
+          'The heaviest natural samarium isotope, with 92 neutrons and a strongly deformed (rugby-ball-shaped) nucleus. It is used in nuclear-structure and neutron-interaction studies.',
+      },
+    ],
+    radioactive: [
+      {
+        label: 'Samarium-153',
+        halfLife: '46.3 hours',
+        text: 'A beta emitter made from samarium-152 in a reactor. As samarium-153 lexidronam (Sm-153 EDTMP) it relieves pain from cancer that has spread to the bones, and its gamma rays can be imaged.',
+      },
+      {
+        label: 'Samarium-151',
+        halfLife: '90 years',
+        text: 'A low-energy beta emitter that builds up in spent nuclear fuel as a fission product, so it is tracked in nuclear waste management.',
+      },
+    ],
+    uses: [
+      { label: 'Dating rocks and meteorites:', text: 'samarium-147 → neodymium-143 (Sm–Nd dating) works over billions of years.' },
+      { label: 'Reactor physics:', text: 'samarium-149 is one of the most important neutron absorbers in reactor fuel.' },
+      { label: 'Nuclear medicine:', text: 'samarium-152 is the target for making samarium-153 for bone-pain therapy.' },
+      {
+        label: 'Mass spectrometry:',
+        text: 'enriched samarium isotopes are added as “spikes” in isotope dilution, the standard way to measure samarium precisely for Sm–Nd work.',
+      },
+      { label: 'Magnets:', text: 'samarium–cobalt magnets use natural samarium; their magnetism does not depend on the isotope mix.' },
+    ],
+    safety: {
+      heading: 'Samarium isotope SDS and safety information',
+      intro:
+        'Enriched samarium isotopes are usually supplied as samarium oxide (Sm₂O₃) powder or as metal. Their chemical hazards are those of ordinary samarium in the same form; the isotope mainly changes the radiation picture. This is general safety information, not a Safety Data Sheet:',
+      points: [
+        {
+          label: 'Chemical form',
+          text: 'samarium metal tarnishes in air, and fine metal powder or turnings can catch fire. Oxide powder is mainly a dust that should not be breathed in. Hazard classifications differ between suppliers and product forms.',
+        },
+        { label: 'Stable isotopes', text: 'samarium-144, -149, -150, -152 and -154 are not radioactive and need only chemical precautions.' },
+        {
+          label: 'Natural radioactivity',
+          text: 'samarium-147 and samarium-148 are alpha emitters with enormously long half-lives, so their activity is low. Alpha particles do not get through skin; the main precaution with enriched samarium-147 is not to inhale or swallow the powder.',
+        },
+        { label: 'Radioactive preparations', text: 'samarium-153 and samarium-151 are handled as radioactive materials, under radiation-protection rules.' },
+        {
+          label: 'Finding an SDS',
+          text: 'for a samarium-144, samarium-147, samarium-150 or other enriched samarium SDS, use the current SDS from the supplier of your material: it states the exact form, enrichment and hazard classification.',
+        },
+      ],
+    },
+    faqs: [
+      {
+        q: 'How many naturally occurring samarium isotopes are there?',
+        a: 'Seven: samarium-144, -147, -148, -149, -150, -152 and -154. Samarium-147 and samarium-148 are radioactive with extremely long half-lives; the other five have never been seen to decay.',
+      },
+      { q: 'Which samarium isotope is the most abundant?', a: 'Samarium-152 (¹⁵²Sm), at 26.74% of natural samarium, followed by samarium-154 at 22.74%.' },
+      {
+        q: 'Is samarium-147 radioactive?',
+        a: 'Yes. It decays by alpha emission to neodymium-143 with a half-life of about 1.07 × 10¹¹ years. This slow decay is the basis of samarium–neodymium dating.',
+      },
+      {
+        q: 'What is samarium-149 used for?',
+        a: 'It matters mostly in reactor physics: it absorbs thermal neutrons extremely strongly and builds up in reactor fuel as a fission product. Its conversion to samarium-150 is also used to measure neutron exposure in rocks and meteorites.',
+      },
+      { q: 'How many neutrons does samarium-154 have?', a: '92. Samarium has 62 protons, so 154 − 62 = 92 neutrons.' },
+      {
+        q: 'What is samarium-153 used for?',
+        a: 'Samarium-153 lexidronam is a radiopharmaceutical used to relieve pain from cancer that has spread to the bones. Samarium-153 has a half-life of about 46.3 hours.',
+      },
+    ],
+  },
+  {
+    symbol: 'Dy',
+    titleTag: 'Dysprosium Isotopes (Dy) – Abundance, Stability, Uses & SDS',
+    description:
+      'Discover seven naturally occurring dysprosium isotopes, including Dy-164, Dy-160 and Dy-163, their abundance, neutron numbers, uses and safety.',
+    h1: 'Dysprosium Isotopes – Natural Abundance, Stability, Properties and Uses',
+    blurb: 'All seven stable dysprosium isotopes with abundance, neutrons and nuclear spin, and why dysprosium matters in quantum physics.',
+    published: '2026-12-09',
+    intro:
+      'Dysprosium (Dy, atomic number 66) is a lanthanide rare-earth metal with seven naturally occurring isotopes, from dysprosium-156 to dysprosium-164. None has ever been observed to decay, so all seven are treated as stable. Dysprosium-164 is the most abundant, at 28.260% of natural dysprosium. Dysprosium isotopes are used in quantum-gas physics, neutron absorption and detection, and nuclear research.',
+    tableNote:
+      'Every dysprosium atom has 66 protons. Dysprosium-161 and dysprosium-163 have an odd number of neutrons and a nuclear spin of 5/2, which makes their atoms fermions; the five even-mass isotopes have zero nuclear spin, and their atoms are bosons.',
+    natural: [
+      {
+        mass: 156,
+        atomicMass: '155.92428',
+        abundance: '0.056',
+        status: 'stable',
+        spin: '0+',
+        about:
+          'The rarest dysprosium isotope, about 1 atom in 1,800. It is a proton-rich “p-nucleus” that stars cannot make by ordinary neutron capture, and in principle it could decay to gadolinium-156, so it is a target of searches for very rare nuclear decays.',
+      },
+      {
+        mass: 158,
+        atomicMass: '157.92441',
+        abundance: '0.095',
+        status: 'stable',
+        spin: '0+',
+        about:
+          'Also rare, at under 0.1% of natural dysprosium. Like dysprosium-156 it is a proton-rich p-nucleus. Enriched samples are used in specialised nuclear studies.',
+      },
+      {
+        mass: 160,
+        atomicMass: '159.92520',
+        abundance: '2.329',
+        status: 'stable',
+        spin: '0+',
+        about:
+          'A minor isotope with 94 neutrons. Dysprosium-160 is the product of the beta decay of terbium-160, and enriched dysprosium-160 is used in nuclear spectroscopy and isotope-specific measurements.',
+      },
+      {
+        mass: 161,
+        atomicMass: '160.92694',
+        abundance: '18.889',
+        status: 'stable',
+        spin: '5/2+',
+        about:
+          'Dysprosium-161 has 95 neutrons and a nuclear spin of 5/2, so its atoms are fermions. In 2012 it was cooled into the first quantum-degenerate Fermi gas of a strongly magnetic atom. It is also used in Mössbauer spectroscopy.',
+      },
+      {
+        mass: 162,
+        atomicMass: '161.92680',
+        abundance: '25.475',
+        status: 'stable',
+        spin: '0+',
+        about:
+          'A boson with zero nuclear spin. Dysprosium atoms have one of the largest magnetic moments of any element (about 10 Bohr magnetons), and Bose–Einstein condensates of dysprosium-162 have been used to study quantum droplets and supersolids.',
+      },
+      {
+        mass: 163,
+        atomicMass: '162.92874',
+        abundance: '24.896',
+        status: 'stable',
+        spin: '5/2−',
+        about:
+          'The second fermionic isotope, with 97 neutrons and spin 5/2. Dysprosium-163 is what holmium-163 decays into, by electron capture with a half-life of about 4,570 years; experiments such as ECHo and HOLMES measure that decay precisely to set limits on the mass of the neutrino.',
+      },
+      {
+        mass: 164,
+        atomicMass: '163.92918',
+        abundance: '28.260',
+        status: 'stable',
+        spin: '0+',
+        about:
+          'The most abundant dysprosium isotope, with 98 neutrons and zero spin. It captures thermal neutrons strongly, becoming radioactive dysprosium-165, which is why dysprosium is used in neutron absorbers and detector foils. In 2011 it became the first dysprosium isotope made into a Bose–Einstein condensate.',
+      },
+    ],
+    radioactive: [
+      {
+        label: 'Dysprosium-165',
+        halfLife: '2.33 hours',
+        text: 'A beta emitter made by neutron capture in dysprosium-164. It has been used in radiation synovectomy (treating inflamed joints) and is the isotope measured when dysprosium foils record neutrons.',
+      },
+      {
+        label: 'Dysprosium-166',
+        halfLife: '81.6 hours',
+        text: 'Made by double neutron capture. It decays to holmium-166 and has been studied as an “in vivo generator” of holmium-166 for cancer therapy.',
+      },
+    ],
+    uses: [
+      { label: 'Quantum physics:', text: 'all four main isotopes (161, 162, 163 and 164) are cooled to near absolute zero to study strongly magnetic quantum gases.' },
+      { label: 'Neutron absorption:', text: 'dysprosium-164 gives dysprosium its high neutron absorption, used in some reactor control materials.' },
+      { label: 'Neutron imaging:', text: 'dysprosium foils are activated by neutrons and then imaged, a standard method in neutron radiography.' },
+      { label: 'Neutrino physics:', text: 'the decay of holmium-163 to dysprosium-163 is used to probe the neutrino mass.' },
+      { label: 'Magnets:', text: 'high-temperature neodymium magnets contain natural dysprosium; the isotope mix does not matter.' },
+    ],
+    safety: {
+      heading: 'Dysprosium isotope SDS and safety information',
+      intro:
+        'Enriched dysprosium isotopes are usually supplied as dysprosium oxide (Dy₂O₃) powder or as metal. This is general safety information, not a Safety Data Sheet:',
+      points: [
+        { label: 'Not radioactive', text: 'all seven natural isotopes, including dysprosium-160, -163 and -164, are stable and need only chemical precautions.' },
+        {
+          label: 'Chemical form',
+          text: 'fine dysprosium metal powder can catch fire; oxide powder is mainly a dust that should not be breathed in. Hazard classifications differ between suppliers and product forms.',
+        },
+        {
+          label: 'After neutron exposure',
+          text: 'dysprosium becomes radioactive when irradiated with neutrons (mostly dysprosium-165), so irradiated samples and foils are handled as radioactive material until they have decayed.',
+        },
+        {
+          label: 'Finding an SDS',
+          text: 'for a dysprosium-164, dysprosium-160 or dysprosium-163 SDS, use the current SDS from the supplier of your material: it states the exact form, enrichment and hazard classification.',
+        },
+      ],
+    },
+    faqs: [
+      {
+        q: 'How many naturally occurring isotopes does dysprosium have?',
+        a: 'Seven: dysprosium-156, -158, -160, -161, -162, -163 and -164. All seven are considered stable.',
+      },
+      {
+        q: 'Which dysprosium isotope is the most abundant?',
+        a: 'Dysprosium-164 (¹⁶⁴Dy), at 28.260% of natural dysprosium. Dysprosium-162 (25.475%) and dysprosium-163 (24.896%) are close behind.',
+      },
+      { q: 'Is dysprosium-164 radioactive?', a: 'No. Dysprosium-164 is stable, but it becomes radioactive dysprosium-165 if it captures a neutron.' },
+      { q: 'How many neutrons does dysprosium-163 have?', a: '97. Dysprosium has 66 protons, so 163 − 66 = 97 neutrons.' },
+      {
+        q: 'Why is dysprosium useful in quantum physics?',
+        a: 'Dysprosium atoms are among the most magnetic of all atoms, so in an ultracold gas they interact through their magnetism as well as by colliding. Physicists use this to create exotic states such as quantum droplets and supersolids.',
+      },
+      { q: 'Which dysprosium isotopes have a nuclear spin?', a: 'Dysprosium-161 and dysprosium-163, both with spin 5/2. The other five natural isotopes have zero spin.' },
+    ],
+  },
+  {
+    symbol: 'Yb',
+    titleTag: 'Ytterbium Isotopes (Yb) – Abundance, Nuclear Spin, Uses & SDS',
+    description:
+      'Learn about ytterbium-173, ytterbium-171 and all seven naturally occurring ytterbium isotopes, their abundance, nuclear spin, applications and safety.',
+    h1: 'Ytterbium Isotopes – Natural Abundance, Nuclear Spin and Applications',
+    blurb: 'Ytterbium-171, ytterbium-173 and the other natural ytterbium isotopes: abundance, nuclear spin, atomic clocks and quantum computing.',
+    published: '2026-12-09',
+    intro:
+      'Ytterbium (Yb, atomic number 70) is a lanthanide with seven naturally occurring isotopes, ytterbium-168 to ytterbium-176, none of which has ever been seen to decay. Ytterbium-174 is the most abundant, at 31.896% of natural ytterbium. Ytterbium isotopes are central to optical atomic clocks, quantum computing and quantum simulation, and enriched ytterbium-176 is a starting material for the cancer-therapy isotope lutetium-177.',
+    tableNote:
+      'Every ytterbium atom has 70 protons. The two odd-mass isotopes, ytterbium-171 (spin 1/2) and ytterbium-173 (spin 5/2), have a nuclear spin; the five even-mass isotopes have none. The standard atomic weight of ytterbium was revised to 173.045 in 2015, and CIAAW notes that only two calibrated measurements of its isotopic composition have ever been made.',
+    natural: [
+      {
+        mass: 168,
+        atomicMass: '167.93389',
+        abundance: '0.126',
+        status: 'stable',
+        spin: '0+',
+        about:
+          'The rarest ytterbium isotope, about 1 atom in 800. Irradiating enriched ytterbium-168 with neutrons produces ytterbium-169, a gamma-ray source used in industrial radiography and brachytherapy.',
+      },
+      {
+        mass: 170,
+        atomicMass: '169.93477',
+        abundance: '3.023',
+        status: 'stable',
+        spin: '0+',
+        about:
+          'A minor isotope with 100 neutrons and zero spin. It is the product of the extremely slow alpha decay of hafnium-174, and it is one of the isotopes compared in isotope-shift spectroscopy.',
+      },
+      {
+        mass: 171,
+        atomicMass: '170.93633',
+        abundance: '14.216',
+        status: 'stable',
+        spin: '1/2−',
+        about:
+          'With nuclear spin 1/2, ytterbium-171 has the simplest possible hyperfine structure, ideal for precision work. Ytterbium-171 atoms held in optical lattices run some of the most stable atomic clocks ever built, and ytterbium-171 ions (¹⁷¹Yb⁺) serve as optical frequency standards and as qubits in trapped-ion quantum computers.',
+      },
+      {
+        mass: 172,
+        atomicMass: '171.93639',
+        abundance: '21.754',
+        status: 'stable',
+        spin: '0+',
+        about:
+          'The second most abundant isotope. A boson with zero spin, ytterbium-172 is used in laser cooling, isotope-shift measurements and quantum-gas experiments.',
+      },
+      {
+        mass: 173,
+        atomicMass: '172.93822',
+        abundance: '16.098',
+        status: 'stable',
+        spin: '5/2−',
+        about:
+          'Ytterbium-173 has 103 neutrons and a nuclear spin of 5/2, which gives it six nuclear spin states. In its ground state the atom’s electrons barely feel the nucleus, so collisions are the same whichever spin state an atom is in. This rare symmetry, called SU(6), lets physicists use ultracold ytterbium-173 to simulate many-body systems with six spin components instead of the usual two.',
+      },
+      {
+        mass: 174,
+        atomicMass: '173.93887',
+        abundance: '31.896',
+        status: 'stable',
+        spin: '0+',
+        about:
+          'The most abundant ytterbium isotope, nearly a third of natural ytterbium. In 2003 ytterbium-174 became the first atom with two outer electrons to form a Bose–Einstein condensate, and it remains a workhorse for laser cooling and precision spectroscopy.',
+      },
+      {
+        mass: 176,
+        atomicMass: '175.94257',
+        abundance: '12.887',
+        status: 'stable',
+        spin: '0+',
+        about:
+          'The heaviest natural ytterbium isotope, with 106 neutrons. When enriched ytterbium-176 captures a neutron it becomes ytterbium-177, which beta-decays to lutetium-177. This indirect route gives lutetium-177 free of long-lived lutetium-177m, for targeted radionuclide therapies such as treatments for neuroendocrine and prostate cancers.',
+      },
+    ],
+    radioactive: [
+      {
+        label: 'Ytterbium-169',
+        halfLife: '32.0 days',
+        text: 'Decays by electron capture, giving off gamma rays of moderate energy. Made from ytterbium-168, it is a portable source for industrial radiography of thin sections and is used in brachytherapy.',
+      },
+      {
+        label: 'Ytterbium-175',
+        halfLife: '4.2 days',
+        text: 'A beta emitter made from ytterbium-174, investigated for radiopharmaceuticals including bone-pain relief.',
+      },
+    ],
+    uses: [
+      { label: 'Atomic clocks:', text: 'ytterbium-171 lattice clocks and ion clocks are candidates for a future optical definition of the second.' },
+      { label: 'Quantum computing:', text: 'ytterbium-171 ions are a leading trapped-ion qubit.' },
+      { label: 'Quantum simulation:', text: 'ytterbium-173 (fermion, six spin states) and ytterbium-174 (boson) are cooled to quantum degeneracy.' },
+      { label: 'Medical isotopes:', text: 'ytterbium-176 is the starting point for lutetium-177, and ytterbium-168 for ytterbium-169.' },
+      {
+        label: 'Searching for new physics:',
+        text: 'precise isotope shifts across the five even isotopes are compared to look for unknown forces between electrons and neutrons.',
+      },
+      { label: 'Fibre lasers:', text: 'ytterbium-doped fibre lasers use natural ytterbium, not enriched isotopes.' },
+    ],
+    safety: {
+      heading: 'Ytterbium isotope SDS and safety information',
+      intro:
+        'Enriched ytterbium isotopes are usually supplied as ytterbium oxide (Yb₂O₃) powder or as metal. This is general safety information, not a Safety Data Sheet:',
+      points: [
+        { label: 'Not radioactive', text: 'all seven natural isotopes, including ytterbium-170, -172 and -173, are stable and need only chemical precautions.' },
+        {
+          label: 'Chemical form',
+          text: 'fine ytterbium metal powder can catch fire; oxide powder is mainly a dust that should not be breathed in. Hazard classifications differ between suppliers and product forms.',
+        },
+        {
+          label: 'Radioactive isotopes',
+          text: 'ytterbium-169 and ytterbium-175 are radioactive and are handled under radiation-protection rules, as are neutron-irradiated ytterbium targets.',
+        },
+        {
+          label: 'Finding an SDS',
+          text: 'for a ytterbium-173, ytterbium-172 or ytterbium-170 SDS, use the current SDS from the supplier of your material: it states the exact form, enrichment and hazard classification.',
+        },
+      ],
+    },
+    faqs: [
+      {
+        q: 'What is ytterbium-173 used for?',
+        a: 'Ultracold ytterbium-173 is used in quantum simulation. Its nuclear spin of 5/2 gives six spin states that all collide alike, letting physicists study many-body physics with six spin components (SU(6) symmetry).',
+      },
+      {
+        q: 'Which ytterbium isotope is used in atomic clocks?',
+        a: 'Ytterbium-171. Its nuclear spin of 1/2 gives a simple level structure, and both neutral ytterbium-171 lattice clocks and ytterbium-171 ion clocks are among the most precise clocks ever built.',
+      },
+      { q: 'Which ytterbium isotope is the most abundant?', a: 'Ytterbium-174 (¹⁷⁴Yb), at 31.896% of natural ytterbium, followed by ytterbium-172 at 21.754%.' },
+      { q: 'Is ytterbium-173 radioactive?', a: 'No. Ytterbium-173 is stable, like all seven natural ytterbium isotopes.' },
+      { q: 'What is the nuclear spin of ytterbium-173?', a: '5/2. Ytterbium-171 has spin 1/2, and the five even-mass isotopes have zero spin.' },
+      { q: 'How many neutrons does ytterbium-172 have?', a: '102. Ytterbium has 70 protons, so 172 − 70 = 102 neutrons.' },
+      {
+        q: 'What is ytterbium-176 used for?',
+        a: 'Making lutetium-177 for cancer therapy. Neutron capture turns ytterbium-176 into ytterbium-177, which decays to lutetium-177 without the long-lived lutetium-177m impurity.',
+      },
+    ],
+  },
+  {
+    symbol: 'Hf',
+    titleTag: 'Hafnium Isotopes (Hf) – Abundance, Half-Life, Uses & SDS',
+    description:
+      'Discover hafnium-174, Hf-176, Hf-177, Hf-178, Hf-179 and Hf-180, their natural abundance, neutron numbers, half-lives, applications and safety.',
+    h1: 'Hafnium Isotopes – Natural Abundance, Half-Life, Properties and Uses',
+    blurb: 'The six natural hafnium isotopes, including radioactive hafnium-174: abundance, half-lives, Lu–Hf and Hf–W dating, and safety.',
+    published: '2026-12-09',
+    intro:
+      'Hafnium (Hf, atomic number 72) is a transition metal in group 4 and period 6, directly below zirconium. It has six naturally occurring isotopes: five stable ones and hafnium-174, which is radioactive but decays so slowly that it has survived since Earth formed. Hafnium-180 is the most abundant, at 35.12%. Hafnium isotopes are key tools in geochronology and planetary science, and hafnium itself is used in nuclear reactor control rods.',
+    tableNote:
+      'Every hafnium atom has 72 protons. In 2019 CIAAW revised the standard atomic weight of hafnium to 178.486, based on new measurements of its isotopic composition. The amount of hafnium-176 varies slightly between rocks, because it is continually produced by the decay of lutetium-176.',
+    natural: [
+      {
+        mass: 174,
+        atomicMass: '173.94005',
+        abundance: '0.161',
+        status: 'radioactive',
+        halfLife: '2.0 × 10¹⁵ years',
+        decay: 'Alpha decay to ytterbium-170',
+        spin: '0+',
+        about:
+          'The rarest hafnium isotope, about 1 atom in 620. It decays by alpha emission to ytterbium-170 with a half-life of about 2.0 × 10¹⁵ years, some 140,000 times the age of the universe.',
+      },
+      {
+        mass: 176,
+        atomicMass: '175.94141',
+        abundance: '5.24',
+        status: 'stable',
+        spin: '0+',
+        about:
+          'Hafnium-176 is produced by the beta decay of lutetium-176, which has a half-life of about 37.6 billion years. The build-up of hafnium-176, measured as the ¹⁷⁶Hf/¹⁷⁷Hf ratio, is the basis of lutetium–hafnium (Lu–Hf) dating, used especially on zircon crystals to study how Earth’s crust and mantle formed.',
+      },
+      {
+        mass: 177,
+        atomicMass: '176.94323',
+        abundance: '18.58',
+        status: 'stable',
+        spin: '7/2−',
+        about:
+          'A stable isotope with 105 neutrons and spin 7/2. Because no decay adds to it, hafnium-177 is the reference isotope in lutetium–hafnium geochemistry: radiogenic hafnium-176 is always reported as a ratio to it.',
+      },
+      {
+        mass: 178,
+        atomicMass: '177.94371',
+        abundance: '27.28',
+        status: 'stable',
+        spin: '0+',
+        about:
+          'The second most abundant isotope. Its ground state is stable, but it also has a long-lived excited state, hafnium-178m2, which stores about 2.4 MeV per nucleus and has a half-life of about 31 years. Claims in the late 1990s that X-rays could release this energy on demand were not confirmed by later experiments.',
+      },
+      {
+        mass: 179,
+        atomicMass: '178.94583',
+        abundance: '13.63',
+        status: 'stable',
+        spin: '9/2+',
+        about:
+          'Hafnium-179 has 107 neutrons and a nuclear spin of 9/2. With hafnium-177 it is one of the two stable hafnium isotopes with a nuclear spin, which makes them the ones seen in hyperfine and nuclear spectroscopy. It is also used in neutron-interaction studies.',
+      },
+      {
+        mass: 180,
+        atomicMass: '179.94656',
+        abundance: '35.12',
+        status: 'stable',
+        spin: '0+',
+        about:
+          'The most abundant hafnium isotope, with 108 neutrons. In hafnium–tungsten dating the parent–daughter ratio is measured as ¹⁸⁰Hf/¹⁸⁴W, and neutron capture on hafnium-180 produces radioactive hafnium-181.',
+      },
+    ],
+    radioactive: [
+      {
+        label: 'Hafnium-182',
+        halfLife: '8.9 million years',
+        text: 'An extinct radionuclide: it was present when the Solar System formed and has since decayed to tungsten-182. Hafnium stays in rock while tungsten sinks with metal, so excess tungsten-182 records when planetary cores formed, within the first few tens of millions of years.',
+      },
+      {
+        label: 'Hafnium-181',
+        halfLife: '42.4 days',
+        text: 'Made by neutron capture in hafnium-180. A beta and gamma emitter, it is used as a tracer and in perturbed angular correlation (PAC) spectroscopy of materials.',
+      },
+      {
+        label: 'Hafnium-178m2',
+        halfLife: '31 years',
+        text: 'A long-lived nuclear isomer (excited state) of hafnium-178, studied for its unusually high stored energy.',
+      },
+    ],
+    uses: [
+      { label: 'Geochronology:', text: 'lutetium-176 → hafnium-176 dating traces the growth of continents over billions of years.' },
+      { label: 'Planetary science:', text: 'hafnium-182 → tungsten-182 dates core formation in the early Solar System.' },
+      {
+        label: 'Nuclear reactors:',
+        text: 'natural hafnium absorbs neutrons well and resists corrosion, so it is used in control rods; it is removed from the zirconium used for fuel cladding for the same reason.',
+      },
+      { label: 'Electronics:', text: 'hafnium oxide (HfO₂) is the high-k insulator in modern transistors; it uses natural hafnium.' },
+      { label: 'Mass spectrometry:', text: 'enriched hafnium isotopes are used as isotope dilution spikes for precise hafnium measurements.' },
+    ],
+    safety: {
+      heading: 'Hafnium isotope SDS and safety information',
+      intro:
+        'Enriched hafnium isotopes are usually supplied as hafnium oxide (HfO₂) powder or as metal. This is general safety information, not a Safety Data Sheet:',
+      points: [
+        {
+          label: 'Metal powder',
+          text: 'fine hafnium metal powder can ignite in air and is a serious fire hazard; solid metal and oxide are far less hazardous. Hazard classifications differ between suppliers and product forms.',
+        },
+        { label: 'Stable isotopes', text: 'hafnium-176, -177, -178, -179 and -180 are not radioactive and need only chemical precautions.' },
+        {
+          label: 'Hafnium-174',
+          text: 'radioactive, but its half-life is so long that even enriched material has very low activity. Check with your radiation safety officer whether local rules apply.',
+        },
+        {
+          label: 'Radioactive preparations',
+          text: 'hafnium-181, hafnium-182 and hafnium-178m2 are radioactive materials handled under radiation-protection rules.',
+        },
+        {
+          label: 'Finding an SDS',
+          text: 'for a hafnium-174, hafnium-176, hafnium-179 or hafnium-180 SDS, use the current SDS from the manufacturer of your material: it states the exact form, enrichment and hazard classification.',
+        },
+      ],
+    },
+    faqs: [
+      {
+        q: 'How many naturally occurring isotopes does hafnium have?',
+        a: 'Six: hafnium-174, -176, -177, -178, -179 and -180. Five are stable; hafnium-174 is radioactive with an extremely long half-life.',
+      },
+      { q: 'Which hafnium isotope is the most abundant?', a: 'Hafnium-180 (¹⁸⁰Hf), at 35.12% of natural hafnium, followed by hafnium-178 at 27.28%.' },
+      {
+        q: 'Is hafnium-174 radioactive?',
+        a: 'Yes. It decays by alpha emission to ytterbium-170, but extremely slowly, with a half-life of about 2.0 × 10¹⁵ years.',
+      },
+      {
+        q: 'Is hafnium-178 stable?',
+        a: 'Its ground state is stable. Hafnium-178m2, a long-lived excited state of the same nucleus, is radioactive with a half-life of about 31 years.',
+      },
+      {
+        q: 'What is hafnium-176 used for?',
+        a: 'Lutetium–hafnium dating. Lutetium-176 decays to hafnium-176, so the ¹⁷⁶Hf/¹⁷⁷Hf ratio in minerals such as zircon records the age and origin of rocks.',
+      },
+      { q: 'How many neutrons does hafnium-179 have?', a: '107. Hafnium has 72 protons, so 179 − 72 = 107 neutrons.' },
+    ],
   },
 ];
 
@@ -169,10 +836,6 @@ export const PLANNED_HUBS: IsotopeSummary[] = [
   { symbol: 'Sn', natural: [{ mass: 112, abundance: '0.97' }, { mass: 114, abundance: '0.66' }, { mass: 115, abundance: '0.34' }, { mass: 116, abundance: '14.54' }, { mass: 117, abundance: '7.68' }, { mass: 118, abundance: '24.22' }, { mass: 119, abundance: '8.59' }, { mass: 120, abundance: '32.58' }, { mass: 122, abundance: '4.63' }, { mass: 124, abundance: '5.79' }] },
   { symbol: 'Xe', natural: [{ mass: 124, abundance: '0.095' }, { mass: 126, abundance: '0.089' }, { mass: 128, abundance: '1.910' }, { mass: 129, abundance: '26.401' }, { mass: 130, abundance: '4.071' }, { mass: 131, abundance: '21.232' }, { mass: 132, abundance: '26.909' }, { mass: 134, abundance: '10.436' }, { mass: 136, abundance: '8.857' }] },
   { symbol: 'Nd', natural: [{ mass: 142, abundance: '27.152' }, { mass: 143, abundance: '12.174' }, { mass: 144, abundance: '23.798' }, { mass: 145, abundance: '8.293' }, { mass: 146, abundance: '17.189' }, { mass: 148, abundance: '5.756' }, { mass: 150, abundance: '5.638' }] },
-  { symbol: 'Sm', natural: [{ mass: 144, abundance: '3.07' }, { mass: 147, abundance: '14.99' }, { mass: 148, abundance: '11.24' }, { mass: 149, abundance: '13.82' }, { mass: 150, abundance: '7.38' }, { mass: 152, abundance: '26.75' }, { mass: 154, abundance: '22.75' }] },
-  { symbol: 'Dy', natural: [{ mass: 156, abundance: '0.056' }, { mass: 158, abundance: '0.095' }, { mass: 160, abundance: '2.329' }, { mass: 161, abundance: '18.889' }, { mass: 162, abundance: '25.475' }, { mass: 163, abundance: '24.896' }, { mass: 164, abundance: '28.260' }] },
-  { symbol: 'Yb', natural: [{ mass: 168, abundance: '0.123' }, { mass: 170, abundance: '2.982' }, { mass: 171, abundance: '14.09' }, { mass: 172, abundance: '21.68' }, { mass: 173, abundance: '16.103' }, { mass: 174, abundance: '32.026' }, { mass: 176, abundance: '12.996' }] },
-  { symbol: 'Hf', natural: [{ mass: 174, abundance: '0.16' }, { mass: 176, abundance: '5.26' }, { mass: 177, abundance: '18.60' }, { mass: 178, abundance: '27.28' }, { mass: 179, abundance: '13.62' }, { mass: 180, abundance: '35.08' }] },
   { symbol: 'Os', natural: [{ mass: 184, abundance: '0.02' }, { mass: 186, abundance: '1.59' }, { mass: 187, abundance: '1.96' }, { mass: 188, abundance: '13.24' }, { mass: 189, abundance: '16.15' }, { mass: 190, abundance: '26.26' }, { mass: 192, abundance: '40.78' }] },
   { symbol: 'Ir', natural: [{ mass: 191, abundance: '37.3' }, { mass: 193, abundance: '62.7' }] },
 ];

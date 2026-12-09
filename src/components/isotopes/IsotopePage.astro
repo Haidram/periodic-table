@@ -4,7 +4,22 @@ import Layout from '../../layouts/Layout.astro';
 import ArticleHero from '../ArticleHero.astro';
 import Spell from '../Spell.astro';
 import { SITE, slugOf, url } from '../../lib/elements';
-import { absUrl, hubElement, hubPath, isotopeName, isotopePath, isotopeSymbol, neutrons, sdsPath } from '../../lib/isotopes';
+import {
+  absUrl,
+  hasSdsPage,
+  hubElement,
+  hubModified,
+  hubPath,
+  isotopeAliases,
+  isotopeAnchor,
+  isotopeName,
+  isotopePath,
+  isotopeSymbol,
+  neutrons,
+  relatedHubs,
+  sdsPath,
+  stabilityText,
+} from '../../lib/isotopes';
 import type { Isotope, IsotopeHub } from '../../data/isotopes';
 import '../../styles/article.css';
 
@@ -21,15 +36,19 @@ const symbol = isotopeSymbol(hub, iso);
 const h1 = `${name} (${symbol})`;
 const pageUrl = absUrl(isotopePath(hub, iso), Astro.site);
 const others = hub.natural.filter((i) => i !== iso);
+const hubHref = url(hubPath(hub));
+const withSds = hasSdsPage(hub, iso);
 
 const props: [string, string][] = [
   ['Symbol', symbol],
+  ['Also written', isotopeAliases(hub, iso).join(', ')],
   ['Protons', String(el.number)],
   ['Neutrons', String(neutrons(hub, iso))],
   ['Mass number', String(iso.mass)],
   ['Atomic mass', `${iso.atomicMass} u`],
   ['Natural abundance', iso.abundance === null ? 'Not found in nature' : `${iso.abundance}%`],
-  ['Stability', iso.stability],
+  ['Stability', stabilityText(iso)],
+  ...(iso.decay ? ([['Decay', iso.decay]] as [string, string][]) : []),
   ...(iso.spin ? ([['Nuclear spin', iso.spin]] as [string, string][]) : []),
 ];
 
@@ -40,7 +59,7 @@ const jsonLd = [
     headline: h1,
     description: page.description,
     datePublished: hub.published,
-    dateModified: hub.published,
+    dateModified: hubModified(hub),
     author: { '@type': 'Person', name: author },
     publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url },
     mainEntityOfPage: pageUrl,
@@ -52,7 +71,7 @@ const jsonLd = [
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.url },
       { '@type': 'ListItem', position: 2, name: 'Isotopes', item: absUrl('/isotopes', Astro.site) },
-      { '@type': 'ListItem', position: 3, name: el.name, item: absUrl(hubPath(hub), Astro.site) },
+      { '@type': 'ListItem', position: 3, name: `${el.name} isotopes`, item: absUrl(hubPath(hub), Astro.site) },
       { '@type': 'ListItem', position: 4, name, item: pageUrl },
     ],
   },
@@ -63,7 +82,7 @@ const jsonLd = [
   <ArticleHero
     crumbs={[
       { label: 'Isotopes', href: url('/isotopes') },
-      { label: el.name, href: url(hubPath(hub)) },
+      { label: `${el.name} isotopes`, href: hubHref },
       { label: name },
     ]}
     eyebrow="Isotope"
@@ -99,11 +118,15 @@ const jsonLd = [
 
     <h2 id="safety">Safety data</h2>
     <ul>
-      {hub.sds.points.map((p) => <li><strong>{p.label}:</strong> <Spell text={p.text} /></li>)}
+      {hub.safety.points.map((p) => <li><strong>{p.label}:</strong> <Spell text={p.text} /></li>)}
     </ul>
-    <p>
-      The <a href={url(sdsPath(hub, iso))}><Spell text={name} /> safety data summary</a> covers all 16 standard SDS sections.
-    </p>
+    {
+      withSds && (
+        <p>
+          The <a href={url(sdsPath(hub, iso))}><Spell text={name} /> safety data summary</a> covers all 16 standard SDS sections.
+        </p>
+      )
+    }
 
     <h2 id="other">Other isotopes of <Spell text={el.name.toLowerCase()} /></h2>
     <p>
@@ -116,9 +139,23 @@ const jsonLd = [
           </>
         ))
       }
-      {' '}also occur in nature. Compare all of them on the <a href={url(hubPath(hub))}><Spell text={hub.h1.toLowerCase()} /></a> page,
+      {' '}also occur in nature. Compare all of them in the <a href={`${hubHref}#natural`}>table of natural <Spell text={el.name.toLowerCase()} /> isotopes</a>,
+      read <a href={`${hubHref}#${isotopeAnchor(hub, iso)}`}>how <Spell text={name.toLowerCase()} /> compares with the other isotopes</a>,
       or see the <a href={url(`/elements/${slugOf(el)}`)}><Spell text={el.name} /> element page</a>. To use the average atomic mass of
       {' '}<Spell text={el.name.toLowerCase()} /> in a formula, try the <a href={url('/articles/molar-mass-calculator')}>molar mass calculator</a>.
     </p>
+
+    <h2 id="related">Related isotope pages</h2>
+    <ul>
+      <li><a href={hubHref}><Spell text={`All ${el.name.toLowerCase()} isotopes: abundance, half-life, uses and safety`} /></a></li>
+      {
+        relatedHubs(hub).map((h) => (
+          <li>
+            <a href={url(hubPath(h))}>Isotopes of <Spell text={hubElement(h).name.toLowerCase()} /> ({h.symbol})</a>
+          </li>
+        ))
+      }
+      <li><a href={url('/isotopes')}>Isotopes of all the elements</a></li>
+    </ul>
   </article>
 </Layout>

@@ -6,24 +6,24 @@ import { copyFile, readFile } from 'node:fs/promises';
 import { ARTICLES } from './src/data/articles';
 import { LEGAL_UPDATED } from './src/data/sitePages';
 import { ISOTOPE_HUBS } from './src/data/isotopes';
-import { hubPath, isotopePages, isotopePath, sdsPath } from './src/lib/isotopes';
+import { hubModified, hubPath, isotopePages, isotopePath, sdsPages, sdsPath } from './src/lib/isotopes';
 
 /**
  * Sitemap <lastmod> for pages with a known content date: each article's
  * updated/published date, the newest of those for /articles, each isotope
- * hub's date for its hub, isotope and SDS pages, the newest hub for /isotopes,
+ * hub's last content change (updated ?? published, set by hand in
+ * src/data/isotopes.ts, never the build date) for its hub, isotope and SDS
+ * pages, the newest hub for /isotopes,
  * and the legal review date for the legal pages. Other pages get none rather than a guess,
  * since search engines ignore lastmod once it proves unreliable.
  */
 const lastmodByPath = new Map([
   ...ARTICLES.map((a) => [a.href, a.updated ?? a.published]),
   ['/articles', ARTICLES.map((a) => a.updated ?? a.published).sort().at(-1)],
-  ...isotopePages().flatMap(({ hub, iso }) => [
-    [isotopePath(hub, iso), hub.published],
-    [sdsPath(hub, iso), hub.published],
-  ]),
-  ...ISOTOPE_HUBS.map((hub) => [hubPath(hub), hub.published]),
-  ['/isotopes', ISOTOPE_HUBS.map((hub) => hub.published).sort().at(-1)],
+  ...isotopePages().map(({ hub, iso }) => [isotopePath(hub, iso), hubModified(hub)]),
+  ...sdsPages().map(({ hub, iso }) => [sdsPath(hub, iso), hubModified(hub)]),
+  ...ISOTOPE_HUBS.map((hub) => [hubPath(hub), hubModified(hub)]),
+  ['/isotopes', ISOTOPE_HUBS.map(hubModified).sort().at(-1)],
   ['/privacy-policy', LEGAL_UPDATED],
   ['/terms', LEGAL_UPDATED],
 ]);

@@ -1,0 +1,14 @@
+---
+/**
+ * "Stable" / "Radioactive" label for isotope tables and headings. The word carries
+ * the meaning; the colour and icon only repeat it (styles: src/styles/article.css).
+ */
+interface Props {
+  status: 'stable' | 'radioactive';
+}
+const { status } = Astro.props;
+---
+
+<span class="iso-badge" data-status={status}>
+  <span class="iso-badge-dot" aria-hidden="true"></span>{status === 'stable' ? 'Stable' : 'Radioactive'}
+</span>
