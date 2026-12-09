@@ -1,45 +1,52 @@
 ---
+import Spell from './Spell.astro';
+import NavIcon from './NavIcon.astro';
+
 interface Props {
   /** Unique radio-group name, so the switcher can appear more than once per page. */
   name: string;
   class?: string;
+  /**
+   * icons: small icon pill (footer). header: the same at header size.
+   * segmented: full-width Light / Dark / System buttons with labels (mobile menu).
+   */
+  variant?: 'icons' | 'header' | 'segmented';
 }
-const { name, class: className } = Astro.props;
+const { name, class: className, variant = 'icons' } = Astro.props;
 
 const options = [
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light', icon: 'sun' },
+  { value: 'dark', label: 'Dark', icon: 'moon' },
+  { value: 'system', label: 'System', icon: 'monitor' },
 ] as const;
+const segmented = variant === 'segmented';
 ---
 
-<fieldset class:list={['theme-switcher rounded-pill border border-hairline bg-elevated p-0.5', className]}>
-  <legend class="sr-only">Color theme</legend>
+<fieldset
+  class:list={[
+    'theme-switcher',
+    segmented ? 'grid grid-cols-3 gap-1 rounded-xl border border-hairline bg-canvas p-1' : 'rounded-pill border border-hairline bg-elevated p-0.5',
+    className,
+  ]}
+>
+  <legend class="sr-only"><Spell text="Colour theme" /></legend>
   {
     options.map((o) => (
       <label
-        class="relative grid size-7 cursor-pointer place-items-center rounded-full text-mute transition-colors hover:text-ink has-checked:bg-hairline-soft has-checked:text-ink has-checked:ring-1 has-checked:ring-hairline has-focus-visible:outline-2 has-focus-visible:outline-link"
-        title={`${o.label} theme`}
+        class:list={[
+          'relative cursor-pointer transition-colors has-focus-visible:outline-2 has-focus-visible:outline-link',
+          segmented
+            ? 'nav-seg flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg text-sm text-body hover:text-ink'
+            : [
+                'grid place-items-center rounded-full text-mute hover:text-ink has-checked:bg-hairline-soft has-checked:text-ink has-checked:ring-1 has-checked:ring-hairline',
+                variant === 'header' ? 'size-8' : 'size-7',
+              ],
+        ]}
+        title={segmented ? undefined : `${o.label} theme`}
       >
         <input type="radio" name={name} value={o.value} class="sr-only" data-theme-option />
-        <span class="sr-only">{o.label}</span>
-        {o.value === 'light' && (
-          <svg class="size-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
-            <circle cx="8" cy="8" r="3" />
-            <path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3.05 3.05l1.06 1.06M11.89 11.89l1.06 1.06M3.05 12.95l1.06-1.06M11.89 4.11l1.06-1.06" />
-          </svg>
-        )}
-        {o.value === 'dark' && (
-          <svg class="size-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
-            <path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7Z" />
-          </svg>
-        )}
-        {o.value === 'system' && (
-          <svg class="size-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="1.75" y="2.75" width="12.5" height="8.5" rx="1.5" />
-            <path d="M5.5 14h5M8 11.25V14" />
-          </svg>
-        )}
+        <NavIcon name={o.icon} class={segmented || variant === 'header' ? 'size-4' : 'size-3.5'} />
+        <span class={segmented ? undefined : 'sr-only'}>{o.label}</span>
       </label>
     ))
   }
@@ -63,5 +70,7 @@ const options = [
       sync(); // keep every switcher on the page in step
     });
   });
+  // The header's one-button theme toggle announces its changes with this event.
+  document.addEventListener('themechange', sync);
   sync();
 </script>

@@ -1,8 +1,13 @@
 ---
 interface Props {
   class?: string;
+  /** Unique radio-group name, so the switcher can appear more than once per page. */
+  name?: string;
+  /** pill: compact UK | US pill (header). segmented: full-width buttons (mobile menu). */
+  variant?: 'pill' | 'segmented';
 }
-const { class: className } = Astro.props;
+const { class: className, name = 'units', variant = 'pill' } = Astro.props;
+const segmented = variant === 'segmented';
 
 const options = [
   { value: 'uk', label: 'UK', title: 'UK English: metric units (grams, metres, °C)' },
@@ -10,15 +15,27 @@ const options = [
 ] as const;
 ---
 
-<fieldset class:list={['unit-switcher inline-flex rounded-pill border border-hairline bg-elevated p-0.5', className]}>
+<fieldset
+  class:list={[
+    'unit-switcher',
+    // pill: the caller sets the display (e.g. "hidden lg:inline-flex"), so it can be hidden responsively.
+    segmented ? 'grid grid-cols-2 gap-1 rounded-xl border border-hairline bg-canvas p-1' : 'rounded-pill border border-hairline bg-elevated p-0.5',
+    className,
+  ]}
+>
   <legend class="sr-only">Language and units</legend>
   {
     options.map((o) => (
       <label
-        class="relative grid h-7 cursor-pointer place-items-center rounded-full px-2 font-mono text-[11px] font-medium text-mute transition-colors hover:text-ink has-checked:bg-hairline-soft has-checked:text-ink has-checked:ring-1 has-checked:ring-hairline has-focus-visible:outline-2 has-focus-visible:outline-link"
+        class:list={[
+          'relative grid cursor-pointer place-items-center font-medium transition-colors has-focus-visible:outline-2 has-focus-visible:outline-link',
+          segmented
+            ? 'nav-seg min-h-11 rounded-lg text-sm text-body hover:text-ink'
+            : 'h-8 min-w-8 rounded-full px-2 text-xs text-mute hover:text-ink has-checked:bg-[color-mix(in_srgb,var(--color-link)_12%,transparent)] has-checked:text-link-deep',
+        ]}
         title={o.title}
       >
-        <input type="radio" name="units" value={o.value} class="sr-only" data-units-option />
+        <input type="radio" name={name} value={o.value} class="sr-only" data-units-option />
         <span aria-hidden="true">{o.label}</span>
         <span class="sr-only">{o.title}</span>
       </label>

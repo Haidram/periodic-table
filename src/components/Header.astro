@@ -1,133 +1,344 @@
 ---
 /**
- * Site header. From md up: logo, inline links, theme and UK/US switchers.
- * Below md: logo, UK/US switcher and a Menu button that opens a panel with the
- * links and the theme switcher, so small screens never show a crowded row.
+ * Site header, aligned with the 1200px page container.
+ *   ≥1280px  logo · links with icons · search field (Ctrl/⌘ K) · theme · UK/US
+ *   ≥1024px  the same with a search icon instead of the field
+ *   ≥768px   links without icons · search · one-button theme and UK/US toggles
+ *   <768px   logo · search · theme · UK/US · menu (theme and UK/US move into the
+ *            menu below 380px). The menu panel holds the links, search, and full
+ *            theme and UK/US switches.
+ * Search itself lives in SiteSearch.astro.
  */
 import { url } from '../lib/elements';
 import Logo from './Logo.astro';
+import NavIcon, { type NavIconName } from './NavIcon.astro';
+import SiteSearch from './SiteSearch.astro';
 import ThemeSwitcher from './ThemeSwitcher.astro';
 import UnitSwitcher from './UnitSwitcher.astro';
 
 const path = Astro.url.pathname;
-const links = [
-  { href: url('/'), label: 'Table', hint: 'Interactive periodic table' },
-  { href: url('/elements'), label: 'Elements', hint: 'All 118 elements' },
-  { href: url('/isotopes'), label: 'Isotopes', hint: 'Abundance, half-life and uses' },
-  { href: url('/learn'), label: 'Learn', hint: 'Mnemonics to memorise the elements' },
-  { href: url('/articles'), label: 'Articles', hint: 'Guides and charts' },
+const links: { href: string; label: string; icon: NavIconName }[] = [
+  { href: url('/'), label: 'Table', icon: 'table' },
+  { href: url('/elements'), label: 'Elements', icon: 'elements' },
+  { href: url('/isotopes'), label: 'Isotopes', icon: 'isotopes' },
+  { href: url('/learn'), label: 'Learn', icon: 'learn' },
+  { href: url('/articles'), label: 'Articles', icon: 'articles' },
 ];
 const home = url('/');
 const isActive = (href: string) => (href === home ? path.replace(/\/$/, '') === home.replace(/\/$/, '') : path.startsWith(href));
 ---
 
-<header class="sticky top-0 z-40 border-b border-hairline bg-canvas/85 backdrop-blur-md">
-  <nav class="relative mx-auto flex h-14 max-w-[1200px] items-center gap-2 px-4 sm:px-6" aria-label="Main">
-    <a href={url('/')} class="mr-auto flex items-center gap-2 rounded-sm text-[15px] font-semibold tracking-[-0.3px] text-ink" translate="no">
-      <Logo class="size-5" />
+<header class="site-header sticky top-0 z-40 border-b border-hairline bg-canvas/90 backdrop-blur-md">
+  <nav class="site-header-bar relative mx-auto flex h-15 max-w-[1200px] items-center gap-2 px-4 sm:px-6 md:h-16" aria-label="Main">
+    <a href={url('/')} class="flex shrink-0 items-center gap-2 rounded-md text-base font-semibold tracking-[-0.4px] text-ink sm:gap-2.5 sm:text-[17px]" translate="no">
+      <Logo class="size-7" />
       <span>Periodic Table</span>
     </a>
 
-    <!-- Wide screens: inline links -->
-    <ul class="hidden items-center gap-0.5 text-sm text-body md:flex">
+    <!-- ≥768px: inline links (icons from 1024px) -->
+    <ul class="ml-3 hidden items-center gap-0.5 md:flex lg:ml-5 xl:ml-6">
       {
         links.map((l) => (
           <li>
-            <a
-              href={l.href}
-              aria-current={isActive(l.href) ? 'page' : undefined}
-              class="block rounded-full px-2.5 py-1.5 transition-colors hover:bg-hairline-soft hover:text-ink aria-[current=page]:bg-hairline-soft aria-[current=page]:font-medium aria-[current=page]:text-ink lg:px-3"
-            >
+            <a href={l.href} aria-current={isActive(l.href) ? 'page' : undefined} class="nav-link">
+              <NavIcon name={l.icon} class="hidden size-4 lg:block" />
               {l.label}
             </a>
           </li>
         ))
       }
     </ul>
-    <span class="mx-1 hidden h-5 w-px bg-hairline md:block" aria-hidden="true"></span>
-    <ThemeSwitcher name="theme-header" class="hidden md:inline-flex" />
-    <UnitSwitcher class="shrink-0" />
 
-    <!-- Small screens: menu button -->
-    <button
-      type="button"
-      class="ml-1 inline-flex h-8 items-center gap-1.5 rounded-full border border-hairline bg-elevated px-3 text-sm font-medium text-ink md:hidden"
-      aria-expanded="false"
-      aria-controls="mobile-menu"
-      data-menu-button
-    >
-      <svg class="size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
-        <path class="menu-open-icon" d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" />
-        <path class="menu-close-icon" d="M4 4l8 8M12 4l-8 8" />
-      </svg>
-      Menu
-    </button>
+    <div class="ml-auto flex min-w-0 items-center justify-end gap-0.5 md:gap-1.5 xl:flex-1 xl:gap-2 xl:pl-3">
+      <!-- ≥1280px: search field (opens the search dialog) -->
+      <button type="button" class="search-field hidden xl:flex" data-search-open aria-keyshortcuts="Control+K Meta+K">
+        <NavIcon name="search" class="size-4 shrink-0" />
+        <span class="min-w-0 flex-1 truncate text-left">Search elements, isotopes…</span>
+        <kbd class="search-kbd" aria-hidden="true" data-kbd>Ctrl K</kbd>
+      </button>
+      <button type="button" class="hdr-btn xl:hidden" data-search-open aria-keyshortcuts="Control+K Meta+K">
+        <NavIcon name="search" class="size-[18px]" />
+        <span class="sr-only">Search</span>
+      </button>
 
-    <div
-      id="mobile-menu"
-      class="absolute inset-x-0 top-full border-b border-hairline bg-canvas shadow-[0_12px_24px_-12px_rgb(0_0_0/0.25)] md:hidden"
-      hidden
-      data-menu-panel
-    >
-      <ul class="mx-auto max-w-[1200px] px-2 py-2 sm:px-4">
-        {
-          links.map((l) => (
-            <li>
-              <a
-                href={l.href}
-                aria-current={isActive(l.href) ? 'page' : undefined}
-                class="flex items-center justify-between gap-4 rounded-md px-3 py-3 transition-colors hover:bg-hairline-soft aria-[current=page]:bg-hairline-soft"
-              >
-                <span>
-                  <span class="block font-medium text-ink">{l.label}</span>
-                  <span class="block text-xs text-mute">{l.hint}</span>
-                </span>
-                <span class="text-mute" aria-hidden="true">→</span>
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-      <div class="mx-auto flex max-w-[1200px] items-center justify-between border-t border-hairline px-5 py-3 sm:px-7">
-        <span class="text-sm text-body">Theme</span>
-        <ThemeSwitcher name="theme-menu" class="inline-flex" />
+      <span class="mx-1 hidden h-6 w-px bg-hairline lg:block" aria-hidden="true"></span>
+
+      <!-- ≥1024px: full switchers -->
+      <ThemeSwitcher name="theme-header" variant="header" class="hidden shrink-0 lg:inline-flex" />
+      <UnitSwitcher name="units-header" class="hidden shrink-0 lg:inline-flex" />
+
+      <!-- <1024px: one-button toggles (hidden on the narrowest phones; they are in the menu) -->
+      <button type="button" class="hdr-btn hdr-btn-soft hidden min-[380px]:grid lg:hidden" data-theme-cycle>
+        <NavIcon name="sun" class="theme-ic theme-ic-light size-[18px]" />
+        <NavIcon name="moon" class="theme-ic theme-ic-dark size-[18px]" />
+        <NavIcon name="monitor" class="theme-ic theme-ic-system size-[18px]" />
+        <span class="sr-only">
+          Theme: <span class="theme-ic theme-ic-light">light</span><span class="theme-ic theme-ic-dark">dark</span><span class="theme-ic theme-ic-system">system</span>. Change theme
+        </span>
+      </button>
+      <button type="button" class="hdr-btn hdr-btn-units hidden min-[380px]:grid lg:hidden" data-units-toggle>
+        <span class="u-uk" aria-hidden="true">UK</span><span class="u-us" aria-hidden="true">US</span>
+        <span class="sr-only"><span class="u-uk">UK English. Switch to US English</span><span class="u-us">US English. Switch to UK English</span></span>
+      </button>
+
+      <!-- <768px: menu -->
+      <button type="button" class="hdr-btn md:hidden" aria-expanded="false" aria-controls="mobile-menu" data-menu-button>
+        <NavIcon name="menu" class="menu-open-icon size-5" />
+        <NavIcon name="close" class="menu-close-icon size-5" />
+        <span class="sr-only">Menu</span>
+      </button>
+    </div>
+
+    <div id="mobile-menu" class="site-menu md:hidden" hidden data-menu-panel>
+      <div class="site-menu-inner">
+        <ul>
+          {
+            links.map((l) => (
+              <li>
+                <a href={l.href} aria-current={isActive(l.href) ? 'page' : undefined} class="menu-link">
+                  <NavIcon name={l.icon} class="size-5 shrink-0" />
+                  {l.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <div class="site-menu-tools">
+          <button type="button" class="search-field search-field-menu" data-search-open>
+            <NavIcon name="search" class="size-[18px] shrink-0" />
+            <span class="min-w-0 flex-1 truncate text-left">Search elements, isotopes…</span>
+          </button>
+          <ThemeSwitcher name="theme-menu" variant="segmented" />
+          <UnitSwitcher name="units-menu" variant="segmented" />
+        </div>
       </div>
     </div>
   </nav>
 </header>
+<SiteSearch />
 
-<style>
-  [data-menu-button] .menu-close-icon,
-  [data-menu-button][aria-expanded='true'] .menu-open-icon {
-    display: none;
-  }
-  [data-menu-button][aria-expanded='true'] .menu-close-icon {
-    display: inline;
+<style is:global>
+  /* In the components layer so Tailwind utilities (hidden, lg:hidden, …) still win. */
+  @layer components {
+    .site-header {
+      box-shadow: 0 1px 2px rgb(0 0 0 / 0.03);
+    }
+    .site-header-bar {
+      padding-left: max(1rem, env(safe-area-inset-left));
+      padding-right: max(1rem, env(safe-area-inset-right));
+    }
+    @media (min-width: 640px) {
+      .site-header-bar {
+        padding-left: max(1.5rem, env(safe-area-inset-left));
+        padding-right: max(1.5rem, env(safe-area-inset-right));
+      }
+    }
+    /* Links */
+    .nav-link {
+      display: flex;
+      height: 36px;
+      align-items: center;
+      gap: 7px;
+      padding: 0 10px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--color-body);
+      white-space: nowrap;
+      transition: background-color 0.15s, color 0.15s;
+    }
+    @media (min-width: 1280px) {
+      .nav-link {
+        padding: 0 12px;
+      }
+    }
+    .nav-link:hover,
+    .menu-link:hover {
+      background: var(--color-hairline-soft);
+      color: var(--color-ink);
+    }
+    .nav-link[aria-current='page'],
+    .menu-link[aria-current='page'],
+    .nav-seg:has(input:checked) {
+      background: color-mix(in srgb, var(--color-link) 11%, transparent);
+      color: var(--color-link-deep);
+    }
+    /* Buttons */
+    .hdr-btn {
+      display: grid;
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      place-items: center;
+      border-radius: 999px;
+      color: var(--color-ink);
+      cursor: pointer;
+      transition: background-color 0.15s;
+    }
+    @media (min-width: 768px) {
+      .hdr-btn {
+        width: 40px;
+        height: 40px;
+      }
+    }
+    .hdr-btn:hover {
+      background: var(--color-hairline-soft);
+    }
+    .hdr-btn-soft {
+      background: color-mix(in srgb, var(--color-elevated) 70%, transparent);
+    }
+    .hdr-btn-units {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--color-link-deep);
+      background: color-mix(in srgb, var(--color-link) 11%, transparent);
+    }
+    .hdr-btn-units:hover {
+      background: color-mix(in srgb, var(--color-link) 18%, transparent);
+    }
+    .theme-ic {
+      display: none;
+    }
+    :root[data-theme-pref='light'] .theme-ic-light,
+    :root[data-theme-pref='dark'] .theme-ic-dark,
+    :root:not([data-theme-pref='light']):not([data-theme-pref='dark']) .theme-ic-system {
+      display: inline;
+    }
+    [data-menu-button] .menu-close-icon,
+    [data-menu-button][aria-expanded='true'] .menu-open-icon {
+      display: none;
+    }
+    [data-menu-button][aria-expanded='true'] .menu-close-icon {
+      display: block;
+    }
+    /* Search field */
+    .search-field {
+      height: 40px;
+      min-width: 0;
+      flex: 1;
+      max-width: 320px;
+      align-items: center;
+      gap: 8px;
+      padding: 0 5px 0 12px;
+      border: 1px solid var(--color-hairline);
+      border-radius: 999px;
+      background: var(--color-canvas);
+      font-size: 13px;
+      color: var(--color-body);
+      cursor: text;
+      transition: border-color 0.15s;
+    }
+    .search-field:hover {
+      border-color: var(--color-mute);
+    }
+    .search-kbd {
+      flex-shrink: 0;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--color-hairline-soft);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--color-body);
+    }
+    /* Mobile menu */
+    .site-menu {
+      position: absolute;
+      inset-inline: 0;
+      top: 100%;
+      border-bottom: 1px solid var(--color-hairline);
+      background: var(--color-canvas);
+      box-shadow: 0 16px 32px -16px rgb(0 0 0 / 0.3);
+    }
+    .site-menu-inner {
+      max-height: calc(100dvh - 60px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 8px max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+    }
+    .menu-link {
+      display: flex;
+      min-height: 48px;
+      align-items: center;
+      gap: 14px;
+      padding: 0 12px;
+      border-radius: 10px;
+      font-size: 15.5px;
+      font-weight: 500;
+      color: var(--color-ink);
+    }
+    .site-menu-tools {
+      display: grid;
+      gap: 10px;
+      margin-top: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--color-hairline-soft);
+    }
+    :root[data-theme='dark'] .site-menu-tools {
+      border-top-color: var(--color-hairline);
+    }
+    .search-field-menu {
+      display: flex;
+      max-width: none;
+      height: 48px;
+      border-radius: 12px;
+      font-size: 15px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .nav-link,
+      .hdr-btn,
+      .search-field {
+        transition: none;
+      }
+    }
   }
 </style>
 
 <script>
-  // Mobile menu: toggle, close on Escape, outside click, link click or when the screen widens.
+  type Pref = 'light' | 'dark' | 'system';
+  const w = window as unknown as { __setTheme: (p: Pref) => void; __setUnits: (u: 'uk' | 'us') => void };
+  const root = document.documentElement;
+
+  // Shortcut label: ⌘K on Apple devices.
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) document.querySelectorAll('[data-kbd]').forEach((k) => (k.textContent = '⌘K'));
+
+  // One-button theme toggle: light → dark → system.
+  document.querySelector('[data-theme-cycle]')?.addEventListener('click', () => {
+    const next: Record<string, Pref> = { light: 'dark', dark: 'system', system: 'light' };
+    w.__setTheme(next[root.dataset.themePref ?? 'system'] ?? 'light');
+    document.dispatchEvent(new CustomEvent('themechange'));
+  });
+  // One-button UK/US toggle.
+  document.querySelector('[data-units-toggle]')?.addEventListener('click', () => w.__setUnits(root.dataset.units === 'us' ? 'uk' : 'us'));
+
+  // Menu: toggle; close on Escape, outside tap, link choice, search, focus leaving the header, or a wider screen.
+  const header = document.querySelector<HTMLElement>('.site-header');
   const button = document.querySelector<HTMLButtonElement>('[data-menu-button]');
   const panel = document.querySelector<HTMLElement>('[data-menu-panel]');
-  if (button && panel) {
-    const set = (open: boolean) => {
+  if (header && button && panel) {
+    const set = (open: boolean, moveFocus = false) => {
       button.setAttribute('aria-expanded', String(open));
       panel.hidden = !open;
+      if (!moveFocus) return;
+      if (open) panel.querySelector<HTMLElement>('a')?.focus();
+      else button.focus();
     };
-    button.addEventListener('click', () => set(panel.hidden));
+    // Keyboard activation (detail 0) moves focus into the menu; a tap leaves it alone.
+    button.addEventListener('click', (e) => set(panel.hidden, e.detail === 0));
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !panel.hidden) {
-        set(false);
-        button.focus();
-      }
+      if (e.key === 'Escape' && !panel.hidden) set(false, true);
     });
     document.addEventListener('click', (e) => {
-      if (!panel.hidden && !panel.contains(e.target as Node) && !button.contains(e.target as Node)) set(false);
+      if (!panel.hidden && !header.contains(e.target as Node)) set(false);
+    });
+    header.addEventListener('focusout', (e) => {
+      const to = e.relatedTarget as Node | null;
+      if (!panel.hidden && to && !header.contains(to)) set(false);
     });
     panel.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest('a')) set(false);
     });
+    document.addEventListener('searchopen', () => set(false));
     matchMedia('(min-width: 48rem)').addEventListener('change', (e) => e.matches && set(false));
   }
 </script>
