@@ -1,6 +1,6 @@
 ---
 /**
- * Sidebar list of the hub's natural isotopes with their stability. An isotope links to
+ * Compact sidebar rows (link icon · name · status) for the hub's natural isotopes with their stability. An isotope links to
  * its own page when it has one, otherwise to its section on this page.
  */
 import Spell from '../../Spell.astro';
@@ -23,7 +23,10 @@ const el = hubElement(hub);
       hub.natural.map((iso) => (
         <li>
           <a href={iso.page ? url(isotopePath(hub, iso)) : `#${isotopeAnchor(hub, iso)}`}>
-            <span>
+            <svg class="iso-side-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6.7 9.3a3 3 0 0 0 4.2 0l2-2a3 3 0 0 0-4.2-4.2l-.6.6 M9.3 6.7a3 3 0 0 0-4.2 0l-2 2a3 3 0 0 0 4.2 4.2l.6-.6" />
+            </svg>
+            <span class="iso-side-name">
               <Spell text={isotopeName(hub, iso)} /> <span class="text-body" translate="no">({isotopeSymbol(hub, iso)})</span>
             </span>
             <StabilityBadge status={iso.status} />

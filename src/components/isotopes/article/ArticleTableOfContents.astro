@@ -1,7 +1,7 @@
 ---
 /**
  * "On this page" navigation, built from the same list that names the article's H2s.
- * - sidebar: sticky list for wide screens, with the section in view highlighted.
+ * - sidebar: sticky card for wide screens, with the section in view highlighted.
  * - inline: collapsible <details> for narrower screens (closes after a link is used).
  * Links are plain anchors, so it works without JavaScript; the script only adds the
  * highlight. Smooth scrolling comes from global.css (off for reduced motion).
@@ -22,8 +22,8 @@ const { items, variant } = Astro.props;
 {
   variant === 'sidebar' ? (
     <nav class="iso-toc" aria-labelledby="toc-sidebar-title" data-toc>
-      <p id="toc-sidebar-title" class="eyebrow">On this page</p>
-      <ol class="mt-3">
+      <p id="toc-sidebar-title" class="iso-toc-title">On this page</p>
+      <ol>
         {items.map((t) => (
           <li>
             <a href={`#${t.id}`} data-toc-link={t.id}>

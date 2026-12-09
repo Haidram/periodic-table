@@ -49,6 +49,17 @@ const references = referencesFor(hub);
 const related = relatedHubs(hub);
 const modified = hubModified(hub);
 
+/**
+ * Visible heading: short H1 ("Hafnium Isotopes") plus a subtitle built from the topics
+ * in the SEO headline ("… – Natural Abundance, Half-Life, Properties and Uses").
+ * hub.h1 itself stays the JSON-LD headline and the layout title.
+ */
+const heading = `${el.name} Isotopes`;
+const topics = hub.h1.split(' – ')[1]?.toLowerCase();
+const subtitle = topics
+  ? `${topics[0].toUpperCase()}${topics.slice(1)} of ${elName} (${el.symbol}).`
+  : `Natural abundance, properties and uses of the isotopes of ${elName} (${el.symbol}).`;
+
 /** H2 headings and the table of contents come from this one list. */
 const S = {
   natural: { id: 'natural', h: `Naturally occurring ${elName} isotopes`, toc: 'Natural isotopes' },
@@ -61,9 +72,12 @@ const S = {
   references: { id: 'references', h: 'References', toc: 'References' },
   related: { id: 'related', h: 'Related isotope pages', toc: 'Related pages' },
 };
-const toc = Object.values(S)
-  .filter((s) => s.id !== 'abundance' || hub.natural.some((i) => i.abundance !== null))
-  .map((s) => ({ id: s.id, label: s.toc }));
+const toc = [
+  { id: 'overview', label: 'Overview' },
+  ...Object.values(S)
+    .filter((s) => s.id !== 'abundance' || hub.natural.some((i) => i.abundance !== null))
+    .map((s) => ({ id: s.id, label: s.toc })),
+];
 
 const crumbName = el.name;
 const jsonLd = [
@@ -121,8 +135,9 @@ const jsonLd = [
   toc={toc}
 >
   <Fragment slot="hero">
-    <ElementHero el={el} eyebrow="Isotopes" published={hub.published} updated={hub.updated} author={author}>
-      <Fragment slot="title"><Spell text={hub.h1} /></Fragment>
+    <ElementHero el={el} published={hub.published} updated={hub.updated} author={author}>
+      <Fragment slot="title"><Spell text={heading} /></Fragment>
+      <Fragment slot="subtitle"><Spell text={subtitle} /></Fragment>
       <Spell text={hub.intro} />
     </ElementHero>
     <IsotopeQuickFacts hub={hub} />

@@ -1,7 +1,7 @@
 ---
 /**
  * Three-column article shell for isotope pages: table of contents | article | sidebar.
- *   ≥1280px  TOC sidebar (sticky) · article · sidebar
+ *   ≥1280px  TOC card (sticky) · article · sidebar   (max 1440px wide)
  *   ≥1024px  article (with a collapsible TOC) · sidebar
  *   <1024px  one column; the sidebar follows the article
  * The article, hero included, is static HTML; the only script is the TOC's
@@ -26,9 +26,9 @@ const { title, titleTag, description, jsonLd, crumbs, toc } = Astro.props;
 
 <Layout title={title} titleTag={titleTag} description={description} jsonLd={jsonLd} ogType="article">
   <div class="iso-article">
-    <div class="mx-auto max-w-[1200px] px-4 pt-6 pb-16 sm:px-6 md:pt-8">
+    <div class="iso-article-shell">
       <Breadcrumbs crumbs={crumbs} />
-      <div class="iso-article-grid mt-6">
+      <div class="iso-article-grid">
         <aside class="iso-toc-col" aria-label="Table of contents">
           <ArticleTableOfContents items={toc} variant="sidebar" />
         </aside>

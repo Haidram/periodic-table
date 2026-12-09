@@ -1,5 +1,5 @@
 ---
-/** Sidebar card of the element's basic data (src/data/elements.ts). Missing values are left out. */
+/** Sidebar key–value table of the element's basic data (src/data/elements.ts). Missing values are left out. */
 import Spell from '../../Spell.astro';
 import { CATEGORIES, prettyConfig, slugOf, url, type Element } from '../../../lib/elements';
 import { atomicWeight as formatMass } from '../../../lib/isotopes';
@@ -8,13 +8,13 @@ interface Props {
   el: Element;
 }
 const { el } = Astro.props;
+const cat = CATEGORIES[el.category];
 const rows: [string, string][] = [
   ['Symbol', el.symbol],
   ['Atomic number', String(el.number)],
   ['Atomic weight', formatMass(el.mass)],
   ...(el.group !== null ? ([['Group', String(el.group)]] as [string, string][]) : []),
   ['Period', String(el.period)],
-  ['Category', CATEGORIES[el.category].label],
 ];
 ---
 
@@ -29,7 +29,11 @@ const rows: [string, string][] = [
         </div>
       ))
     }
-    <div class="iso-glance-wide">
+    <div>
+      <dt>Category</dt>
+      <dd><span class="iso-glance-chip" style={`--cat:${cat.color}`}>{cat.label}</span></dd>
+    </div>
+    <div>
       <dt>Electron configuration</dt>
       <dd class="font-mono" translate="no">{prettyConfig(el.config)}</dd>
     </div>

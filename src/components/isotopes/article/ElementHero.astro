@@ -1,29 +1,29 @@
 ---
 /**
- * Article header: element tile (category colour) beside the eyebrow, H1, byline and lead.
- * All element values come from src/data/elements.ts.
+ * Article header: element tile (soft category tint) beside a short H1, a one-line
+ * subtitle, the lead paragraph and the byline. All element values come from
+ * src/data/elements.ts. The long SEO headline stays in <title> and the JSON-LD.
  */
 import Spell from '../../Spell.astro';
 import { CATEGORIES, slugOf, url, type Element } from '../../../lib/elements';
 import { atomicWeight as formatMass } from '../../../lib/isotopes';
-import { elementTileStyle, formatDate } from '../../../lib/isotopes';
+import { formatDate } from '../../../lib/isotopes';
 
 interface Props {
   el: Element;
-  eyebrow: string;
   published: string;
   updated?: string;
   author: string;
 }
-const { el, eyebrow, published, updated, author } = Astro.props;
+const { el, published, updated, author } = Astro.props;
 const cat = CATEGORIES[el.category];
 ---
 
-<header class="iso-hero">
+<header class="iso-hero" id="overview">
   <a
     href={url(`/elements/${slugOf(el)}`)}
     class="iso-hero-tile"
-    style={`${elementTileStyle(el.category)};--cat:${cat.color}`}
+    style={`--cat:${cat.color}`}
     aria-label={`${el.name} element page: atomic number ${el.number}, symbol ${el.symbol}, standard atomic weight ${formatMass(el.mass)}, ${cat.label.toLowerCase()}`}
     translate="no"
   >
@@ -32,19 +32,16 @@ const cat = CATEGORIES[el.category];
     <span class="iso-hero-tile-name"><Spell text={el.name} /></span>
     <span class="iso-hero-tile-mass">{formatMass(el.mass)}</span>
   </a>
-  <div class="min-w-0">
-    <p class="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span class="eyebrow">{eyebrow}</span>
-      <span class="iso-cat-chip" style={`--cat:${cat.color}`}><span aria-hidden="true"></span>{cat.label}</span>
-    </p>
-    <h1 class="mt-3 text-[28px] leading-[34px] font-semibold tracking-[-1px] text-balance text-ink sm:text-[34px] sm:leading-[40px] sm:tracking-[-1.3px]">
-      <slot name="title" />
-    </h1>
-    <p class="mt-3 font-mono text-xs text-body">
+  <div class="iso-hero-head">
+    <h1 class="iso-hero-title"><slot name="title" /></h1>
+    <p class="iso-hero-sub"><slot name="subtitle" /></p>
+  </div>
+  <div class="iso-hero-body">
+    <p class="iso-hero-lead"><slot /></p>
+    <p class="iso-hero-meta">
       <time datetime={published}>{formatDate(published)}</time>
       {updated && updated !== published && <> · Updated <time datetime={updated}>{formatDate(updated)}</time></>}
       {' '}· @{author}
     </p>
   </div>
-  <p class="iso-hero-lead"><slot /></p>
 </header>

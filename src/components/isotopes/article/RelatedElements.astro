@@ -1,12 +1,12 @@
 ---
 /**
- * Compact element cards: same group, then neighbours by atomic number (lib/isotopes
+ * Compact element rows: same group, then neighbours by atomic number (lib/isotopes
  * relatedElements). Links go to the element's isotope page when there is one,
  * otherwise to its element page.
  */
 import Spell from '../../Spell.astro';
-import { slugOf, url } from '../../../lib/elements';
-import { elementTileStyle, hubPath, relatedElements } from '../../../lib/isotopes';
+import { CATEGORIES, slugOf, url } from '../../../lib/elements';
+import { hubPath, relatedElements } from '../../../lib/isotopes';
 import type { IsotopeHub } from '../../../data/isotopes';
 
 interface Props {
@@ -20,27 +20,30 @@ const related = relatedElements(hub);
   related.length > 0 && (
     <section class="iso-side-card" aria-labelledby="related-el-title">
       <h2 id="related-el-title" class="iso-side-title">Related elements</h2>
-      <ul class="iso-rel-grid">
+      <ul class="iso-rel-list">
         {related.map(({ el, hub: h, relation }) => (
           <li>
             <a
               href={url(h ? hubPath(h) : `/elements/${slugOf(el)}`)}
-              class="iso-rel-card"
+              class="iso-rel-row"
               aria-label={`${el.name} (${el.symbol}, atomic number ${el.number}): ${h ? 'isotopes' : 'element page'}`}
             >
-              <span class="iso-rel-tile" style={elementTileStyle(el.category)} translate="no">
+              <span class="iso-rel-tile" style={`--cat:${CATEGORIES[el.category].color}`} translate="no">
                 <span class="iso-rel-num">{el.number}</span>
                 <span class="iso-rel-sym">{el.symbol}</span>
               </span>
-              <span class="min-w-0">
-                <span class="block truncate font-medium text-ink">
+              <span class="min-w-0 flex-1">
+                <span class="iso-rel-name">
                   <Spell text={el.name} />
                 </span>
-                <span class="block text-xs text-body">
-                  {relation}
+                <span class="iso-rel-meta">
+                  {CATEGORIES[el.category].label} · {relation}
                   {h ? ' · Isotopes' : ''}
                 </span>
               </span>
+              <svg class="iso-rel-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 3.5 10.5 8 6 12.5" />
+              </svg>
             </a>
           </li>
         ))}
