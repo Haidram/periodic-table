@@ -20,12 +20,14 @@ interface Props {
   jsonLd: Record<string, unknown>[];
   crumbs: Crumb[];
   toc: TocItem[];
+  /** Extra class on the root, for a page that tunes the shared layout (e.g. column widths). */
+  class?: string;
 }
-const { title, titleTag, description, jsonLd, crumbs, toc } = Astro.props;
+const { title, titleTag, description, jsonLd, crumbs, toc, class: className } = Astro.props;
 ---
 
 <Layout title={title} titleTag={titleTag} description={description} jsonLd={jsonLd} ogType="article">
-  <div class="iso-article">
+  <div class:list={['iso-article', className]}>
     <div class="iso-article-shell">
       <Breadcrumbs crumbs={crumbs} />
       <div class="iso-article-grid">

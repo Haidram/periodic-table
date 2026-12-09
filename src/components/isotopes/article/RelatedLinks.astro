@@ -1,0 +1,141 @@
+---
+/**
+ * Card of related pages: document icon · title · arrow, with hairline dividers.
+ * Used for "Related articles" (first-20 article sidebar) and "Related isotope pages"
+ * (isotope hubs and single-isotope pages). Styles are self-contained, so it works
+ * with or without isotope-article.css and inside or outside .prose.
+ */
+import Spell from '../../Spell.astro';
+
+export interface RelatedLink {
+  href: string;
+  /** Link text (UK spelling; follows the UK/US toggle). */
+  title: string;
+  /** Element or isotope symbol shown after the title, kept untranslated, e.g. "Hf". */
+  symbol?: string;
+  /** Text after the symbol, e.g. ": properties, abundance and uses". */
+  suffix?: string;
+}
+interface Props {
+  links: RelatedLink[];
+  /** Heading inside the card. Omit when the page gives the section its own heading. */
+  title?: string;
+  headingId?: string;
+}
+const { links, title, headingId = 'related-links-title' } = Astro.props;
+---
+
+<section class="not-prose rl-card" aria-labelledby={title ? headingId : undefined}>
+  {title && <h2 id={headingId} class="rl-title">{title}</h2>}
+  <ul class="rl-list">
+    {
+      links.map((l) => (
+        <li>
+          <a class="rl-row" href={l.href}>
+            <svg class="rl-doc" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9.5 1.75H4.25a1 1 0 0 0-1 1v10.5a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1V5Z M9.5 1.75V5h3.25 M5.75 8.25h4.5 M5.75 10.75h4.5" />
+            </svg>
+            <span class="rl-name">
+              <Spell text={l.title} />
+              {l.symbol && <> (<span translate="no">{l.symbol}</span>)</>}
+              {l.suffix && <Spell text={l.suffix} />}
+            </span>
+            <svg class="rl-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 8h9.5M9 4.5 12.5 8 9 11.5" />
+            </svg>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<style>
+  /* Same card values as isotope-article.css (--iso-card-border / --iso-card-bg). */
+  .rl-card {
+    --rl-border: var(--color-hairline-soft);
+    --rl-bg: var(--color-canvas);
+    padding: 16px;
+    border: 1px solid var(--rl-border);
+    border-radius: 12px;
+    background: var(--rl-bg);
+  }
+  :global(:root[data-theme='dark']) .rl-card {
+    --rl-border: var(--color-hairline);
+    --rl-bg: var(--color-elevated);
+  }
+  /* In the article column the section heading sits above, so the card starts with the rows. */
+  .rl-card:not(:has(.rl-title)) {
+    padding-block: 4px;
+  }
+  /* In an article body: the usual gap before a section, as an H2 would have. */
+  :global(.prose) > .rl-card {
+    margin-top: 36px;
+  }
+  .rl-title {
+    margin-top: 0;
+    font-size: 16.5px;
+    line-height: 22px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    color: var(--color-ink);
+  }
+  .rl-title + .rl-list {
+    margin-top: 8px;
+  }
+  /* Doubled classes beat the shared .prose list rules (li + li margin). */
+  .rl-list.rl-list > li {
+    margin: 0;
+  }
+  .rl-list > li + li {
+    border-top: 1px solid var(--rl-border);
+  }
+  .rl-row.rl-row {
+    display: flex;
+    min-height: 48px;
+    align-items: center;
+    gap: 10px;
+    padding-block: 6px;
+    font-size: 13.5px;
+    line-height: 18px;
+    color: var(--color-ink);
+    text-decoration: none;
+  }
+  .rl-doc {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    color: var(--color-mute);
+  }
+  .rl-name {
+    min-width: 0;
+    flex: 1;
+    font-weight: 500;
+  }
+  .rl-chev {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    color: var(--color-mute);
+    transition: transform 0.15s, color 0.15s;
+  }
+  .rl-row:hover .rl-name {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .rl-row:hover .rl-doc,
+  .rl-row:hover .rl-chev {
+    color: var(--color-link);
+  }
+  .rl-row:hover .rl-chev {
+    transform: translateX(2px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rl-chev {
+      transition: none;
+    }
+    .rl-row:hover .rl-chev {
+      transform: none;
+    }
+  }
+</style>

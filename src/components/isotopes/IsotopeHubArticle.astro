@@ -12,6 +12,7 @@ import ElementAtAGlance from './article/ElementAtAGlance.astro';
 import RelatedIsotopes from './article/RelatedIsotopes.astro';
 import RelatedElements from './article/RelatedElements.astro';
 import ArticleFAQ from './article/ArticleFAQ.astro';
+import RelatedLinks from './article/RelatedLinks.astro';
 import Spell from '../Spell.astro';
 import StabilityBadge from './StabilityBadge.astro';
 import { SITE, slugOf, url } from '../../lib/elements';
@@ -70,7 +71,6 @@ const S = {
   safety: { id: 'safety', h: hub.safety.heading, toc: hub.sdsPages ? 'SDS and safety' : 'Safety information' },
   faq: { id: 'faq', h: `Frequently asked questions about ${elName} isotopes`, toc: 'FAQ' },
   references: { id: 'references', h: 'References', toc: 'References' },
-  related: { id: 'related', h: 'Related isotope pages', toc: 'Related pages' },
 };
 const toc = [
   { id: 'overview', label: 'Overview' },
@@ -275,26 +275,6 @@ const jsonLd = [
     }
   </ol>
 
-  <h2 id={S.related.id}>{S.related.h}</h2>
-  <ul>
-    {
-      withPage.map((iso) => (
-        <li>
-          <a href={url(isotopePath(hub, iso))}><Spell text={isotopeName(hub, iso)} /> (<span translate="no">{isotopeSymbol(hub, iso)}</span>): properties, abundance and uses</a>
-        </li>
-      ))
-    }
-    <li><a href={elementHref}><Spell text={el.name} /> element page: properties, electron configuration and facts</a></li>
-    {
-      related.map((h) => (
-        <li>
-          <a href={url(hubPath(h))}>Isotopes of <Spell text={hubElement(h).name.toLowerCase()} /> ({h.symbol}): abundance, half-life and uses</a>
-        </li>
-      ))
-    }
-    <li><a href={url('/isotopes')}>Isotopes of all the elements, with a table of common isotopes</a></li>
-  </ul>
-
   <Fragment slot="aside">
     <ElementAtAGlance el={el} />
     <RelatedIsotopes hub={hub} />
@@ -310,5 +290,25 @@ const jsonLd = [
         <li><a href={url('/')}>Interactive periodic table <span aria-hidden="true">→</span></a></li>
       </ul>
     </section>
+    <RelatedLinks
+      title="Related isotope pages"
+      headingId="related"
+      links={[
+        ...withPage.map((iso) => ({
+          href: url(isotopePath(hub, iso)),
+          title: isotopeName(hub, iso),
+          symbol: isotopeSymbol(hub, iso),
+          suffix: ': properties, abundance and uses',
+        })),
+        { href: elementHref, title: `${el.name} element page: properties, electron configuration and facts` },
+        ...related.map((h) => ({
+          href: url(hubPath(h)),
+          title: `Isotopes of ${hubElement(h).name.toLowerCase()}`,
+          symbol: h.symbol,
+          suffix: ': abundance, half-life and uses',
+        })),
+        { href: url('/isotopes'), title: 'Isotopes of all the elements, with a table of common isotopes' },
+      ]}
+    />
   </Fragment>
 </IsotopeArticleLayout>

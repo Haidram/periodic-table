@@ -3,6 +3,7 @@
 import Layout from '../../layouts/Layout.astro';
 import ArticleHero from '../ArticleHero.astro';
 import Spell from '../Spell.astro';
+import RelatedLinks from './article/RelatedLinks.astro';
 import { SITE, slugOf, url } from '../../lib/elements';
 import {
   absUrl,
@@ -145,17 +146,14 @@ const jsonLd = [
       {' '}<Spell text={el.name.toLowerCase()} /> in a formula, try the <a href={url('/articles/molar-mass-calculator')}>molar mass calculator</a>.
     </p>
 
-    <h2 id="related">Related isotope pages</h2>
-    <ul>
-      <li><a href={hubHref}><Spell text={`All ${el.name.toLowerCase()} isotopes: abundance, half-life, uses and safety`} /></a></li>
-      {
-        relatedHubs(hub).map((h) => (
-          <li>
-            <a href={url(hubPath(h))}>Isotopes of <Spell text={hubElement(h).name.toLowerCase()} /> ({h.symbol})</a>
-          </li>
-        ))
-      }
-      <li><a href={url('/isotopes')}>Isotopes of all the elements</a></li>
-    </ul>
+    <RelatedLinks
+      title="Related isotope pages"
+      headingId="related"
+      links={[
+        { href: hubHref, title: `All ${el.name.toLowerCase()} isotopes: abundance, half-life, uses and safety` },
+        ...relatedHubs(hub).map((h) => ({ href: url(hubPath(h)), title: `Isotopes of ${hubElement(h).name.toLowerCase()}`, symbol: h.symbol })),
+        { href: url('/isotopes'), title: 'Isotopes of all the elements' },
+      ]}
+    />
   </article>
 </Layout>

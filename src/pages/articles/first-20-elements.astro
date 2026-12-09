@@ -3,11 +3,17 @@
  * Article: the four-sentence English trick for elements 1–20. The sentences
  * come from the same data as the Learn page (src/data/mnemonics.ts), so the
  * two never drift apart.
+ *
+ * Uses the isotope pages' three-column article shell (contents | article | sidebar),
+ * so the TOC, breadcrumbs, FAQ and theme colours are shared with them.
  */
-import Layout from '../../layouts/Layout.astro';
+import IsotopeArticleLayout from '../../components/isotopes/article/IsotopeArticleLayout.astro';
+import ArticleFAQ from '../../components/isotopes/article/ArticleFAQ.astro';
+import RelatedLinks from '../../components/isotopes/article/RelatedLinks.astro';
 import Spell from '../../components/Spell.astro';
 import { CATEGORIES, SITE, elements, position, slugOf, url } from '../../lib/elements';
 import { MNEMONICS, markCue } from '../../data/mnemonics';
+import { ARTICLES } from '../../data/articles';
 import { spell } from '../../lib/units';
 
 /** Meta title (search engines see one spelling); the visible heading follows the UK/US toggle. */
@@ -30,6 +36,7 @@ const gridCol = (group: number) => (group <= 2 ? group + 1 : group - 13 + 5);
 const legend = [...new Set(first20.map((e) => e.category))].map((c) => CATEGORIES[c]);
 const el = (symbol: string) => elements.find((e) => e.symbol === symbol)!;
 const link = (symbol: string) => url(`/elements/${slugOf(el(symbol))}`);
+const catColor = (symbol: string) => CATEGORIES[el(symbol).category].color;
 
 const faqs = [
   {
@@ -44,6 +51,28 @@ const faqs = [
     q: 'Which elements are the noble gases in the first 20?',
     a: 'Helium (2), Neon (10) and Argon (18). They are unreactive gases, and each one ends a row of the periodic table.',
   },
+];
+
+/** H2 ids are unchanged from the earlier layout, so existing #links keep working. */
+const toc = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'list', label: 'The first 20 elements' },
+  { id: 'trick', label: 'The 4-sentence trick' },
+  { id: 'tips', label: 'Tips to make it stick' },
+  { id: 'practise', label: 'Practise on the table' },
+  { id: 'faq', label: 'Common questions' },
+];
+
+const takeaways = [
+  'Four short sentences hold five elements each, covering elements 1 to 20.',
+  'The first letters of each word give the element symbols, in order.',
+  'Test yourself once a day for three days to make it stick.',
+];
+
+/** Other memory and reference articles (the isotope guides have their own index). */
+const related = [
+  ...ARTICLES.filter((a) => a.href !== '/articles/first-20-elements' && a.tag !== 'Isotopes').map((a) => ({ href: url(a.href), title: a.title })),
+  { href: url('/learn'), title: 'More memory tricks on the Learn page' },
 ];
 
 const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
@@ -78,216 +107,369 @@ const jsonLd = [
 ];
 ---
 
-<Layout title={title} description={description} jsonLd={jsonLd} ogType="article">
-  <section class="relative isolate overflow-hidden">
-    <div class="mesh pointer-events-none absolute inset-x-0 -top-24 -z-10 mx-auto h-[320px] max-w-[900px] opacity-50 dark:opacity-30" aria-hidden="true"></div>
-    <div class="mx-auto max-w-[760px] px-4 pt-14 pb-6 sm:px-6 md:pt-20">
-      <nav aria-label="Breadcrumb" class="text-xs text-mute">
-        <ol class="flex flex-wrap items-center gap-1.5">
-          <li><a class="hover:text-ink" href={url('/')}>Home</a></li>
-          <li aria-hidden="true">/</li>
-          <li><a class="hover:text-ink" href={url('/articles')}>Articles</a></li>
-          <li aria-hidden="true">/</li>
-          <li aria-current="page" class="text-body">First 20 Elements</li>
-        </ol>
-      </nav>
-      <p class="eyebrow mt-8">Learn · Memory trick</p>
-      <h1 class="mt-3 text-[36px] leading-10 font-semibold tracking-[-1.6px] text-balance text-ink md:text-[48px] md:leading-[52px] md:tracking-[-2.2px]">
-        <Spell text={heading} />
-      </h1>
-      <p class="mt-4 font-mono text-xs text-mute">
-        <time datetime={published}>{publishedLabel}</time> · @{author}
+<IsotopeArticleLayout
+  class="f20-article"
+  title={title}
+  description={description}
+  jsonLd={jsonLd}
+  crumbs={[{ label: 'Articles', href: url('/articles') }, { label: 'First 20 Elements' }]}
+  toc={toc}
+>
+  <Fragment slot="hero">
+    <header class="f20-hero" id="overview">
+      <p class="f20-kicker">Learn · Memory trick</p>
+      <h1 class="iso-hero-title mt-2"><Spell text={heading} /></h1>
+      <p class="iso-hero-lead mt-3">{description}</p>
+      <p class="f20-meta">
+        <span>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2.5" y="3.5" width="11" height="10" rx="2"></rect><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"></path>
+          </svg>
+          <time datetime={published}>{publishedLabel}</time>
+        </span>
+        <span>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="8" cy="5.5" r="2.75"></circle><path d="M2.75 13.5c.6-2.4 2.7-4 5.25-4s4.65 1.6 5.25 4"></path>
+          </svg>
+          @{author}
+        </span>
       </p>
-      <p class="mt-5 text-lg text-pretty text-body">{description}</p>
-    </div>
-  </section>
+    </header>
+    <!-- Narrow screens: the sidebar sits below the article, so the takeaways come here instead. -->
+    <section class="iso-side-card f20-takeaways f20-takeaways-inline" aria-labelledby="takeaways-inline-title">
+      <h2 id="takeaways-inline-title" class="iso-side-title">Key takeaways</h2>
+      <ul class="f20-checks">{takeaways.map((t) => <li>{t}</li>)}</ul>
+    </section>
+  </Fragment>
 
-  <article class="prose mx-auto max-w-[760px] px-4 pt-6 text-pretty text-body sm:px-6">
-    <p>
-      Most students try to cram all 20 names as one long list. That fails because the brain holds only a few items at a
-      time. Splitting the list into small, funny chunks is what makes it stick.
-    </p>
+  <p>
+    Most students try to cram all 20 names as one long list. That fails because the brain holds only a few items at a
+    time. Splitting the list into small, funny chunks is what makes it stick.
+  </p>
 
-    <h2 id="list">The first 20 elements</h2>
-    <div class="not-prose mt-5 overflow-x-auto">
-      <div class="f20 min-w-[520px]" role="list" aria-label="The first 20 elements in periodic table layout">
-        <span aria-hidden="true"></span>
-        {GROUPS.map((g) => (
-          <span class="f20-label" style={`grid-row:1;grid-column:${gridCol(g)}`} aria-hidden="true">{g}</span>
-        ))}
-        <span class="f20-gap" style="grid-row:2 / span 4;grid-column:4" aria-hidden="true"><span>Groups 3–12</span></span>
-        {[1, 2, 3, 4].map((p) => (
-          <span class="f20-label" style={`grid-row:${p + 1};grid-column:1`} aria-hidden="true">{p}</span>
-        ))}
-        {
-          first20.map((e) => {
-            const { row, col } = position(e);
-            return (
-              <a
-                href={url(`/elements/${slugOf(e)}`)}
-                role="listitem"
-                class="f20-tile"
-                style={`grid-row:${row + 1};grid-column:${gridCol(col)};--cat:${CATEGORIES[e.category].color}`}
-                title={`${e.name}: ${CATEGORIES[e.category].label}`}
-              >
-                <span class="font-mono text-[10px] text-mute tabular-nums">{e.number}</span>
-                <span class="text-xl leading-none font-semibold tracking-[-0.6px]" translate="no">{e.symbol}</span>
-                <span class="f20-name"><Spell text={e.name} /></span>
-              </a>
-            );
-          })
-        }
-      </div>
+  <h2 id="list">The first 20 elements</h2>
+  <div class="not-prose f20-card">
+    <div class="f20" role="list" aria-label="The first 20 elements in periodic table layout">
+      <span aria-hidden="true"></span>
+      {GROUPS.map((g) => (
+        <span class="f20-label" style={`grid-row:1;grid-column:${gridCol(g)}`} aria-hidden="true">{g}</span>
+      ))}
+      <span class="f20-gap" style="grid-row:2 / span 4;grid-column:4" aria-hidden="true"><span>Groups 3–12</span></span>
+      {[1, 2, 3, 4].map((p) => (
+        <span class="f20-label" style={`grid-row:${p + 1};grid-column:1`} aria-hidden="true">{p}</span>
+      ))}
+      {
+        first20.map((e) => {
+          const { row, col } = position(e);
+          return (
+            <a
+              href={url(`/elements/${slugOf(e)}`)}
+              role="listitem"
+              class="f20-tile"
+              style={`grid-row:${row + 1};grid-column:${gridCol(col)};--cat:${CATEGORIES[e.category].color}`}
+              title={`${e.name}: ${CATEGORIES[e.category].label}`}
+            >
+              <span class="f20-num">{e.number}</span>
+              <span class="f20-sym" translate="no">{e.symbol}</span>
+              <span class="f20-name"><Spell text={e.name} /></span>
+            </a>
+          );
+        })
+      }
     </div>
-    <ul class="not-prose mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-body" aria-label="Legend">
+    <ul class="f20-legend" aria-label="Legend">
       {legend.map((c) => (
-        <li class="flex items-center gap-1.5">
-          <span class="size-2 rounded-full" style={`background:${c.color}`} aria-hidden="true" />
+        <li>
+          <span style={`background:${c.color}`} aria-hidden="true" />
           {c.label}
         </li>
       ))}
     </ul>
-    <p>
-      Rows are periods 1–4 and columns are groups. The numbers on each tile are the atomic numbers, so reading left to
-      right, top to bottom, gives you elements 1 to 20 in order.
-    </p>
+  </div>
+  <p>
+    Rows are periods 1–4 and columns are groups. The numbers on each tile are the atomic numbers, so reading left to
+    right, top to bottom, gives you elements 1 to 20 in order.
+  </p>
 
-    <h2 id="trick">The trick: 4 sentences, 5 elements each</h2>
-    <p>The first letters of each word match the element symbols, in order.</p>
-    <ol class="not-prose mt-5 grid gap-3">
-      {
-        tricks.map((t, i) => (
-          <li class="rounded-md border border-hairline bg-elevated p-4 sm:p-5">
-            <p class="font-mono text-xs text-mute">
-              {i + 1}. {t.place}
-            </p>
-            <p class="mt-1.5 text-lg font-semibold tracking-[-0.3px] text-ink">
+  <h2 id="trick">The trick: 4 sentences, 5 elements each</h2>
+  <p>The first letters of each word match the element symbols, in order.</p>
+  <ol class="not-prose f20-tricks">
+    {
+      tricks.map((t, i) => (
+        <li class="f20-trick" id={`sentence-${i + 1}`} style={`--n:var(--f20-n${i + 1})`}>
+          <span class="f20-step" aria-hidden="true">{i + 1}</span>
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+              <p class="f20-place">
+                <span class="sr-only">{i + 1}. </span>{t.place}
+              </p>
+              <a href={url(`/learn#${t.id}`)} class="f20-practise">
+                <Spell text="Practise" /> <span aria-hidden="true">→</span>
+              </a>
+            </div>
+            <p class="f20-sentence">
               {t.words.map((w, j) => (
                 <>
                   {j > 0 && ' '}
-                  {w.parts.map((p) => (p.hit ? <span class="underline decoration-2 underline-offset-4">{p.text}</span> : p.text))}
+                  {w.parts.map((p) => (p.hit ? <mark>{p.text}</mark> : p.text))}
                 </>
               ))}
             </p>
-            <p class="mt-2 flex flex-wrap items-center gap-1.5 text-sm text-body" translate="no">
-              →
+            <div class="f20-chips" translate="no">
+              <span class="sr-only">Symbols:</span>
               {t.words.map((w) => (
-                <a
-                  href={link(w.symbol)}
-                  class="rounded-sm border border-hairline bg-canvas px-2 py-0.5 font-medium text-ink hover:border-mute"
-                  title={el(w.symbol).name}
-                >
+                <a href={link(w.symbol)} class="f20-chip" style={`--cat:${catColor(w.symbol)}`} title={el(w.symbol).name}>
                   {w.symbol}
                 </a>
               ))}
-              <a href={url(`/learn#${t.id}`)} class="ml-auto text-sm font-medium text-link hover:underline" translate="yes">
-                <Spell text="Practise" /> →
-              </a>
-            </p>
-          </li>
-        ))
-      }
-    </ol>
-    <p>
-      Learn one sentence at a time. Say it out loud three times, then write the five symbols from memory before moving on
-      to the next one.
-    </p>
+            </div>
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+  <p>
+    Learn one sentence at a time. Say it out loud three times, then write the five symbols from memory before moving on
+    to the next one.
+  </p>
 
-    <h2 id="tips">Tips to make it stick</h2>
-    <ul>
-      <li>
-        <strong>Use the noble gases as checkpoints.</strong> <a href={link('He')}>Helium</a> (2), <a href={link('Ne')}>Neon</a>{' '}
-        (10) and <a href={link('Ar')}>Argon</a> (18) each end a row of the table. If you can place those three, the rest falls
-        into position around them.
-      </li>
-      <li>
-        <strong>Watch the odd symbols.</strong> <a href={link('Na')}>Sodium</a> is Na (from Latin <em>natrium</em>) and{' '}
-        <a href={link('K')}>Potassium</a> is K (from <em>kalium</em>). These two catch out the most students, so the mnemonic
-        uses “Naughty” and “Kinda” to lock them in.
-      </li>
-      <li>
-        <strong>Test yourself instead of re-reading.</strong> Cover the table, write all 20 symbols, then check. Repeat once a
-        day for three days, and it moves into long-term memory.
-      </li>
-      <li>
-        <strong>Learn the numbers too.</strong> Once the order is fixed, the atomic number is just the position:{' '}
-        <a href={link('C')}>Carbon</a> is 6th, so its atomic number is 6.
-      </li>
-    </ul>
+  <h2 id="tips">Tips to make it stick</h2>
+  <ol class="not-prose f20-steps">
+    <li>
+      <strong>Use the noble gases as checkpoints.</strong> <a href={link('He')}>Helium</a> (2), <a href={link('Ne')}>Neon</a>{' '}
+      (10) and <a href={link('Ar')}>Argon</a> (18) each end a row of the table. If you can place those three, the rest falls
+      into position around them.
+    </li>
+    <li>
+      <strong>Watch the odd symbols.</strong> <a href={link('Na')}>Sodium</a> is Na (from Latin <em>natrium</em>) and{' '}
+      <a href={link('K')}>Potassium</a> is K (from <em>kalium</em>). These two catch out the most students, so the mnemonic
+      uses “Naughty” and “Kinda” to lock them in.
+    </li>
+    <li>
+      <strong>Test yourself instead of re-reading.</strong> Cover the table, write all 20 symbols, then check. Repeat once a
+      day for three days, and it moves into long-term memory.
+    </li>
+    <li>
+      <strong>Learn the numbers too.</strong> Once the order is fixed, the atomic number is just the position:{' '}
+      <a href={link('C')}>Carbon</a> is 6th, so its atomic number is 6.
+    </li>
+  </ol>
 
-    <h2 id="practise"><Spell text="Practise on the interactive table" /></h2>
-    <p>Reading a list only takes you so far. Seeing where each element sits makes it much easier to remember.</p>
-    <ul>
-      <li>Open the <a href={url('/#table')}>interactive periodic table</a> and find all 20 elements. They fill the first four rows.</li>
-      <li>Visit the <a href={url('/learn')}>Learn page</a> for more mnemonics and tricks for groups and periods, in English and Hindi.</li>
-      <li>
+  <h2 id="practise"><Spell text="Practise on the interactive table" /></h2>
+  <p>Reading a list only takes you so far. Seeing where each element sits makes it much easier to remember.</p>
+  <ul class="not-prose f20-practice">
+    <li>
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2.5" y="3.5" width="4" height="4" rx="1"></rect><rect x="2.5" y="9" width="4" height="4" rx="1"></rect><rect x="13.5" y="3.5" width="4" height="4" rx="1"></rect><rect x="8" y="9" width="4" height="4" rx="1"></rect><rect x="13.5" y="9" width="4" height="4" rx="1"></rect><rect x="2.5" y="14.5" width="15" height="2" rx="1"></rect>
+      </svg>
+      <p class="f20-practice-title">Interactive table</p>
+      <p>Open the <a href={url('/#table')}>interactive periodic table</a> and find all 20 elements. They fill the first four rows.</p>
+    </li>
+    <li>
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M7.5 15.5h5M8 18h4M10 2.5a5.5 5.5 0 0 0-3.2 10c.5.4.7.9.7 1.5v.5h5V14c0-.6.2-1.1.7-1.5A5.5 5.5 0 0 0 10 2.5Z"></path>
+      </svg>
+      <p class="f20-practice-title">Learn page</p>
+      <p>Visit the <a href={url('/learn')}>Learn page</a> for more mnemonics and tricks for groups and periods, in English and Hindi.</p>
+    </li>
+    <li>
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+        <circle cx="10" cy="10" r="1.5"></circle><ellipse cx="10" cy="10" rx="7.5" ry="3"></ellipse><ellipse cx="10" cy="10" rx="7.5" ry="3" transform="rotate(60 10 10)"></ellipse><ellipse cx="10" cy="10" rx="7.5" ry="3" transform="rotate(120 10 10)"></ellipse>
+      </svg>
+      <p class="f20-practice-title">Element pages</p>
+      <p>
         Click any element, like <a href={link('H')}>Hydrogen</a> or <a href={link('Na')}>Sodium</a>, to see its properties and
         real-world uses. A fact you can picture is easier to recall.
-      </li>
-    </ul>
+      </p>
+    </li>
+  </ul>
 
-  </article>
+  <ArticleFAQ id="faq" faqs={faqs}>Common Questions</ArticleFAQ>
 
-  <!-- FAQ: same format as the home page -->
-  <section class="mx-auto mt-20 max-w-[760px] px-4 sm:px-6" aria-labelledby="faq-title">
-    <div class="grid gap-10 md:grid-cols-[1fr_2fr]">
-      <div>
-        <p class="eyebrow">FAQ</p>
-        <h2 id="faq-title" class="mt-3 text-[28px] leading-9 font-semibold tracking-[-1px] md:text-heading md:tracking-[-1.28px]">
-          Common Questions
-        </h2>
-      </div>
-      <div class="divide-y divide-hairline rounded-md border border-hairline bg-elevated">
+  <div class="not-prose f20-cta">
+    <a href={url('/learn#first-20-1')} class="inline-flex h-11 items-center rounded-pill bg-ink px-5 font-medium text-on-ink transition-colors hover:bg-ink/85">
+      <Spell text="Practise the trick" />
+    </a>
+    <a href={url('/#table')} class="inline-flex h-11 items-center rounded-pill border border-hairline bg-canvas px-5 font-medium text-ink transition-colors hover:border-mute">
+      Explore the Table
+    </a>
+  </div>
+
+  <Fragment slot="aside">
+    <section class="iso-side-card f20-takeaways f20-takeaways-side" aria-labelledby="takeaways-title">
+      <h2 id="takeaways-title" class="iso-side-title">Key takeaways</h2>
+      <ul class="f20-checks">{takeaways.map((t) => <li>{t}</li>)}</ul>
+    </section>
+
+    <section class="iso-side-card" aria-labelledby="glance-title">
+      <h2 id="glance-title" class="iso-side-title">The 4 sentences at a glance</h2>
+      <ol class="f20-glance">
         {
-          faqs.map((f) => (
-            <details class="group px-6 py-4">
-              <summary class="flex cursor-pointer list-none items-center justify-between gap-4 rounded-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
-                <Spell text={f.q} />
-                <span class="text-mute transition-transform group-open:rotate-45 motion-reduce:transition-none" aria-hidden="true">+</span>
-              </summary>
-              <p class="mt-3 text-sm text-pretty text-body"><Spell text={f.a} /></p>
-            </details>
+          tricks.map((t, i) => (
+            <li style={`--n:var(--f20-n${i + 1})`}>
+              <a href={`#sentence-${i + 1}`} aria-label={`Sentence ${i + 1}, ${t.place}: ${t.words.map((w) => w.symbol).join(', ')}`}>
+                <span class="f20-step f20-step-sm" aria-hidden="true">{i + 1}</span>
+                <span class="f20-glance-syms" translate="no" aria-hidden="true">
+                  {t.words.map((w) => <span>{w.symbol}</span>)}
+                </span>
+              </a>
+            </li>
           ))
         }
-      </div>
-    </div>
+      </ol>
+    </section>
 
-    <div class="mt-12 flex flex-wrap gap-3">
-      <a href={url('/learn#first-20-1')} class="inline-flex h-11 items-center rounded-pill bg-ink px-5 font-medium text-on-ink transition-colors hover:bg-ink/85">
-        <Spell text="Practise the trick" />
-      </a>
-      <a href={url('/#table')} class="inline-flex h-11 items-center rounded-pill border border-hairline bg-canvas px-5 font-medium text-ink transition-colors hover:border-mute">
-        Explore the Table
-      </a>
-    </div>
-  </section>
-</Layout>
+    <RelatedLinks title="Related articles" headingId="related-title" links={related} />
+  </Fragment>
+</IsotopeArticleLayout>
 
 <style>
+  /* ---------- Shell: column widths for this article (TOC ~210–220, sidebar ~284–296) ---------- */
+  @media (min-width: 1280px) {
+    :global(.f20-article .iso-article-grid) {
+      grid-template-columns: 210px minmax(0, 1fr) 284px;
+      gap: 28px;
+    }
+  }
+  @media (min-width: 1440px) {
+    :global(.f20-article .iso-article-grid) {
+      grid-template-columns: 220px minmax(0, 1fr) 296px;
+      gap: 36px;
+    }
+  }
+  /* The article column reads best at ~760px; keep it centred between the sidebars. */
+  :global(.f20-article .iso-main-col) {
+    width: 100%;
+    max-width: 780px;
+    margin-inline: auto;
+  }
+
+  :global(.f20-article .iso-prose) {
+    margin-top: 22px;
+  }
+
+  /* Four sentence colours: blue, green, violet, amber (same in both themes; tints adapt). */
+  :global(.f20-article) {
+    --f20-n1: #0070f3;
+    --f20-n2: #16a34a;
+    --f20-n3: #7928ca;
+    --f20-n4: #d97706;
+  }
+  :global(:root[data-theme='dark'] .f20-article) {
+    --f20-n1: #3291ff;
+    --f20-n2: #3ecf8e;
+    --f20-n3: #b48aff;
+    --f20-n4: #f5a623;
+  }
+
+  /* ---------- Hero ---------- */
+  .f20-kicker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-body);
+  }
+  .f20-kicker::before {
+    content: '';
+    width: 3px;
+    height: 14px;
+    border-radius: 2px;
+    background: var(--color-link);
+  }
+  .f20-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    margin-top: 12px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--color-body);
+  }
+  .f20-meta > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .f20-meta svg {
+    width: 15px;
+    height: 15px;
+    color: var(--color-mute);
+  }
+
+  /* Key takeaways: in the sidebar from 1024px, above the article body below that. */
+  .f20-takeaways-inline {
+    margin-top: 20px;
+  }
+  @media (min-width: 1024px) {
+    .f20-takeaways-inline {
+      display: none;
+    }
+  }
+  @media (max-width: 1023.98px) {
+    .f20-takeaways-side {
+      display: none;
+    }
+  }
+  .f20-checks {
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--color-body);
+  }
+  .f20-checks > li {
+    position: relative;
+    padding-left: 24px;
+  }
+  .f20-checks > li::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 4px;
+    width: 12px;
+    height: 7px;
+    border-left: 2px solid var(--f20-n2);
+    border-bottom: 2px solid var(--f20-n2);
+    transform: rotate(-45deg);
+  }
+
+  /* ---------- First 20 table ---------- */
+  .f20-card {
+    padding: 16px;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 12px;
+    background: var(--iso-card-bg);
+  }
   .f20 {
     display: grid;
-    grid-template-columns: 20px repeat(2, minmax(0, 1fr)) 28px repeat(6, minmax(0, 1fr));
-    gap: 4px;
+    grid-template-columns: 18px repeat(2, minmax(0, 1fr)) 26px repeat(6, minmax(0, 1fr));
+    gap: 5px;
   }
   .f20-label {
     display: grid;
     place-items: center;
     font-family: var(--font-mono);
     font-size: 11px;
-    color: var(--color-mute);
+    color: var(--color-body);
   }
   .f20-gap {
     display: grid;
     place-items: center;
-    border-radius: var(--radius-sm);
-    border: 1px dashed var(--color-hairline);
+    border-radius: 8px;
+    border: 1px dashed var(--iso-card-border);
   }
   .f20-gap > span {
     writing-mode: vertical-rl;
     transform: rotate(180deg);
     font-size: 10px;
     letter-spacing: 0.06em;
-    color: var(--color-mute);
+    color: var(--color-body);
     white-space: nowrap;
   }
   .f20-tile {
@@ -295,22 +477,32 @@ const jsonLd = [
     flex-direction: column;
     align-items: center;
     justify-content: space-between;
-    gap: 3px;
-    min-height: 76px;
+    gap: 2px;
+    min-width: 0;
+    min-height: 74px;
     padding: 6px 2px;
-    border-radius: var(--radius-sm);
-    border: 1px solid transparent;
-    background: color-mix(in srgb, var(--cat) var(--cat-tint), var(--color-canvas));
-    box-shadow: inset 0 2px 0 var(--cat);
+    border-radius: 10px;
+    border: 1.5px solid color-mix(in srgb, var(--cat) var(--iso-tile-edge), transparent);
+    background: color-mix(in srgb, var(--cat) var(--iso-tile-tint), var(--iso-tile-base));
     color: var(--color-ink);
-    transition: transform 0.15s, background-color 0.15s;
+    transition: transform 0.15s, border-color 0.15s;
   }
   .f20-tile:hover {
     transform: translateY(-2px);
-    background: color-mix(in srgb, var(--cat) var(--cat-tint-strong), var(--color-canvas));
+    border-color: var(--cat);
   }
-  :global(:root:not([data-theme='dark'])) .f20-tile {
-    border-color: color-mix(in srgb, var(--cat) 55%, var(--color-hairline));
+  .f20-num {
+    font-size: 10.5px;
+    line-height: 12px;
+    font-weight: 600;
+    color: var(--color-body);
+    font-variant-numeric: tabular-nums;
+  }
+  .f20-sym {
+    font-size: 21px;
+    line-height: 1;
+    font-weight: 650;
+    letter-spacing: -0.03em;
   }
   .f20-name {
     max-width: 100%;
@@ -318,54 +510,309 @@ const jsonLd = [
     text-overflow: ellipsis;
     white-space: nowrap;
     font-size: 10px;
+    line-height: 12px;
     color: var(--color-body);
   }
+  .f20-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--iso-card-border);
+    font-size: 12.5px;
+    line-height: 16px;
+    color: var(--color-body);
+  }
+  .f20-legend > li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .f20-legend > li > span {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+  }
+  /* Narrow article column: smaller tiles, names hidden (the title and link still name them). */
+  @container (max-width: 559.98px) {
+    .f20-card {
+      padding: 12px 10px;
+    }
+    .f20 {
+      grid-template-columns: 14px repeat(2, minmax(0, 1fr)) 14px repeat(6, minmax(0, 1fr));
+      gap: 3px;
+    }
+    .f20-gap > span {
+      display: none;
+    }
+    .f20-tile {
+      min-height: 0;
+      aspect-ratio: 1 / 1.1;
+      justify-content: center;
+      padding: 2px 1px;
+      border-radius: 7px;
+    }
+    .f20-num {
+      font-size: 9px;
+      line-height: 10px;
+    }
+    .f20-sym {
+      font-size: clamp(14px, 4.4cqi, 20px);
+    }
+    .f20-name {
+      display: none;
+    }
+    .f20-label {
+      font-size: 10px;
+    }
+  }
+
+  /* ---------- Mnemonic cards ---------- */
+  .f20-tricks {
+    display: grid;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .f20-trick {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 16px;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 12px;
+    background: var(--iso-card-bg);
+  }
+  .f20-step {
+    display: grid;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    place-content: center;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--n) 14%, var(--iso-card-bg));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n) 30%, transparent);
+    font-size: 16px;
+    font-weight: 650;
+    color: color-mix(in srgb, var(--n) 80%, var(--color-ink));
+    font-variant-numeric: tabular-nums;
+  }
+  .f20-place {
+    font-size: 12.5px;
+    line-height: 18px;
+    font-weight: 500;
+    color: var(--color-body);
+  }
+  .f20-practise {
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 18px;
+    color: var(--iso-accent-fg);
+    white-space: nowrap;
+  }
+  .f20-practise:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .f20-sentence {
+    margin-top: 2px;
+    font-size: 18px;
+    line-height: 1.4;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+  .f20-sentence mark {
+    background: none;
+    color: var(--iso-accent-fg);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+    text-decoration-color: color-mix(in srgb, var(--color-link) 45%, transparent);
+  }
+  .f20-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .f20-chip {
+    display: inline-grid;
+    min-width: 40px;
+    height: 30px;
+    place-content: center;
+    padding: 0 8px;
+    border-radius: 8px;
+    border: 1px solid color-mix(in srgb, var(--cat) var(--iso-tile-edge), transparent);
+    background: color-mix(in srgb, var(--cat) var(--iso-tile-tint), var(--iso-tile-base));
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-ink);
+    transition: border-color 0.15s;
+    text-decoration: none;
+  }
+  .f20-chip:hover {
+    border-color: var(--cat);
+  }
+  @media (max-width: 639.98px) {
+    .f20-trick {
+      gap: 12px;
+      padding: 14px;
+    }
+    .f20-step {
+      width: 32px;
+      height: 32px;
+      font-size: 15px;
+    }
+    .f20-sentence {
+      font-size: 17px;
+    }
+    .f20-chip {
+      min-width: 44px;
+      height: 36px;
+    }
+    .f20-practise {
+      display: inline-flex;
+      min-height: 32px;
+      align-items: center;
+    }
+  }
+
+  /* ---------- Tips: numbered steps ---------- */
+  .f20-steps {
+    display: grid;
+    gap: 14px;
+    margin-top: 14px;
+    counter-reset: step;
+  }
+  .f20-steps > li {
+    position: relative;
+    padding-left: 38px;
+    counter-increment: step;
+  }
+  .f20-steps > li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 1px;
+    display: grid;
+    width: 26px;
+    height: 26px;
+    place-content: center;
+    border-radius: 999px;
+    background: var(--iso-accent-soft);
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--iso-accent-fg);
+  }
+  .f20-steps strong {
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .f20-steps a,
+  .f20-practice a {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  }
+  .f20-steps a:hover,
+  .f20-practice a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  /* ---------- Practise cards ---------- */
+  /* Doubled class beats the shared .prose ul padding and li + li margin. */
+  .f20-practice.f20-practice {
+    padding-left: 0;
+  }
+  .f20-practice.f20-practice > li {
+    margin-top: 0;
+  }
+  .f20-practice {
+    display: grid;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  @container (min-width: 600px) {
+    .f20-practice {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .f20-practice > li {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 12px;
+    background: var(--iso-card-bg);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .f20-practice-title {
+    margin-bottom: -6px;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .f20-practice svg {
+    width: 34px;
+    height: 34px;
+    padding: 7px;
+    border-radius: 999px;
+    background: var(--iso-accent-soft);
+    color: var(--iso-accent-fg);
+  }
+
+  /* ---------- CTA ---------- */
+  .f20-cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 32px;
+  }
+
+  /* ---------- Sidebar ---------- */
+  .f20-glance {
+    display: grid;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .f20-glance a {
+    display: flex;
+    min-height: 40px;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: var(--iso-surface);
+    transition: background-color 0.15s;
+  }
+  .f20-glance a:hover {
+    background: var(--iso-accent-soft);
+  }
+  .f20-step-sm {
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    font-size: 12.5px;
+  }
+  .f20-glance-syms {
+    display: grid;
+    flex: 1;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .f20-tile,
     .f20-tile:hover {
       transition: none;
       transform: none;
     }
-  }
-  .prose > :global(* + *) {
-    margin-top: 1rem;
-  }
-  .prose :global(h2) {
-    margin-top: 2.5rem;
-    font-size: 1.375rem;
-    line-height: 1.875rem;
-    font-weight: 600;
-    letter-spacing: -0.5px;
-    color: var(--color-ink);
-  }
-  .prose :global(h3) {
-    margin-top: 1.75rem;
-    font-size: 1.0625rem;
-    font-weight: 600;
-    color: var(--color-ink);
-  }
-  .prose :global(h3 + p) {
-    margin-top: 0.5rem;
-  }
-  .prose :global(ul:not(.not-prose *)) {
-    list-style: disc;
-    padding-left: 1.25rem;
-  }
-  .prose :global(ul > li + li) {
-    margin-top: 0.375rem;
-  }
-  .prose :global(strong) {
-    font-weight: 600;
-    color: var(--color-ink);
-  }
-  .prose :global(:not(.not-prose) > a),
-  .prose :global(li > a),
-  .prose :global(p > a) {
-    color: var(--color-ink);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .prose :global(.not-prose a) {
-    text-decoration: none;
   }
 </style>
