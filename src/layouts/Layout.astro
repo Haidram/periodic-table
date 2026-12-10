@@ -4,6 +4,7 @@ import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Tooltip from '../components/Tooltip.astro';
 import Footer from '../components/Footer.astro';
+import BackToTop from '../components/BackToTop.astro';
 import { SITE, url } from '../lib/elements';
 
 interface Props {
@@ -152,6 +153,7 @@ const imageUrl = new URL(image.src, Astro.site);
       <slot />
     </main>
     <Footer />
+    <BackToTop />
     <Tooltip />
     <p class="print-toast" role="status" aria-live="polite" data-print-toast hidden></p>
     <script>
