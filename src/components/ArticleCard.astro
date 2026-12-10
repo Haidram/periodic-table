@@ -1,23 +1,201 @@
 ---
-/** One article in a list: tag, title, blurb and date. Used on /articles and the home page. */
-import { url } from '../lib/elements';
-import { formatArticleDate, type Article } from '../data/articles';
+/**
+ * One article card: coloured tile, title, topic and date, blurb, author and a "Read the article"
+ * footer. Renders the <li>, so lists put it straight in a <ul>. Used on /articles and the home page.
+ * `searchText` adds the text the /articles search filters on.
+ */
 import Spell from './Spell.astro';
+import { formatArticleDate, type Article } from '../data/articles';
+import { ISOTOPE_HUBS } from '../data/isotopes';
+import { CATEGORIES, url } from '../lib/elements';
+import { hubElement, hubPath } from '../lib/isotopes';
 
 interface Props {
   article: Article;
+  searchText?: string;
 }
-const { article: a } = Astro.props;
+const { article: a, searchText } = Astro.props;
+
+/**
+ * Card tile: isotope guides show their element (number and symbol, category colour);
+ * other articles get a short label and glyph. Unknown articles fall back to a plain tile.
+ */
+const OTHER_TILES: Record<string, { small: string; big: string; color: string }> = {
+  '/articles/molar-mass-calculator': { small: 'g/mol', big: 'M', color: '#0070f3' },
+  '/articles/element-charges': { small: 'Ions', big: '±', color: '#7928ca' },
+  '/articles/first-20-elements': { small: '1–20', big: '20', color: '#16a34a' },
+};
+const tileFor = (href: string) => {
+  const hub = ISOTOPE_HUBS.find((h) => hubPath(h) === href);
+  if (hub) {
+    const el = hubElement(hub);
+    return { small: String(el.number), big: el.symbol, color: CATEGORIES[el.category].color };
+  }
+  return OTHER_TILES[href] ?? { small: '', big: '§', color: '#8f8f8f' };
+};
+const tile = tileFor(a.href);
 ---
 
-<a href={url(a.href)} class="group flex h-full flex-col rounded-md border border-hairline bg-elevated p-6 transition-colors hover:bg-hairline-soft">
-  <span class="eyebrow">{a.tag}</span>
-  <span class="mt-3 flex items-start justify-between gap-3 text-lg leading-snug font-semibold tracking-[-0.3px] text-balance text-ink">
-    <Spell text={a.title} />
-    <span class="mt-0.5 text-mute transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true">→</span>
-  </span>
-  <span class="mt-2 text-sm text-pretty text-body"><Spell text={a.blurb} /></span>
-  <span class="mt-auto pt-4 font-mono text-xs text-mute">
-    <time datetime={a.published}>{formatArticleDate(a.published)}</time> · @{a.author}
-  </span>
-</a>
+<li class="ax-card" data-search-text={searchText}>
+  <div class="ax-head">
+    <span class="ax-tile" style={`--cat:${tile.color}`} translate="no" aria-hidden="true">
+      {tile.small && <small>{tile.small}</small>}
+      {tile.big}
+    </span>
+    <span class="min-w-0">
+      <a href={url(a.href)} class="ax-card-title">
+        <Spell text={a.title} />
+      </a>
+      <span class="ax-card-meta">
+        {a.tag} · <time datetime={a.published}>{formatArticleDate(a.published)}</time>
+      </span>
+    </span>
+  </div>
+  <p class="ax-blurb"><Spell text={a.blurb} /></p>
+  <div class="ax-foot">
+    <span class="ax-author">@{a.author}</span>
+    <span class="ax-read" aria-hidden="true">
+      Read the article <span class="ax-arrow">→</span>
+    </span>
+  </div>
+</li>
+
+<style>
+  /* Same tokens and sizes as the isotopes index (src/pages/isotopes/index.astro). */
+  .ax-card {
+    --ax-line: var(--color-hairline-soft);
+    --ax-line-soft: color-mix(in srgb, var(--color-hairline-soft) 60%, var(--color-canvas));
+    --ax-card: var(--color-canvas);
+    --ax-link: var(--color-link-deep);
+    --ax-tile-tint: 14%;
+    --ax-tile-ink: 58%;
+    --ax-tile-base: var(--color-canvas);
+    --ax-tile-mix: #000;
+  }
+  :global(:root[data-theme='dark']) .ax-card {
+    --ax-line: var(--color-hairline);
+    --ax-line-soft: var(--color-hairline);
+    --ax-card: var(--color-elevated);
+    --ax-tile-tint: 18%;
+    --ax-tile-ink: 62%;
+    --ax-tile-base: var(--color-elevated);
+    --ax-tile-mix: #fff;
+  }
+  /* The whole card is clickable: the title link stretches over it. */
+  .ax-card {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    padding: 18px;
+    border: 1px solid var(--ax-line);
+    border-radius: 12px;
+    background: var(--ax-card);
+    transition: border-color 0.15s;
+  }
+  .ax-card:hover {
+    border-color: color-mix(in srgb, var(--color-ink) 25%, transparent);
+  }
+  .ax-card[hidden] {
+    display: none;
+  }
+  .ax-card:has(.ax-card-title:focus-visible) {
+    outline: 2px solid var(--color-link);
+    outline-offset: 2px;
+  }
+  .ax-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .ax-tile {
+    display: grid;
+    flex-shrink: 0;
+    width: 54px;
+    height: 60px;
+    place-content: center;
+    border: 1px solid color-mix(in srgb, var(--cat) 30%, transparent);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--cat) var(--ax-tile-tint), var(--ax-tile-base));
+    color: color-mix(in srgb, var(--cat) var(--ax-tile-ink), var(--ax-tile-mix));
+    text-align: center;
+    font-size: 23px;
+    line-height: 1.15;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  .ax-tile small {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+  .ax-card-title {
+    display: block;
+    font-size: 16px;
+    line-height: 1.35;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+  .ax-card-title::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+  }
+  .ax-card-title:focus-visible {
+    outline: none;
+  }
+  .ax-card:hover .ax-card-title {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .ax-card-meta {
+    display: block;
+    margin-top: 2px;
+    font-size: 12.5px;
+    color: var(--color-mute);
+  }
+  .ax-blurb {
+    margin: 14px 0 16px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--color-body);
+    text-wrap: pretty;
+  }
+  .ax-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 11px;
+    border-top: 1px solid var(--ax-line-soft);
+    font-size: 12.5px;
+  }
+  .ax-author {
+    color: var(--color-mute);
+  }
+  .ax-read {
+    font-weight: 500;
+    color: var(--ax-link);
+    white-space: nowrap;
+  }
+  .ax-arrow {
+    display: inline-block;
+    transition: transform 0.15s;
+  }
+  .ax-card:hover .ax-arrow {
+    transform: translateX(2px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ax-card,
+    .ax-arrow {
+      transition: none;
+    }
+    .ax-card:hover .ax-arrow {
+      transform: none;
+    }
+  }
+</style>

@@ -1,8 +1,8 @@
 ---
 /**
- * The site video as a card: "Watch" heading on the left, the player on the right (stacked on small
- * screens). Same card on the home, Learn, Articles and element pages.
- * `class` sets the outer section's spacing and width.
+ * The site video as a card: label, heading, description and a "Watch the video" button on the left,
+ * the player on the right (stacked when the card is narrow). Same card on the home, Learn, Articles
+ * and element pages. `class` sets the outer section's spacing and width.
  */
 import YouTubeEmbed from './YouTubeEmbed.astro';
 import Spell from './Spell.astro';
@@ -38,39 +38,132 @@ const videoLd = {
 <script type="application/ld+json" set:html={JSON.stringify(videoLd)} />
 
 <section class={className} aria-labelledby={headingId}>
-  <div class="video-panel grid items-center gap-6 md:grid-cols-[1fr_1.5fr] md:gap-8">
-    <div>
-      <p class="eyebrow">Watch</p>
-      <h2 id={headingId} class="mt-2 text-[26px] leading-8 font-semibold tracking-[-0.9px] text-balance md:text-[30px] md:leading-9 md:tracking-[-1.1px]">
-        The periodic table in motion.
-      </h2>
-      <p class="mt-2 text-[15px] text-body"><Spell text="See how the table is organised and the patterns it reveals." /></p>
-    </div>
-    <div class="min-w-0">
-      <YouTubeEmbed id={VIDEO.id} title={VIDEO.title} />
+  <div class="vp-wrap">
+    <div class="vp" data-video-panel>
+      <div class="vp-text">
+        <p class="vp-label">Watch</p>
+        <h2 id={headingId} class="vp-title">The periodic table in motion.</h2>
+        <p class="vp-lead"><Spell text="See how the table is organised and the patterns it reveals." /></p>
+        <a href={videoLd.contentUrl} class="vp-cta" data-video-play>
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M5 3.5v9l7-4.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path>
+          </svg>
+          Watch the video
+        </a>
+      </div>
+      <div class="min-w-0">
+        <YouTubeEmbed id={VIDEO.id} title={VIDEO.title} />
+      </div>
     </div>
   </div>
 </section>
 
+<script>
+  // "Watch the video" plays the embed in place (the link to YouTube is the no-JS fallback).
+  document.querySelectorAll<HTMLElement>('[data-video-panel]').forEach((panel) => {
+    const cta = panel.querySelector<HTMLAnchorElement>('[data-video-play]');
+    const iframe = panel.querySelector<HTMLIFrameElement>('[data-yt-embed] iframe');
+    if (!cta || !iframe) return;
+    const play = () => {
+      iframe.contentWindow?.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
+      panel.querySelector('[data-yt-cover]')?.classList.replace('flex', 'hidden');
+    };
+    cta.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      // Stacked layout: the player is below the button, so bring it into view.
+      if (iframe.getBoundingClientRect().top > cta.getBoundingClientRect().bottom) iframe.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      play();
+      iframe.addEventListener('load', play, { once: true }); // lazy iframe not loaded yet
+    });
+  });
+</script>
+
 <style>
-  .video-panel {
+  .vp-wrap {
+    container-type: inline-size;
+  }
+  .vp {
+    display: grid;
+    gap: 20px;
+    align-items: center;
     padding: 16px;
-    border-radius: 18px;
-    border: 1px solid #e1e6ef;
-    background: #fafbfe;
+    border: 1px solid var(--color-hairline-soft);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--color-link) 3%, var(--color-canvas));
   }
-  :global(:root[data-theme='dark']) .video-panel {
+  :global(:root[data-theme='dark']) .vp {
     border-color: var(--color-hairline);
-    background: #0d0d0d;
+    background: var(--color-elevated);
   }
-  @media (min-width: 640px) {
-    .video-panel {
-      padding: 22px;
+  @container (min-width: 720px) {
+    .vp {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+      gap: 32px;
+      padding: 24px 24px 24px 28px;
     }
   }
-  @media (min-width: 768px) {
-    .video-panel {
-      padding: 26px;
+  .vp-text {
+    padding: 4px 4px 0;
+  }
+  .vp-label {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--color-link) 10%, transparent);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--color-link-deep);
+  }
+  :global(:root[data-theme='dark']) .vp-label {
+    background: color-mix(in srgb, var(--color-link) 18%, transparent);
+  }
+  .vp-title {
+    margin-top: 10px;
+    font-size: clamp(24px, 1.2rem + 1vw, 30px);
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.9px;
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+  .vp-lead {
+    margin-top: 8px;
+    max-width: 40ch;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--color-body);
+    text-wrap: pretty;
+  }
+  .vp-cta {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 8px;
+    margin-top: 20px;
+    padding: 0 18px;
+    border: 1px solid color-mix(in srgb, var(--color-link) 55%, transparent);
+    border-radius: 100px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-link-deep);
+    text-decoration: none;
+    transition: background-color 0.15s;
+  }
+  .vp-cta:hover {
+    background: color-mix(in srgb, var(--color-link) 8%, transparent);
+  }
+  .vp-cta svg {
+    width: 15px;
+    height: 15px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .vp-cta {
+      transition: none;
     }
   }
 </style>

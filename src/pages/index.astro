@@ -11,26 +11,34 @@ import ArticleCard from '../components/ArticleCard.astro';
 
 const features = [
   {
-    eyebrow: 'Instant',
+    icon: '<path d="M4 4l6.5 16 2.3-6.7L19.5 11z"/><path d="m13 13 6 6"/>',
     title: 'Hover for the Facts',
     body: 'Name, density, top producing country and rarity appear the moment you point at an element. No page loads, no pop-ups.',
   },
   {
-    eyebrow: 'Supply',
+    icon: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/>',
     title: 'Where Elements Come From',
     body: 'See which country leads global supply and how abundant each element is in Earth’s crust, from oxygen to ultra-rare rhenium.',
   },
   {
-    eyebrow: 'Explore',
+    icon: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
     title: 'Six Ways to See the Table',
     body: 'Switch between category, rarity, density, charge and electron configuration views, or set any temperature to watch elements melt and boil.',
   },
   {
-    eyebrow: 'Learn',
+    icon: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/>',
     title: 'Learn with Tricks',
     body: 'Memorable mnemonics for every group and period, so you can recite the table instead of just looking at it.',
   },
 ];
+
+/** Icon and footer link text for the "About this site" cards, keyed by SITE_PAGES href. */
+const PAGE_CARD: Record<string, { icon: string; action: string }> = {
+  '/about': { icon: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.5h.01"/>', action: 'Read about us' },
+  '/contact': { icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>', action: 'Get in touch' },
+  '/privacy-policy': { icon: '<path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>', action: 'Read the policy' },
+  '/terms': { icon: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>', action: 'Read the terms' },
+};
 
 // Answers may contain simple HTML (links only). The same markup is rendered on the page and
 // sent in the FAQPage JSON-LD, so the structured data always matches the visible text.
@@ -188,220 +196,581 @@ const jsonLd = [
 
   <PeriodicTable />
 
-  <!-- Video -->
-  <VideoPanel class="mx-auto mt-28 max-w-[1200px] px-4 sm:px-6" />
+  <div class="home-more">
+    <!-- Video -->
+    <VideoPanel class="mx-auto mt-20 max-w-[1200px] px-4 sm:px-6 md:mt-24" />
 
-  <!-- Features -->
-  <section class="mx-auto mt-28 max-w-[1200px] px-4 sm:px-6" aria-labelledby="features-title">
-    <p class="eyebrow">Why this periodic table</p>
-    <h2 id="features-title" class="mt-3 max-w-2xl text-[28px] leading-9 font-semibold tracking-[-1px] text-balance md:text-heading md:tracking-[-1.28px]">
-      Built to answer questions, not just show symbols.
-    </h2>
-    <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      {
-        features.map((f) => (
-          <article class="rounded-md border border-hairline bg-elevated p-6">
-            <p class="eyebrow">{f.eyebrow}</p>
-            <h3 class="mt-3 text-xl font-semibold tracking-[-0.4px]">{f.title}</h3>
-            <p class="mt-2 text-sm text-pretty text-body">{f.body}</p>
-          </article>
-        ))
-      }
-    </div>
-  </section>
-
-  <!-- Latest articles (newest 3; the full list is on /articles) -->
-  <section class="mx-auto mt-28 max-w-[1200px] px-4 sm:px-6" aria-labelledby="articles-title">
-    <div class="flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <p class="eyebrow">Articles</p>
-        <h2 id="articles-title" class="mt-3 max-w-2xl text-[28px] leading-9 font-semibold tracking-[-1px] text-balance md:text-heading md:tracking-[-1.28px]">
-          Latest guides and charts
-        </h2>
-      </div>
-      <a href={url('/articles')} class="inline-flex h-10 items-center rounded-pill border border-hairline bg-canvas px-4 text-sm font-medium text-ink transition-colors hover:border-mute">
-        All articles →
-      </a>
-    </div>
-    <ul class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {
-        ARTICLES.slice(0, 3).map((a) => (
-          <li>
-            <ArticleCard article={a} />
-          </li>
-        ))
-      }
-    </ul>
-  </section>
-
-  <!-- About (long-form) -->
-  <section class="mx-auto mt-28 max-w-[1200px] px-4 sm:px-6" aria-labelledby="about-title">
-    <div class="grid gap-10 md:grid-cols-[1fr_2fr]">
-      <div>
-        <p class="eyebrow">About the Tool</p>
-        <h2 id="about-title" class="mt-3 text-[28px] leading-9 font-semibold tracking-[-1px] text-balance md:text-heading md:tracking-[-1.28px]">
-          The periodic table of elements, <Spell text="labelled" /> and interactive
-        </h2>
-      </div>
-      <div class="about max-w-[68ch] text-pretty text-body">
-        <p>
-          The periodic table is the single most useful chart in chemistry. It arranges all 118 known chemical elements in
-          order of atomic number, the number of protons in each atom’s nucleus, so that elements with similar properties
-          line up in the same column. This free tool turns the chemistry periodic table into a <Spell text="labelled" /> periodic table
-          chart you can actually explore: every square shows the element’s symbol and atomic number, and hovering or tapping it reveals the full
-          name, atomic mass, common charges, electronegativity, density and the country that produces most of it.
-        </p>
-
-        <h3>A periodic table with names, symbols and atomic mass</h3>
-        <p>
-          Most printed charts and static periodic table images force a choice between being readable and being complete. Here the grid stays clean, while
-          the Element Inspector fills in the details as you move across it. Point at Fe and you will see iron, its electron
-          configuration of [Ar] 3d⁶ 4s², an atomic mass of 55.845, charges of +3 and +2, and an electronegativity of 1.83. Click through and every element has its
-          own page with its electron configuration, melting and boiling points, discovery date and everyday uses. If you
-          would rather scan a list, <a href={url('/elements')}>All Elements</a> gives you the periodic table of elements
-          with names and symbols in a single table.
-        </p>
-
-        <h3>Periodic table groups and periods</h3>
-        <p>
-          The 18 vertical columns are called groups, and the seven horizontal rows are periods. Elements in a group share
-          the same number of outer (valence) electrons, which is why they react in similar ways: the alkali metals in
-          group 1 all react vigorously with water, while the noble gases in group 18 barely react at all. Moving along a
-          period, each element adds one proton and one electron, and properties shift gradually from reactive metals on
-          the left to nonmetals on the right. The two rows below the main table, the lanthanides and actinides, belong to
-          periods 6 and 7 and are pulled out only to keep the chart a sensible width.
-        </p>
-
-        <h3>Periodic table metals and nonmetals</h3>
-        <p>
-          The default Category view <Spell text="colours" /> the table by element family, so metals and nonmetals are easy
-          to tell apart at a glance. Roughly three quarters of the elements are metals: the alkali and alkaline earth
-          metals, transition metals, post-transition metals, lanthanides and actinides. Reactive nonmetals, halogens and
-          noble gases cluster in the upper right, and the metalloids, such as silicon, germanium and arsenic, form a
-          staircase between the two. Select any category in the legend to highlight just those elements.
-        </p>
-
-        <h3>Periodic table with charges and electronegativity</h3>
-        <p>
-          Switch to the Charge view and every square shows its most common ionic charge, from +1 for sodium and potassium
-          to −1 for the halogens and −2 for oxygen and <Spell text="sulfur" />. Positive charges are shaded orange and negative charges
-          blue, so the pattern across the groups jumps out. The inspector also lists electronegativity on the Pauling
-          scale, a measure of how strongly an atom pulls on shared electrons. On an electronegativity periodic table,
-          values rise from left to right and from bottom to top, peaking at fluorine (3.98) and falling to 0.79 for
-          <Spell text="caesium" /> and francium. Seeing charges and electronegativity side by side helps you predict
-          whether two elements will form an ionic or a covalent bond.
-        </p>
-
-        <h3>From the Mendeleev periodic table to the modern chart</h3>
-        <p>
-          In 1869 the Russian chemist Dmitri Mendeleev published the first periodic table that worked. He ordered the
-          63 elements then known by atomic weight, grouped them by their chemical <Spell text="behaviour" />, and left gaps for elements
-          nobody had found yet. His predictions for those gaps, later filled by gallium, scandium and germanium, made the
-          Mendeleev periodic table the foundation of modern chemistry. Today’s chart keeps his layout but orders elements
-          by atomic number, a correction made by Henry Moseley in 1913, and has grown to 118 elements across seven
-          complete periods.
-        </p>
-
-        <h3>More ways to read the table</h3>
-        <p>
-          Four more views reveal patterns most charts leave out. Config tints every element by its s, p, d or f block and shows the subshell being filled. Rarity shades each element by its abundance in Earth’s
-          crust, Density does the same for how heavy each material is, and State lets you drag a temperature slider, or
-          type an exact value in kelvin, Celsius or Fahrenheit, anywhere from absolute zero to 6,000 kelvin to watch
-          elements melt and boil. Every view is saved in the page address, so you
-          can share the exact table you are looking at.
-        </p>
-
-        <h3>Free, fast and made for learning</h3>
-        <p>
-          This periodic table is free to use, with no sign-up and no app to install, and it stays sharper than any
-          periodic table image because it is drawn live at any screen size. It works on phones, tablets and
-          laptops, supports keyboard navigation with the arrow keys, offers light and dark themes, and switches between
-          UK and US spelling and units. Students can use it for homework and exam revision, teachers can project it in
-          class, and anyone curious can find out which country supplies most of the world’s lithium or just how rare
-          platinum really is.
-        </p>
-      </div>
-    </div>
-  </section>
-
-  <!-- FAQ -->
-  <section class="mx-auto mt-28 max-w-[1200px] px-4 sm:px-6" aria-labelledby="faq-title">
-    <div class="grid gap-10 md:grid-cols-[1fr_2fr]">
-      <div>
-        <p class="eyebrow">FAQ</p>
-        <h2 id="faq-title" class="mt-3 text-[28px] leading-9 font-semibold tracking-[-1px] md:text-heading md:tracking-[-1.28px]">
-          Common Questions
-        </h2>
-      </div>
-      <div class="divide-y divide-hairline rounded-md border border-hairline bg-elevated">
+    <!-- Features -->
+    <section class="hm-section" aria-labelledby="features-title">
+      <h2 id="features-title" class="hm-h2">Built to answer questions, not just show symbols.</h2>
+      <div class="hm-features">
         {
-          faqs.map((f) => (
-            <details class="group px-6 py-4">
-              <summary class="flex cursor-pointer list-none items-center justify-between gap-4 rounded-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
-                <Spell text={f.q} />
-                <span class="text-mute transition-transform group-open:rotate-45 motion-reduce:transition-none" aria-hidden="true">+</span>
-              </summary>
-              <p class="faq-answer mt-3 text-sm text-pretty text-body" set:html={spellBoth(f.a)} />
-            </details>
+          features.map((f) => (
+            <article class="hm-card hm-feature">
+              <span class="hm-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" set:html={f.icon} />
+              </span>
+              <h3 class="hm-h3">{f.title}</h3>
+              <p class="hm-text">{f.body}</p>
+            </article>
           ))
         }
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- Company & legal pages -->
-  <section class="mx-auto mt-28 max-w-[1200px] px-4 sm:px-6" aria-labelledby="site-pages-title">
-    <div class="grid gap-10 md:grid-cols-[1fr_2fr]">
-      <div>
-        <p class="eyebrow">About This Site</p>
-        <h2 id="site-pages-title" class="mt-3 text-[28px] leading-9 font-semibold tracking-[-1px] text-balance md:text-heading md:tracking-[-1.28px]">
-          Who we are and how we work
-        </h2>
+    <!-- Latest articles (newest 3; the full list is on /articles) -->
+    <section class="hm-section" aria-labelledby="articles-title">
+      <div class="hm-head">
+        <h2 id="articles-title" class="hm-h2">Latest guides and charts</h2>
+        <a href={url('/articles')} class="hm-more">All articles <span aria-hidden="true">→</span></a>
       </div>
-      <ul class="grid gap-4 sm:grid-cols-2">
+      <ul class="hm-articles">
         {
-          SITE_PAGES.map((p) => (
-            <li>
-              <a href={url(p.href)} class="group flex h-full flex-col rounded-md border border-hairline bg-elevated p-6 transition-colors hover:bg-hairline-soft">
-                <span class="flex items-center justify-between gap-3 text-lg font-semibold tracking-[-0.3px] text-ink">
-                  {p.label}
-                  <span class="text-mute transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true">→</span>
-                </span>
-                <span class="mt-2 text-sm text-pretty text-body">{p.blurb}</span>
-              </a>
-            </li>
-          ))
+          ARTICLES.slice(0, 3).map((a) => <ArticleCard article={a} />)
         }
       </ul>
-    </div>
-  </section>
+    </section>
 
-  <!-- CTA -->
-  <section class="mx-auto mt-28 max-w-[1200px] px-4 text-center sm:px-6">
-    <h2 class="text-[32px] leading-10 font-semibold tracking-[-1.4px] text-balance md:text-display md:tracking-[-2.4px]">Know your elements.</h2>
-    <p class="mx-auto mt-4 max-w-md text-body">Every element has its own page with properties, supply data and uses.</p>
-    <a href={url('/elements')} class="mt-8 inline-flex h-11 items-center rounded-pill bg-ink px-5 font-medium text-on-ink transition-colors hover:bg-ink/85">
-      Browse All 118 Elements
-    </a>
-  </section>
+    <!-- About (long-form) -->
+    <section class="hm-section" aria-labelledby="about-title">
+      <div class="hm-split">
+        <div class="hm-split-head">
+          <p class="hm-label">About the Tool</p>
+          <h2 id="about-title" class="hm-h2">
+            The periodic table of elements, <Spell text="labelled" /> and interactive
+          </h2>
+        </div>
+        <div class="about">
+            <p>
+              The periodic table is the single most useful chart in chemistry. It arranges all 118 known chemical elements in
+              order of atomic number, the number of protons in each atom’s nucleus, so that elements with similar properties
+              line up in the same column. This free tool turns the chemistry periodic table into a <Spell text="labelled" /> periodic table
+              chart you can actually explore: every square shows the element’s symbol and atomic number, and hovering or tapping it reveals the full
+              name, atomic mass, common charges, electronegativity, density and the country that produces most of it.
+            </p>
+
+            <h3>A periodic table with names, symbols and atomic mass</h3>
+            <p>
+              Most printed charts and static periodic table images force a choice between being readable and being complete. Here the grid stays clean, while
+              the Element Inspector fills in the details as you move across it. Point at Fe and you will see iron, its electron
+              configuration of [Ar] 3d⁶ 4s², an atomic mass of 55.845, charges of +3 and +2, and an electronegativity of 1.83. Click through and every element has its
+              own page with its electron configuration, melting and boiling points, discovery date and everyday uses. If you
+              would rather scan a list, <a href={url('/elements')}>All Elements</a> gives you the periodic table of elements
+              with names and symbols in a single table.
+            </p>
+
+            <h3>Periodic table groups and periods</h3>
+            <p>
+              The 18 vertical columns are called groups, and the seven horizontal rows are periods. Elements in a group share
+              the same number of outer (valence) electrons, which is why they react in similar ways: the alkali metals in
+              group 1 all react vigorously with water, while the noble gases in group 18 barely react at all. Moving along a
+              period, each element adds one proton and one electron, and properties shift gradually from reactive metals on
+              the left to nonmetals on the right. The two rows below the main table, the lanthanides and actinides, belong to
+              periods 6 and 7 and are pulled out only to keep the chart a sensible width.
+            </p>
+
+            <h3>Periodic table metals and nonmetals</h3>
+            <p>
+              The default Category view <Spell text="colours" /> the table by element family, so metals and nonmetals are easy
+              to tell apart at a glance. Roughly three quarters of the elements are metals: the alkali and alkaline earth
+              metals, transition metals, post-transition metals, lanthanides and actinides. Reactive nonmetals, halogens and
+              noble gases cluster in the upper right, and the metalloids, such as silicon, germanium and arsenic, form a
+              staircase between the two. Select any category in the legend to highlight just those elements.
+            </p>
+
+            <h3>Periodic table with charges and electronegativity</h3>
+            <p>
+              Switch to the Charge view and every square shows its most common ionic charge, from +1 for sodium and potassium
+              to −1 for the halogens and −2 for oxygen and <Spell text="sulfur" />. Positive charges are shaded orange and negative charges
+              blue, so the pattern across the groups jumps out. The inspector also lists electronegativity on the Pauling
+              scale, a measure of how strongly an atom pulls on shared electrons. On an electronegativity periodic table,
+              values rise from left to right and from bottom to top, peaking at fluorine (3.98) and falling to 0.79 for
+              <Spell text="caesium" /> and francium. Seeing charges and electronegativity side by side helps you predict
+              whether two elements will form an ionic or a covalent bond.
+            </p>
+
+            <h3>From the Mendeleev periodic table to the modern chart</h3>
+            <p>
+              In 1869 the Russian chemist Dmitri Mendeleev published the first periodic table that worked. He ordered the
+              63 elements then known by atomic weight, grouped them by their chemical <Spell text="behaviour" />, and left gaps for elements
+              nobody had found yet. His predictions for those gaps, later filled by gallium, scandium and germanium, made the
+              Mendeleev periodic table the foundation of modern chemistry. Today’s chart keeps his layout but orders elements
+              by atomic number, a correction made by Henry Moseley in 1913, and has grown to 118 elements across seven
+              complete periods.
+            </p>
+
+            <h3>More ways to read the table</h3>
+            <p>
+              Four more views reveal patterns most charts leave out. Config tints every element by its s, p, d or f block and shows the subshell being filled. Rarity shades each element by its abundance in Earth’s
+              crust, Density does the same for how heavy each material is, and State lets you drag a temperature slider, or
+              type an exact value in kelvin, Celsius or Fahrenheit, anywhere from absolute zero to 6,000 kelvin to watch
+              elements melt and boil. Every view is saved in the page address, so you
+              can share the exact table you are looking at.
+            </p>
+
+            <h3>Free, fast and made for learning</h3>
+            <p>
+              This periodic table is free to use, with no sign-up and no app to install, and it stays sharper than any
+              periodic table image because it is drawn live at any screen size. It works on phones, tablets and
+              laptops, supports keyboard navigation with the arrow keys, offers light and dark themes, and switches between
+              UK and US spelling and units. Students can use it for homework and exam revision, teachers can project it in
+              class, and anyone curious can find out which country supplies most of the world’s lithium or just how rare
+              platinum really is.
+            </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ (same accordion as the article pages, src/components/isotopes/article/ArticleFAQ.astro) -->
+    <section class="hm-section hm-faq" aria-labelledby="faq-title">
+      <div class="hm-split">
+        <div class="hm-split-head">
+          <p class="hm-label">FAQ</p>
+          <h2 id="faq-title" class="hm-h2">Common Questions</h2>
+        </div>
+        <div class="hm-faq-list">
+          {
+            faqs.map((f) => (
+              <details>
+                <summary>
+                  <h3>
+                    <Spell text={f.q} />
+                  </h3>
+                  <svg class="hm-faq-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                    <path d="M8 3v10M3 8h10" />
+                  </svg>
+                </summary>
+                <p class="faq-answer" set:html={spellBoth(f.a)} />
+              </details>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- Company & legal pages -->
+    <section class="hm-section" aria-labelledby="site-pages-title">
+      <div class="hm-split">
+        <div class="hm-split-head">
+          <p class="hm-label">About This Site</p>
+          <h2 id="site-pages-title" class="hm-h2">Who we are and how we work</h2>
+        </div>
+        <ul class="hm-pages">
+          {
+            SITE_PAGES.map((p) => (
+              <li>
+                <a href={url(p.href)} class="hm-card hm-page">
+                  <span class="hm-page-head">
+                    <span class="hm-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" set:html={PAGE_CARD[p.href]?.icon ?? ''} />
+                    </span>
+                    <span class="hm-page-title">{p.label}</span>
+                  </span>
+                  <span class="hm-text">{p.blurb}</span>
+                  <span class="hm-page-foot" aria-hidden="true">
+                    {PAGE_CARD[p.href]?.action ?? 'Open'} <span class="hm-arrow">→</span>
+                  </span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="hm-section" aria-labelledby="cta-title">
+      <div class="hm-cta">
+        <span class="hm-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m12 3 9 4.5-9 4.5-9-4.5z" /><path d="m3 12 9 4.5 9-4.5" /><path d="m3 16.5 9 4.5 9-4.5" />
+          </svg>
+        </span>
+        <div class="hm-cta-text">
+          <h2 id="cta-title" class="hm-cta-title">Know your elements.</h2>
+          <p class="hm-text">Every element has its own page with properties, supply data and uses.</p>
+        </div>
+        <a href={url('/elements')} class="hm-cta-btn">
+          Browse All 118 Elements <span aria-hidden="true">→</span>
+        </a>
+      </div>
+    </section>
+  </div>
 </Layout>
 
 <style>
+  /*
+   * Home page below the periodic table. Everything is scoped to .home-more, so the
+   * hero, the table and other pages are untouched. Colours come from the site tokens
+   * (global.css); the dark theme only swaps the card/accent mixes below.
+   */
+  .home-more {
+    --hm-line: var(--color-hairline-soft);
+    --hm-card: var(--color-canvas);
+    --hm-accent: var(--color-link-deep);
+    --hm-accent-soft: color-mix(in srgb, var(--color-link) 9%, var(--color-canvas));
+    --hm-accent-line: color-mix(in srgb, var(--color-link) 22%, var(--color-canvas));
+    padding-bottom: 8px;
+  }
+  :global(:root[data-theme='dark']) .home-more {
+    --hm-line: var(--color-hairline);
+    --hm-card: var(--color-elevated);
+    --hm-accent-soft: color-mix(in srgb, var(--color-link) 16%, var(--color-elevated));
+    --hm-accent-line: color-mix(in srgb, var(--color-link) 35%, var(--color-elevated));
+  }
+
+  /* ---------- Section shell and type ---------- */
+  .hm-section {
+    max-width: 1200px;
+    margin: 56px auto 0;
+    padding-inline: 16px;
+  }
+  @media (min-width: 640px) {
+    .hm-section {
+      padding-inline: 24px;
+    }
+  }
+  @media (min-width: 768px) {
+    .hm-section {
+      margin-top: 72px;
+    }
+  }
+  .hm-h2 {
+    font-size: clamp(23px, 1.15rem + 0.9vw, 28px);
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.8px;
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+  .hm-h3 {
+    margin-top: 16px;
+    font-size: 16px;
+    line-height: 1.35;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+    color: var(--color-ink);
+  }
+  .hm-text {
+    margin-top: 6px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--color-body);
+    text-wrap: pretty;
+  }
+  .hm-label {
+    margin-bottom: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--hm-accent);
+  }
+  .hm-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 16px;
+  }
+  .hm-more {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--hm-accent);
+  }
+  .hm-more:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* ---------- Cards ---------- */
+  .hm-card {
+    border: 1px solid var(--hm-line);
+    border-radius: 12px;
+    background: var(--hm-card);
+    transition: border-color 0.15s;
+  }
+  .hm-icon {
+    display: inline-flex;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--hm-accent-line);
+    border-radius: 10px;
+    background: var(--hm-accent-soft);
+    color: var(--hm-accent);
+  }
+  .hm-icon svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .hm-features {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    gap: 14px;
+    margin-top: 22px;
+  }
+  @media (min-width: 1024px) {
+    .hm-features {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .hm-feature {
+    padding: 20px;
+  }
+
+  .hm-articles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 16px;
+    margin-top: 14px;
+  }
+  @media (min-width: 1024px) {
+    .hm-articles {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .hm-page:hover {
+    border-color: color-mix(in srgb, var(--color-link) 45%, transparent);
+  }
+
+  /* ---------- Two-column sections (about, FAQ, site pages) ---------- */
+  .hm-split {
+    display: grid;
+    gap: 20px;
+  }
+  @media (min-width: 900px) {
+    .hm-split {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      gap: 48px;
+    }
+    .hm-split-head {
+      position: sticky;
+      top: 88px;
+      align-self: start;
+    }
+  }
+
+  /* Long-form copy */
+  .about {
+    max-width: 70ch;
+    font-size: 15.5px;
+    line-height: 1.75;
+    color: var(--color-body);
+    text-wrap: pretty;
+  }
   .about > * + * {
-    margin-top: 1rem;
+    margin-top: 14px;
   }
   .about h3 {
-    margin-top: 2rem;
-    font-size: 1.25rem;
-    line-height: 1.75rem;
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid var(--hm-line);
+    font-size: 18px;
+    line-height: 1.35;
     font-weight: 600;
     letter-spacing: -0.4px;
     color: var(--color-ink);
+    text-wrap: balance;
+  }
+  .about h3 + p {
+    margin-top: 8px;
   }
   .about a,
   .faq-answer :global(a) {
+    color: var(--hm-accent);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    text-underline-offset: 3px;
+  }
+  .about a:hover,
+  .faq-answer :global(a:hover) {
+    text-decoration-color: currentColor;
+  }
+
+  /* FAQ accordion: same sizes as .iso-faq (src/styles/isotope-article.css) */
+  .hm-faq-list {
+    min-width: 0;
+    border: 1px solid var(--hm-line);
+    border-radius: 12px;
+    background: var(--hm-card);
+  }
+  .hm-faq-list > details + details {
+    border-top: 1px solid var(--hm-line);
+  }
+  .hm-faq summary {
+    display: flex;
+    min-height: 52px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 20px;
+    border-radius: 12px;
+    cursor: pointer;
+    list-style: none;
+  }
+  .hm-faq summary::-webkit-details-marker {
+    display: none;
+  }
+  .hm-faq summary h3 {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.5;
+    font-weight: 500;
     color: var(--color-ink);
+  }
+  .hm-faq-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    color: var(--color-mute);
+    transition: transform 0.15s;
+  }
+  .hm-faq details[open] .hm-faq-icon {
+    transform: rotate(45deg);
+  }
+  .faq-answer {
+    margin: 0;
+    max-width: 80ch;
+    padding: 0 20px 16px;
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--color-body);
+    text-wrap: pretty;
+  }
+
+  /* Company pages, 2 × 2 */
+  .hm-pages {
+    display: grid;
+    gap: 14px;
+  }
+  @media (min-width: 560px) {
+    .hm-pages {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .hm-page {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    padding: 18px;
+  }
+  .hm-page-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .hm-page-title {
+    font-size: 16px;
+    line-height: 1.35;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+    color: var(--color-ink);
+  }
+  .hm-page .hm-text {
+    margin: 12px 0 14px;
+  }
+  .hm-page-foot {
+    margin-top: auto;
+    padding-top: 11px;
+    border-top: 1px solid color-mix(in srgb, var(--hm-line) 60%, var(--hm-card));
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--hm-accent);
+  }
+  :global(:root[data-theme='dark']) .hm-page-foot {
+    border-top-color: var(--hm-line);
+  }
+  .hm-page:hover .hm-page-title {
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+  .hm-arrow {
+    display: inline-block;
+    transition: transform 0.15s;
+  }
+  .hm-page:hover .hm-arrow {
+    transform: translateX(2px);
+  }
+
+  /* Bottom CTA */
+  .hm-cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 20px;
+    padding: 22px;
+    border: 1px solid var(--hm-accent-line);
+    border-radius: 12px;
+    background: var(--hm-accent-soft);
+  }
+  @media (min-width: 768px) {
+    .hm-cta {
+      flex-wrap: nowrap;
+      padding: 24px 28px;
+    }
+  }
+  .hm-cta .hm-icon {
+    background: var(--hm-card);
+  }
+  .hm-cta-text {
+    flex: 1 1 260px;
+    min-width: 0;
+  }
+  .hm-cta-text .hm-text {
+    margin-top: 2px;
+  }
+  .hm-cta-title {
+    font-size: 20px;
+    line-height: 1.3;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--color-ink);
+  }
+  .hm-cta-btn {
+    display: inline-flex;
+    min-height: 44px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 20px;
+    border-radius: 10px;
+    background: var(--color-link);
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+    transition: background-color 0.15s;
+  }
+  .hm-cta-btn:hover {
+    background: color-mix(in srgb, var(--color-link) 85%, #000);
+  }
+  :global(:root[data-theme='dark']) .hm-cta-btn {
+    background: #0070f3;
+  }
+  :global(:root[data-theme='dark']) .hm-cta-btn:hover {
+    background: #0761d1;
+  }
+  @media (max-width: 559.98px) {
+    .hm-cta-btn {
+      width: 100%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hm-card,
+    .hm-faq-icon,
+    .hm-arrow {
+      transition: none;
+    }
   }
 </style>
