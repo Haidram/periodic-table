@@ -22,5 +22,18 @@ export const SITE_PAGES = [
   },
 ] as const;
 
+/**
+ * Official social profiles, shown as icons in the footer. Only entries with a
+ * URL are rendered, so fill one in only once the official profile exists.
+ */
+export const SOCIAL_LINKS: { platform: 'youtube' | 'quora' | 'reddit' | 'github' | 'x' | 'instagram'; label: string; href: string }[] = [
+  { platform: 'youtube', label: 'YouTube', href: 'https://www.youtube.com/@siddiquisaahab28' },
+  { platform: 'quora', label: 'Quora', href: 'https://www.quora.com/profile/Rameez-Siddiqui-57' },
+  { platform: 'reddit', label: 'Reddit', href: 'https://www.reddit.com/user/siddiquisaahab/' },
+  { platform: 'github', label: 'GitHub', href: '' },
+  { platform: 'x', label: 'X', href: '' },
+  { platform: 'instagram', label: 'Instagram', href: 'https://www.instagram.com/indian.content.creator/' },
+];
+
 /** Date the legal pages were last reviewed. Update when their text changes. */
 export const LEGAL_UPDATED = '2026-12-09';
