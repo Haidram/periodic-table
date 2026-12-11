@@ -86,6 +86,9 @@ const toc = [
     .map((s) => ({ id: s.id, label: s.toc })),
 ];
 
+/** Licence of the isotope data: in the Dataset JSON-LD and the visible note under the table. */
+const DATA_LICENSE = 'https://creativecommons.org/licenses/by/4.0/';
+
 const crumbName = el.name;
 const jsonLd = [
   {
@@ -113,6 +116,7 @@ const jsonLd = [
     keywords: [`${el.name} isotopes`, `${elName} isotope abundance`, `${elName} isotope half-life`, 'natural abundance', 'nuclear spin'],
     variableMeasured: ['Neutrons', 'Atomic mass (u)', 'Natural abundance (%)', 'Nuclear spin', 'Stability', 'Half-life'],
     isAccessibleForFree: true,
+    license: DATA_LICENSE,
     creator: { '@type': 'Organization', name: SITE.name, url: SITE.url },
     citation: references.map((r) => `${r.publisher}: ${r.title}. ${r.href}`),
   },
@@ -153,6 +157,7 @@ const jsonLd = [
   <h2 id={S.natural.id}><Spell text={S.natural.h} /></h2>
   <IsotopeDataTable hub={hub} />
   <p class="text-sm text-body">Abundances: CIAAW, % of atoms. Spin: nuclear spin and parity of the ground state. Half-life: time for half of a sample to decay.</p>
+  <p class="text-sm text-body">Data licensed under <a href={DATA_LICENSE} rel="license noopener">CC BY 4.0</a>.</p>
   <p><Spell text={hub.tableNote} /></p>
   <p>
     Weighting each atomic mass by its abundance gives the standard atomic weight of <Spell text={elName} />,
