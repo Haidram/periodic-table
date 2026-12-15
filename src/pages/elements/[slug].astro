@@ -75,9 +75,31 @@ const facts: Fact[] = [
   { k: 'Category', v: cat.label },
 ];
 
-const description = `${el.name} (${el.symbol}), atomic number ${el.number}: density ${formatDensity(el.density)}, ${
+/**
+ * Search snippet leads with the answer to "[element] charge": the charges, then the atomic mass.
+ * Plain ASCII "-" for negative charges in the title and description, as people type them.
+ */
+const chargeList = charges[el.symbol];
+const plainCharge = (n: number) => (n > 0 ? `+${n}` : String(n));
+const andList = (items: string[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
+const titleCharges = chargeList?.length ? [...chargeList].sort((a, b) => a - b).map(plainCharge).join(', ') : null;
+const titleTag = titleCharges
+  ? `${el.name} Charge (${titleCharges}), Atomic Mass & Facts | Periodic Table Free`
+  : `${el.name} (${el.symbol}): Charge, Atomic Mass & Facts | Periodic Table Free`;
+const chargeLead = !chargeList?.length
+  ? `${el.name} (${el.symbol}) has no confirmed charge yet.`
+  : chargeList.length === 1
+    ? `${el.name} (${el.symbol}) has a common charge of ${plainCharge(chargeList[0])}.`
+    : `${el.name} (${el.symbol}) has common charges of ${andList(chargeList.map(plainCharge))}.`;
+const description = `${chargeLead} Atomic mass ${formatMass(el.mass)} u, atomic number ${el.number}, ${el.density === null ? '' : `density ${formatDensity(el.density)}, `}${
   synthetic ? 'synthetic element' : `${r.label.toLowerCase()} in Earth’s crust`
-}, top supply: ${el.producer}. ${el.use}.`;
+}. ${el.use}.`;
+/** Plain answer sentence under the H1: "The common charge of tin is +4 (also +2)." */
+const chargeAnswer = !chargeList?.length
+  ? null
+  : `The common charge of ${el.name.toLowerCase()} is ${formatCharge(chargeList[0])}${
+      chargeList.length > 1 ? ` (also ${andList(chargeList.slice(1).map(formatCharge))})` : ''
+    }.`;
 
 const jsonLd = [
   {
@@ -119,7 +141,6 @@ const guides = [
   ...(el.number <= 20 ? [{ href: '/articles/first-20-elements', text: 'Memorise the first 20 elements' }] : []),
 ];
 
-const chargeList = charges[el.symbol];
 const hasIsotopes = !!isoHub || isoArticles.length > 0;
 
 /** Supply bar chart: axis from 0 to the next 10% above the top producer. */
@@ -149,6 +170,7 @@ const icon = {
 <IsotopeArticleLayout
   class="el-article"
   title={`${el.name} (${el.symbol}): Atomic Mass, Charges & Facts`}
+  titleTag={titleTag}
   description={description}
   jsonLd={jsonLd}
   image={ogImage}
@@ -171,6 +193,9 @@ const icon = {
       <div class="iso-hero-head">
         <p class="el-kicker"><span class="el-dot" style={`background:${cat.color}`} aria-hidden="true"></span>{cat.label} · Element {el.number}</p>
         <h1 class="iso-hero-title"><Spell text={el.name} /> <span class="el-hero-sym" translate="no">({el.symbol})</span></h1>
+        <p class="el-charge-answer">
+          {chargeAnswer ? <Spell text={chargeAnswer} /> : <><Spell text={el.name} /> has no confirmed charge: too few atoms have been made to study its chemistry.</>}
+        </p>
       </div>
       <div class="iso-hero-body">
         <p class="iso-hero-lead">
@@ -472,6 +497,14 @@ const icon = {
   .el-hero-sym {
     font-weight: 400;
     color: var(--color-body);
+  }
+  .el-charge-answer {
+    margin-top: 8px;
+    font-size: 17px;
+    line-height: 1.5;
+    font-weight: 500;
+    color: var(--color-ink);
+    text-wrap: pretty;
   }
   :global(.el-facts .iso-fact-value abbr) {
     font-size: 15px;

@@ -138,13 +138,21 @@
 .prose .iso-card > * {
   margin-top: 0;
 }
-.prose .iso-card h3 {
+.prose .iso-card h3,
+.prose .iso-card .iso-card-title {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.25rem 0.5rem;
   margin-top: 0;
+}
+/* Isotope card headings are H2s (one per isotope) but keep the card-sized type. */
+.prose .iso-card .iso-card-title {
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 .prose .iso-facts {
   display: grid;

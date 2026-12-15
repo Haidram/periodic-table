@@ -177,6 +177,10 @@ const jsonLd = [
   }
 
   <h2 id={S.isotopes.id}><Spell text={S.isotopes.h} /></h2>
+  <p>
+    Each isotope has its own section below, under its full name and its other spellings: for example,{' '}
+    <Spell text={isotopeName(hub, hub.natural[0])} /> is also written {isotopeAliases(hub, hub.natural[0]).join(' or ')}.
+  </p>
   <div class="iso-grid" data-spotlight={spot ? '' : undefined}>
     {
       cards.map((iso) => {
@@ -186,10 +190,11 @@ const jsonLd = [
         return (
           <section class="iso-card" aria-labelledby={isotopeAnchor(hub, iso)} data-status={iso.status} data-spotlight={iso.spotlight ? '' : undefined}>
             {iso === spot && <p class="iso-spot-tag">Featured isotope</p>}
-            <h3 id={isotopeAnchor(hub, iso)}>
-              <span><Spell text={name} /> <span class="font-normal text-body" translate="no">({isotopeSymbol(hub, iso)})</span></span>
+            {/* One H2 per isotope for single-isotope searches: "Samarium-144 (144Sm) – Properties & SDS". */}
+            <h2 id={isotopeAnchor(hub, iso)} class="iso-card-title">
+              <span><Spell text={name} /> <span translate="no">({plain})</span> – Properties &amp; SDS</span>
               <StabilityBadge status={iso.status} />
-            </h3>
+            </h2>
             <dl class="iso-facts">
               <div><dt>Protons</dt><dd>{el.number}</dd></div>
               <div><dt>Neutrons</dt><dd>{neutrons(hub, iso)}</dd></div>
@@ -198,7 +203,7 @@ const jsonLd = [
               {iso.halfLife && <div class="col-span-2"><dt>Half-life</dt><dd>{iso.halfLife}</dd></div>}
               {iso.decay && <div class="col-span-2"><dt>Decay</dt><dd><Spell text={iso.decay} /></dd></div>}
             </dl>
-            <p class="iso-meta" translate="no">Also written {dash} or {plain}</p>
+            <p class="iso-meta"><Spell text={name} /> is also written <span translate="no">{dash}</span> or <span translate="no">{plain}</span>.</p>
             <p><Spell text={iso.about} /></p>
             {iso.spotlight?.map((p) => <p><Spell text={p} /></p>)}
             {page && (

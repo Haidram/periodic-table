@@ -109,9 +109,9 @@ export interface IsotopeHub {
 export const ISOTOPE_HUBS: IsotopeHub[] = [
   {
     symbol: 'Kr',
-    titleTag: 'Krypton Isotopes (Kr) – Abundance, Half-Life, Uses & SDS',
+    titleTag: 'Krypton Isotopes: Kr-78, Kr-84, Kr-86 – Mass, Abundance & SDS',
     description:
-      'Explore krypton-78, Kr-80, Kr-82, Kr-83, Kr-84 and Kr-86, their abundance, radioactive isotopes, applications and safety information.',
+      'Krypton isotopes Kr-78, Kr-84 and Kr-86, plus Kr-80, Kr-82 and Kr-83: atomic mass, natural abundance, half-lives, uses and SDS safety data.',
     h1: 'Krypton Isotopes – Natural Abundance, Half-Life, Properties and Uses',
     blurb: 'All six natural krypton isotopes with mass, abundance and neutrons, krypton-81 and krypton-85 dating, and safety information.',
     published: '2026-12-09',
@@ -278,9 +278,9 @@ export const ISOTOPE_HUBS: IsotopeHub[] = [
   },
   {
     symbol: 'Sm',
-    titleTag: 'Samarium Isotopes (Sm) – Abundance, Half-Life, Uses & SDS',
+    titleTag: 'Samarium Isotopes: Sm-144, Sm-147, Sm-149 – Mass, Abundance & SDS',
     description:
-      'Explore the seven naturally occurring samarium isotopes, their neutron numbers, abundance, half-lives, applications and safety information.',
+      'Samarium isotopes Sm-144, Sm-147 and Sm-149, plus Sm-148, Sm-150, Sm-152 and Sm-154: atomic mass, natural abundance, half-lives, uses and safety.',
     h1: 'Samarium Isotopes – Natural Abundance, Half-Life, Properties and Uses',
     blurb: 'The seven natural samarium isotopes, from samarium-144 to samarium-154: abundance, half-lives, Sm–Nd dating and samarium-153 in medicine.',
     published: '2026-12-09',
@@ -423,9 +423,9 @@ export const ISOTOPE_HUBS: IsotopeHub[] = [
   },
   {
     symbol: 'Dy',
-    titleTag: 'Dysprosium Isotopes (Dy) – Abundance, Stability, Uses & SDS',
+    titleTag: 'Dysprosium Isotopes: Dy-160, Dy-163, Dy-164 – Mass, Abundance & SDS',
     description:
-      'Discover seven naturally occurring dysprosium isotopes, including Dy-164, Dy-160 and Dy-163, their abundance, neutron numbers, uses and safety.',
+      'Dysprosium isotopes Dy-160, Dy-163 and Dy-164, plus Dy-156, Dy-158, Dy-161 and Dy-162: atomic mass, natural abundance, stability, uses and safety.',
     h1: 'Dysprosium Isotopes – Natural Abundance, Stability, Properties and Uses',
     blurb: 'All seven stable dysprosium isotopes with abundance, neutrons and nuclear spin, and why dysprosium matters in quantum physics.',
     published: '2026-12-09',
@@ -557,9 +557,9 @@ export const ISOTOPE_HUBS: IsotopeHub[] = [
   },
   {
     symbol: 'Yb',
-    titleTag: 'Ytterbium Isotopes (Yb) – Abundance, Nuclear Spin, Uses & SDS',
+    titleTag: 'Ytterbium Isotopes: Yb-171, Yb-173, Yb-174 – Mass, Abundance & SDS',
     description:
-      'Learn about ytterbium-173, ytterbium-171 and all seven naturally occurring ytterbium isotopes, their abundance, nuclear spin, applications and safety.',
+      'Ytterbium isotopes Yb-171, Yb-173 and Yb-174, plus Yb-168, Yb-170, Yb-172 and Yb-176: atomic mass, natural abundance, nuclear spin, uses and safety.',
     h1: 'Ytterbium Isotopes – Natural Abundance, Nuclear Spin and Applications',
     blurb: 'Ytterbium-171, ytterbium-173 and the other natural ytterbium isotopes: abundance, nuclear spin, atomic clocks and quantum computing.',
     published: '2026-12-09',
@@ -696,9 +696,9 @@ export const ISOTOPE_HUBS: IsotopeHub[] = [
   },
   {
     symbol: 'Hf',
-    titleTag: 'Hafnium Isotopes (Hf) – Abundance, Half-Life, Uses & SDS',
+    titleTag: 'Hafnium Isotopes: Hf-176, Hf-178, Hf-180 – Mass, Abundance & SDS',
     description:
-      'Discover hafnium-174, Hf-176, Hf-177, Hf-178, Hf-179 and Hf-180, their natural abundance, neutron numbers, half-lives, applications and safety.',
+      'Hafnium isotopes Hf-176, Hf-178 and Hf-180, plus Hf-174, Hf-177 and Hf-179: atomic mass, natural abundance, half-lives, uses and safety.',
     h1: 'Hafnium Isotopes – Natural Abundance, Half-Life, Properties and Uses',
     blurb: 'The six natural hafnium isotopes, including radioactive hafnium-174: abundance, half-lives, Lu–Hf and Hf–W dating, and safety.',
     published: '2026-12-09',
@@ -838,9 +838,9 @@ export const ISOTOPE_HUBS: IsotopeHub[] = [
   },
   {
     symbol: 'W',
-    titleTag: 'Tungsten Isotopes (W) – Abundance, Half-Life, Uses & SDS',
+    titleTag: 'Tungsten Isotopes: W-182, W-184, W-186 – Mass, Abundance & SDS',
     description:
-      'Explore all five naturally occurring tungsten isotopes, including W-184, their atomic masses, neutron numbers, natural abundance, stability, uses and safety.',
+      'Tungsten isotopes W-182, W-184 and W-186, plus W-180 and W-183: atomic mass, natural abundance, stability, uses and safety information.',
     h1: 'Tungsten Isotopes – Natural Abundance, Half-Life, Properties and Uses',
     blurb: 'All five natural tungsten isotopes, including tungsten-184 and radioactive tungsten-180: abundance, half-lives, Hf–W dating, W-188 generators and safety.',
     published: '2026-12-10',
