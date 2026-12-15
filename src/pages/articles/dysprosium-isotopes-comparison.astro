@@ -1,0 +1,93 @@
+---
+/** Article: the seven natural dysprosium isotopes (Search Console article pack, article 07). */
+import GuideArticle from '../../components/GuideArticle.astro';
+import GuideTable from '../../components/GuideTable.astro';
+import NaturalAbundanceChart from '../../components/isotopes/article/NaturalAbundanceChart.astro';
+import { url } from '../../lib/elements';
+import { hubFor } from '../../lib/isotopes';
+
+const hub = hubFor('Dy')!;
+const toc = [
+  { id: 'abundance', label: 'How common is each isotope?' },
+  { id: 'most-abundant', label: 'The most abundant isotope' },
+  { id: 'rare', label: 'Why some are so rare' },
+  { id: 'practice', label: 'Practice: neutrons in Dy-161' },
+];
+---
+
+<GuideArticle
+  symbol="Dy"
+  href="/articles/dysprosium-isotopes-comparison"
+  titleTag="Dysprosium Isotopes from Dy-156 to Dy-164"
+  description="Compare the seven natural isotopes of dysprosium and calculate neutron counts for Dy-161, Dy-162, Dy-163 and Dy-164."
+  h1="Dysprosium isotopes from Dy-156 to Dy-164"
+  subtitle="Seven natural isotopes · atomic number 66"
+  intro="Dysprosium-163 (¹⁶³Dy) contains 66 protons and 97 neutrons. A neutral atom has 66 electrons. Like every isotope of dysprosium, it has atomic number 66."
+  crumb="Dysprosium Isotopes Compared"
+  toc={toc}
+  facts={[
+    { label: 'Natural isotopes', value: '7', note: 'Dy-156 to Dy-164', icon: 'layers' },
+    { label: 'Most abundant', value: 'Dy-164', note: '28.260% of atoms', icon: 'chart' },
+    { label: 'Neutrons in Dy-163', value: '97', note: '163 − 66', icon: 'atom' },
+    { label: 'Rarest', value: 'Dy-156', note: '0.056% of atoms', icon: 'tag' },
+  ]}
+  related={[
+    { href: url('/isotopes/dysprosium'), title: 'Isotopes of dysprosium', symbol: 'Dy', suffix: ': all natural isotopes, half-lives and uses' },
+    { href: url('/elements/dysprosium'), title: 'Dysprosium element page: properties, electron configuration and facts' },
+  ]}
+  sources={[
+    {
+      publisher: 'NIST',
+      title: 'Atomic Weights and Isotopic Compositions for dysprosium',
+      href: 'https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ele=Dy',
+      note: 'Natural abundances, % of atoms.',
+    },
+  ]}
+>
+  <h2 id="abundance">How common is each isotope?</h2>
+  <GuideTable
+    caption="Natural isotopes of dysprosium: neutrons and abundance"
+    head={['Isotope', 'Neutrons', 'Natural abundance']}
+    rows={[
+      ['Dy-156', '90', '0.056%'],
+      ['Dy-158', '92', '0.095%'],
+      ['Dy-160', '94', '2.329%'],
+      ['Dy-161', '95', '18.889%'],
+      ['Dy-162', '96', '25.475%'],
+      ['Dy-163', '97', '24.896%'],
+      ['Dy-164', '98', '28.260%'],
+    ]}
+    current={5}
+  />
+  <div class="not-prose">
+    <NaturalAbundanceChart hub={hub} />
+  </div>
+
+  <h2 id="most-abundant">Which isotope is most abundant?</h2>
+  <p>
+    Dy-164 accounts for about 28.26% of natural dysprosium. Dy-162 comes second. Although Dy-163 has a higher mass number than
+    Dy-162, it is slightly less abundant.
+  </p>
+
+  <h2 id="rare">Why are some isotopes so rare?</h2>
+  <p>
+    The mix we observe today reflects how the nuclei formed and which nuclei survived over time. In a representative sample of
+    100,000 dysprosium atoms, you would expect about 56 Dy-156 atoms but 28,260 Dy-164 atoms.
+  </p>
+
+  <h2 id="practice">Practice: how many neutrons does Dy-161 have?</h2>
+  <div class="ga-example not-prose">
+    <p class="ga-example-label">Practice</p>
+    <p class="ga-example-title">Neutrons in Dy-161</p>
+    <p>The mass number counts all protons and neutrons. Subtract the 66 protons to obtain the neutron count.</p>
+    <p class="ga-eq">161 − 66 = 95 neutrons</p>
+  </div>
+  <p>
+    Check your answer by comparing Dy-161 with Dy-163. The mass number increases by two while the number of protons stays fixed,
+    so Dy-163 must have two more neutrons.
+  </p>
+  <p>
+    Half-lives, the radioactive isotopes and uses of each one are covered in the guide to{' '}
+    <a href={url('/isotopes/dysprosium')}>dysprosium isotopes</a>.
+  </p>
+</GuideArticle>

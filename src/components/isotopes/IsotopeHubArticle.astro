@@ -13,6 +13,7 @@ import RelatedIsotopes from './article/RelatedIsotopes.astro';
 import RelatedElements from './article/RelatedElements.astro';
 import ArticleFAQ from './article/ArticleFAQ.astro';
 import RelatedLinks from './article/RelatedLinks.astro';
+import { articlesAbout } from '../../data/articles';
 import Spell from '../Spell.astro';
 import StabilityBadge from './StabilityBadge.astro';
 import { SITE, slugOf, url } from '../../lib/elements';
@@ -314,6 +315,7 @@ const jsonLd = [
       title="Related isotope pages"
       headingId="related"
       links={[
+        ...articlesAbout(hub.symbol, 'Isotope guide').map((g) => ({ href: url(g.href), title: g.title })),
         ...withPage.map(({ iso, path }) => ({
           href: url(path),
           title: isotopeName(hub, iso),

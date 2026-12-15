@@ -1,0 +1,84 @@
+---
+/** Article: the charge of tin (Search Console article pack, article 01). */
+import GuideArticle from '../../components/GuideArticle.astro';
+import GuideTable from '../../components/GuideTable.astro';
+import { url } from '../../lib/elements';
+
+const toc = [
+  { id: 'why-two-charges', label: 'Why tin has two charges' },
+  { id: 'compounds', label: 'How to read tin compounds' },
+  { id: 'worked-example', label: 'Worked example: SnO₂' },
+  { id: 'subscripts', label: 'Does the subscript give the charge?' },
+];
+---
+
+<GuideArticle
+  symbol="Sn"
+  href="/articles/tin-charge"
+  titleTag="What Is the Charge of Tin? Sn²⁺ and Sn⁴⁺ Explained"
+  description="Learn why tin forms Sn²⁺ and Sn⁴⁺ ions and how to calculate the oxidation state of tin in chlorides and oxides."
+  h1="What is the charge of tin? Sn²⁺ and Sn⁴⁺ explained"
+  subtitle="Group 14 metal · common charges +2 and +4"
+  intro="Tin commonly exhibits two positive oxidation states, +2 and +4. The Roman numeral in tin(II) or tin(IV) tells you which one applies. A neutral tin atom has 50 protons and 50 electrons."
+  crumb="Tin Charge"
+  toc={toc}
+  facts={[
+    { label: 'Common charges', value: '+2, +4', note: 'Sn²⁺ and Sn⁴⁺', icon: 'tag' },
+    { label: 'Protons', value: '50', note: 'atomic number of tin', icon: 'atom' },
+    { label: 'Electrons in Sn²⁺', value: '48', note: 'loses the two 5p electrons', icon: 'layers' },
+    { label: 'Electrons in Sn⁴⁺', value: '46', note: 'loses the 5s pair as well', icon: 'layers' },
+  ]}
+  related={[
+    { href: url('/elements/tin'), title: 'Tin element page: properties, electron configuration and facts' },
+    { href: url('/articles/element-charges'), title: 'Charges of the elements: complete ion charge chart' },
+    { href: url('/articles/molar-mass-calculator'), title: 'Molar mass calculator' },
+  ]}
+>
+  <h2 id="why-two-charges">Why can tin have two charges?</h2>
+  <p>
+    Tin belongs to Group 14. Its electron configuration is <span class="font-mono" translate="no">[Kr] 4d¹⁰ 5s² 5p²</span>. That
+    gives it four electrons in its outermost shell.
+  </p>
+  <p>
+    Removing the two 5p electrons leaves Sn²⁺ with 48 electrons. Removing the two 5s electrons as well leaves Sn⁴⁺ with 46. The
+    tendency of the 5s pair to remain less involved in bonding helps explain why tin(II) compounds exist. Chemists call this the
+    <strong>inert pair effect</strong>.
+  </p>
+  <div class="ga-eq-pair not-prose">
+    <p class="ga-eq">Sn → Sn²⁺ + 2e⁻</p>
+    <p class="ga-eq">Sn → Sn⁴⁺ + 4e⁻</p>
+  </div>
+
+  <h2 id="compounds">How to read tin compounds</h2>
+  <GuideTable
+    caption="Oxidation state of tin in common compounds"
+    head={['Compound', 'Chemical name', 'Tin oxidation state']}
+    rows={[
+      ['SnCl₂', 'Tin(II) chloride', '+2'],
+      ['SnCl₄', 'Tin(IV) chloride', '+4'],
+      ['SnO', 'Tin(II) oxide', '+2'],
+      ['SnO₂', 'Tin(IV) oxide', '+4'],
+    ]}
+  />
+
+  <h2 id="worked-example">Worked example: what is tin’s oxidation state in SnO₂?</h2>
+  <div class="ga-example not-prose">
+    <p class="ga-example-label">Worked example</p>
+    <p class="ga-example-title">Tin in SnO₂</p>
+    <p>
+      Each oxygen has an oxidation state of −2. The two oxygen atoms contribute −4 in total. Because the compound is neutral, tin
+      must balance that with +4.
+    </p>
+    <p class="ga-eq">x + 2(−2) = 0 <span class="ga-arrow">→</span> x = +4</p>
+  </div>
+
+  <h2 id="subscripts">Does the subscript always tell you the charge?</h2>
+  <p>
+    No. Compare SnCl₂ with SnO₂. Both formulas end in a 2, but chloride contributes −1 per atom and oxygen contributes −2. That
+    makes tin +2 in the first compound and +4 in the second.
+  </p>
+  <p>
+    For the common charge of every other element, see the <a href={url('/articles/element-charges')}>ion charge chart of all
+    elements</a>, or read more about the metal itself on the <a href={url('/elements/tin')}>tin element page</a>.
+  </p>
+</GuideArticle>

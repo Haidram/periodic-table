@@ -1,0 +1,94 @@
+---
+/** Article: tungsten-184 compared with the other natural tungsten isotopes (Search Console article pack, article 05). */
+import GuideArticle from '../../components/GuideArticle.astro';
+import GuideTable from '../../components/GuideTable.astro';
+import NaturalAbundanceChart from '../../components/isotopes/article/NaturalAbundanceChart.astro';
+import { url } from '../../lib/elements';
+import { hubFor } from '../../lib/isotopes';
+
+const hub = hubFor('W')!;
+const toc = [
+  { id: 'compare', label: 'The five natural isotopes' },
+  { id: 'neutrons', label: 'Neutrons in ¹⁸⁴W' },
+  { id: 'atomic-weight', label: 'Why 183.84?' },
+  { id: 'w183-vs-w184', label: 'W-183 vs W-184' },
+  { id: 'majority', label: 'Is W-184 a majority?' },
+];
+---
+
+<GuideArticle
+  symbol="W"
+  href="/articles/tungsten-isotopes-comparison"
+  titleTag="Tungsten-184 vs Tungsten-182, 183 and 186"
+  description="Compare tungsten isotopes by neutron count and natural abundance, and learn why the periodic table gives tungsten an atomic weight of 183.84."
+  h1="Tungsten-184 vs tungsten-182, 183 and 186"
+  subtitle="Five natural isotopes · atomic number 74"
+  intro="Tungsten-184 (¹⁸⁴W) is the most abundant naturally occurring tungsten isotope. Each atom has 74 protons and 110 neutrons. A neutral atom also has 74 electrons."
+  crumb="Tungsten Isotopes Compared"
+  toc={toc}
+  facts={[
+    { label: 'Natural isotopes', value: '5', note: 'W-180 to W-186', icon: 'layers' },
+    { label: 'Most abundant', value: 'W-184', note: '30.64% of atoms', icon: 'chart' },
+    { label: 'Neutrons in W-184', value: '110', note: '184 − 74', icon: 'atom' },
+    { label: 'Atomic weight', value: '183.84', note: 'weighted average of the mix', icon: 'tag' },
+  ]}
+  related={[
+    { href: url('/isotopes/tungsten-184'), title: 'Tungsten-184', symbol: '¹⁸⁴W', suffix: ': properties, abundance and uses' },
+    { href: url('/isotopes/tungsten'), title: 'Isotopes of tungsten', symbol: 'W', suffix: ': all natural isotopes, half-lives and uses' },
+    { href: url('/elements/tungsten'), title: 'Tungsten element page: properties, electron configuration and facts' },
+  ]}
+  sources={[
+    {
+      publisher: 'NIST',
+      title: 'Atomic Weights and Isotopic Compositions for tungsten',
+      href: 'https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ele=W',
+      note: 'Natural abundances, % of atoms.',
+    },
+  ]}
+>
+  <h2 id="compare">How do the five natural isotopes compare?</h2>
+  <GuideTable
+    caption="Natural isotopes of tungsten: protons, neutrons and abundance"
+    head={['Isotope', 'Protons', 'Neutrons', 'Abundance']}
+    rows={[
+      ['W-180', '74', '106', '0.12%'],
+      ['W-182', '74', '108', '26.50%'],
+      ['W-183', '74', '109', '14.31%'],
+      ['W-184', '74', '110', '30.64%'],
+      ['W-186', '74', '112', '28.43%'],
+    ]}
+    current={3}
+  />
+  <div class="not-prose">
+    <NaturalAbundanceChart hub={hub} />
+  </div>
+
+  <h2 id="neutrons">How many neutrons are in ¹⁸⁴W?</h2>
+  <p>
+    The symbol W identifies tungsten. Its atomic number, 74, counts protons. The superscript 184 counts protons and neutrons
+    together. Subtract the first count from the second.
+  </p>
+  <p class="ga-eq not-prose">184 − 74 = 110 neutrons</p>
+
+  <h2 id="atomic-weight">Why does the periodic table say 183.84?</h2>
+  <p>
+    A sample of natural tungsten contains several isotopes. Its standard atomic weight reflects their measured masses weighted by
+    how frequently each occurs. The integer 184 describes a single isotope. The decimal 183.84 describes the mixture.
+  </p>
+
+  <h2 id="w183-vs-w184">How different are W-183 and W-184?</h2>
+  <p>
+    W-183 has one fewer neutron. Both neutral atoms have 74 electrons, so their ordinary chemical behaviour is very
+    similar. Their nuclear properties differ.
+  </p>
+
+  <h2 id="majority">Does the most abundant isotope form a majority?</h2>
+  <p>
+    No. In a representative sample of 10,000 tungsten atoms, about 3,064 would be W-184. The other four isotopes together account
+    for about 6,936 atoms.
+  </p>
+  <p>
+    For the isotope on its own, with its mass, spin and uses, see <a href={url('/isotopes/tungsten-184')}>tungsten-184</a>. Every
+    natural and notable radioactive isotope is compared in the guide to <a href={url('/isotopes/tungsten')}>tungsten isotopes</a>.
+  </p>
+</GuideArticle>

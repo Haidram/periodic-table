@@ -1,0 +1,36 @@
+---
+/**
+ * Small data table for the single-element guides (GuideArticle). The first cell of
+ * each row is its header. Text follows the UK/US toggle.
+ */
+import Spell from './Spell.astro';
+
+interface Props {
+  /** Caption for screen readers and the scroll region's name. */
+  caption: string;
+  head: string[];
+  rows: string[][];
+  /** Index of a row to highlight, e.g. the isotope the article is about. */
+  current?: number;
+}
+const { caption, head, rows, current } = Astro.props;
+---
+
+<div class="iso-table-wrap not-prose" tabindex="0" role="region" aria-label={caption}>
+  <table class="data-table iso-table ga-table">
+    <caption class="sr-only">{caption}</caption>
+    <thead>
+      <tr>{head.map((h) => <th scope="col"><Spell text={h} /></th>)}</tr>
+    </thead>
+    <tbody>
+      {
+        rows.map(([first, ...rest], i) => (
+          <tr class={i === current ? 'iso-row-current' : undefined}>
+            <th scope="row" class="font-medium text-ink"><Spell text={first} /></th>
+            {rest.map((c) => <td class="tabular-nums"><Spell text={c} /></td>)}
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>

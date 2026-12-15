@@ -1,0 +1,85 @@
+---
+/** Article: the charge of arsenic (Search Console article pack, article 02). */
+import GuideArticle from '../../components/GuideArticle.astro';
+import GuideTable from '../../components/GuideTable.astro';
+import { url } from '../../lib/elements';
+
+const toc = [
+  { id: 'why-several', label: 'Why arsenic has several states' },
+  { id: 'compounds', label: 'Arsenic in common compounds' },
+  { id: 'worked-example', label: 'Worked example: As₂O₃' },
+  { id: 'free-ion', label: 'Is there a free As⁵⁺ ion?' },
+  { id: 'group-15', label: 'Arsenic, phosphorus and nitrogen' },
+];
+---
+
+<GuideArticle
+  symbol="As"
+  href="/articles/arsenic-charge"
+  titleTag="What Is the Charge of Arsenic? −3, +3 and +5 Explained"
+  description="Find the oxidation state of arsenic in arsenides, oxides and chlorides using simple charge calculations."
+  h1="What is the charge of arsenic? −3, +3 and +5 explained"
+  subtitle="Group 15 metalloid · common oxidation states −3, +3 and +5"
+  intro="Arsenic commonly has oxidation states of −3, +3 and +5. A neutral arsenic atom has 33 protons and 33 electrons, giving it a net charge of zero."
+  crumb="Arsenic Charge"
+  toc={toc}
+  facts={[
+    { label: 'Common states', value: '−3, +3, +5', note: 'arsenide, arsenic(III), arsenic(V)', icon: 'tag' },
+    { label: 'Protons', value: '33', note: 'atomic number of arsenic', icon: 'atom' },
+    { label: 'Valence electrons', value: '5', note: '4s² 4p³', icon: 'layers' },
+    { label: 'Group', value: '15', note: 'with nitrogen and phosphorus', icon: 'chart' },
+  ]}
+  related={[
+    { href: url('/elements/arsenic'), title: 'Arsenic element page: properties, electron configuration and facts' },
+    { href: url('/elements/nitrogen'), title: 'Nitrogen element page' },
+    { href: url('/elements/phosphorus'), title: 'Phosphorus element page' },
+    { href: url('/articles/element-charges'), title: 'Charges of the elements: complete ion charge chart' },
+  ]}
+>
+  <h2 id="why-several">Why does arsenic have several oxidation states?</h2>
+  <p>
+    Arsenic is a Group 15 metalloid. Its electron configuration, <span class="font-mono" translate="no">[Ar] 3d¹⁰ 4s² 4p³</span>,
+    gives it five valence electrons. The atoms it bonds with influence how chemists assign those electrons.
+  </p>
+  <p>
+    In sodium arsenide, arsenic takes the negative oxidation state. Oxygen and chlorine attract bonding electrons more strongly
+    than arsenic does, so arsenic has a positive oxidation state in the oxides and the chloride below.
+  </p>
+
+  <h2 id="compounds">Arsenic in common compounds</h2>
+  <GuideTable
+    caption="Oxidation state of arsenic in common compounds"
+    head={['Compound', 'Name', 'Arsenic oxidation state']}
+    rows={[
+      ['Na₃As', 'Sodium arsenide', '−3'],
+      ['As₂O₃', 'Arsenic trioxide', '+3'],
+      ['As₂O₅', 'Arsenic pentoxide', '+5'],
+      ['AsCl₃', 'Arsenic trichloride', '+3'],
+    ]}
+  />
+
+  <h2 id="worked-example">Worked example: arsenic in As₂O₃</h2>
+  <div class="ga-example not-prose">
+    <p class="ga-example-label">Worked example</p>
+    <p class="ga-example-title">Arsenic in As₂O₃</p>
+    <p>
+      Three oxygen atoms contribute a total of −6. Two arsenic atoms share the balancing +6. Let x represent the oxidation state of
+      one arsenic atom.
+    </p>
+    <p class="ga-eq">2x + 3(−2) = 0 <span class="ga-arrow">→</span> 2x = 6 <span class="ga-arrow">→</span> x = +3</p>
+  </div>
+
+  <h2 id="free-ion">Does +5 mean there is a free As⁵⁺ ion?</h2>
+  <p>
+    No. An oxidation state is a way to count electrons in a compound. A value of +5 does not establish that the compound contains
+    separate As⁵⁺ ions.
+  </p>
+
+  <h2 id="group-15">What connects arsenic, phosphorus and nitrogen?</h2>
+  <p>
+    All three have five valence electrons and can exhibit −3, +3 and +5. Their chemistry still differs as atomic size and metallic
+    character increase down the group. Compare them on the <a href={url('/elements/nitrogen')}>nitrogen</a> and{' '}
+    <a href={url('/elements/phosphorus')}>phosphorus</a> element pages, or see every element’s common charge in the{' '}
+    <a href={url('/articles/element-charges')}>ion charge chart</a>.
+  </p>
+</GuideArticle>

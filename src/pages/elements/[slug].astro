@@ -8,6 +8,7 @@ import type { GetStaticPaths } from 'astro';
 import IsotopeArticleLayout from '../../components/isotopes/article/IsotopeArticleLayout.astro';
 import RelatedElements from '../../components/isotopes/article/RelatedElements.astro';
 import RelatedLinks from '../../components/isotopes/article/RelatedLinks.astro';
+import { articlesAbout } from '../../data/articles';
 import {
   CATEGORIES,
   SITE,
@@ -444,6 +445,8 @@ const icon = {
       links={[
         ...guides.map((g) => ({ href: url(g.href), title: g.text })),
         { href: url('/'), title: 'Interactive periodic table' },
+        // Articles about this element go last.
+        ...articlesAbout(el.symbol).map((a) => ({ href: url(a.href), title: a.title })),
       ]}
     />
   </Fragment>

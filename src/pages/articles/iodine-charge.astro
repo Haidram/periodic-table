@@ -1,0 +1,92 @@
+---
+/** Article: the charge of iodine, iodine vs iodide (Search Console article pack, article 04). */
+import GuideArticle from '../../components/GuideArticle.astro';
+import GuideTable from '../../components/GuideTable.astro';
+import { url } from '../../lib/elements';
+
+const toc = [
+  { id: 'atom-vs-ion', label: 'Iodine atom vs iodide ion' },
+  { id: 'why-gain', label: 'Why iodine gains one electron' },
+  { id: 'positive', label: 'Positive oxidation states' },
+  { id: 'iodate', label: 'Iodine +5 in potassium iodate' },
+];
+---
+
+<GuideArticle
+  symbol="I"
+  href="/articles/iodine-charge"
+  titleTag="What Is the Charge of Iodine? Iodine vs Iodide"
+  description="Compare neutral iodine with iodide, count their electrons and work out why iodine can have a positive oxidation state in iodates."
+  h1="What is the charge of iodine? Iodine vs iodide"
+  subtitle="Group 17 halogen · most common charge −1"
+  intro="The most common simple ion of iodine is iodide, I⁻. Its charge is −1. A neutral iodine atom gains one electron to form iodide, while its nucleus stays the same."
+  crumb="Iodine Charge"
+  toc={toc}
+  facts={[
+    { label: 'Most common charge', value: '−1', note: 'the iodide ion, I⁻', icon: 'tag' },
+    { label: 'Protons', value: '53', note: 'atomic number of iodine', icon: 'atom' },
+    { label: 'Electrons in I⁻', value: '54', note: 'same configuration as xenon', icon: 'layers' },
+    { label: 'Oxidation states', value: '−1 to +7', note: 'positive with O and F', icon: 'chart' },
+  ]}
+  related={[
+    { href: url('/elements/iodine'), title: 'Iodine element page: properties, electron configuration and facts' },
+    { href: url('/elements/xenon'), title: 'Xenon element page' },
+    { href: url('/articles/element-charges'), title: 'Charges of the elements: complete ion charge chart' },
+  ]}
+>
+  <h2 id="atom-vs-ion">Iodine atom vs iodide ion</h2>
+  <GuideTable
+    caption="Iodine atom compared with the iodide ion"
+    head={['Property', 'Iodine atom', 'Iodide ion']}
+    rows={[
+      ['Symbol', 'I', 'I⁻'],
+      ['Protons', '53', '53'],
+      ['Electrons', '53', '54'],
+      ['Net charge', '0', '−1'],
+    ]}
+  />
+
+  <h2 id="why-gain">Why does iodine gain one electron?</h2>
+  <p>
+    Iodine belongs to Group 17. Its electron configuration is <span class="font-mono" translate="no">[Kr] 4d¹⁰ 5s² 5p⁵</span>.
+    Gaining one electron fills its outer 5p subshell and gives iodide the same electron configuration as{' '}
+    <a href={url('/elements/xenon')}>xenon</a>.
+  </p>
+  <p class="ga-eq not-prose">I + e⁻ → I⁻</p>
+  <p>
+    <a href={url('/elements/fluorine')}>Fluorine</a>, <a href={url('/elements/chlorine')}>chlorine</a> and{' '}
+    <a href={url('/elements/bromine')}>bromine</a> also have seven outer electrons and commonly form F⁻, Cl⁻ and Br⁻ in salts.
+  </p>
+
+  <h2 id="positive">Can iodine have a positive oxidation state?</h2>
+  <p>
+    Yes. In compounds with more electronegative elements, such as oxygen and fluorine, iodine can have a positive oxidation state.
+  </p>
+  <GuideTable
+    caption="Oxidation state of iodine in common compounds, from −1 to +7"
+    head={['Compound', 'Iodine oxidation state']}
+    rows={[
+      ['KI', '−1'],
+      ['I₂', '0'],
+      ['ICl', '+1'],
+      ['IF₃', '+3'],
+      ['KIO₃', '+5'],
+      ['KIO₄', '+7'],
+    ]}
+  />
+
+  <h2 id="iodate">Why is iodine +5 in potassium iodate?</h2>
+  <div class="ga-example not-prose">
+    <p class="ga-example-label">Worked example</p>
+    <p class="ga-example-title">Iodine in KIO₃</p>
+    <p>
+      Potassium contributes +1. The three oxygen atoms contribute −6. To make the compound neutral, iodine must contribute +5.
+    </p>
+    <p class="ga-eq">+1 + x + 3(−2) = 0 <span class="ga-arrow">→</span> x = +5</p>
+  </div>
+  <p>
+    The iodate ion IO₃⁻ has an overall charge of −1 even though iodine within it has an oxidation state of +5. Always check whether
+    a question asks about the whole ion or a single atom. For the other halogens and every other element, see the{' '}
+    <a href={url('/articles/element-charges')}>ion charge chart</a>.
+  </p>
+</GuideArticle>

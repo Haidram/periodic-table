@@ -1,0 +1,98 @@
+---
+/** Article: samarium isotopes compared (Search Console article pack, article 08). */
+import GuideArticle from '../../components/GuideArticle.astro';
+import GuideTable from '../../components/GuideTable.astro';
+import NaturalAbundanceChart from '../../components/isotopes/article/NaturalAbundanceChart.astro';
+import { url } from '../../lib/elements';
+import { hubFor } from '../../lib/isotopes';
+
+const hub = hubFor('Sm')!;
+const toc = [
+  { id: 'natural', label: 'The seven natural isotopes' },
+  { id: 'sm-147', label: 'Samarium-147 and rock ages' },
+  { id: 'sm144-vs-sm154', label: 'Sm-144 vs Sm-154' },
+  { id: 'atomic-weight', label: 'Why 150.36?' },
+  { id: 'quick-check', label: 'Quick check' },
+];
+---
+
+<GuideArticle
+  symbol="Sm"
+  href="/articles/samarium-isotopes-comparison"
+  titleTag="Samarium-144, 147, 149 and 154 Compared"
+  description="Compare samarium isotopes by neutron count and abundance, and see how samarium-147 helps scientists study the age of rocks."
+  h1="Samarium-144, 147, 149 and 154 compared"
+  subtitle="Seven natural isotopes · atomic number 62"
+  intro="Samarium-144 (¹⁴⁴Sm) contains 62 protons and 82 neutrons. Samarium belongs to the lanthanide series. Its atomic number is 62, so every neutral samarium atom has 62 electrons."
+  crumb="Samarium Isotopes Compared"
+  toc={toc}
+  facts={[
+    { label: 'Natural isotopes', value: '7', note: 'Sm-144 to Sm-154', icon: 'layers' },
+    { label: 'Most abundant', value: 'Sm-152', note: '26.75% of atoms', icon: 'chart' },
+    { label: 'Neutrons in Sm-144', value: '82', note: '144 − 62', icon: 'atom' },
+    { label: 'Atomic weight', value: '150.36', note: 'weighted average of the mix', icon: 'tag' },
+  ]}
+  related={[
+    { href: url('/isotopes/samarium'), title: 'Isotopes of samarium', symbol: 'Sm', suffix: ': all natural isotopes, half-lives and uses' },
+    { href: url('/elements/samarium'), title: 'Samarium element page: properties, electron configuration and facts' },
+    { href: url('/elements/neodymium'), title: 'Neodymium element page' },
+  ]}
+  sources={[
+    {
+      publisher: 'NIST',
+      title: 'Atomic Weights and Isotopic Compositions for samarium',
+      href: 'https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ele=Sm',
+      note: 'Natural abundances, % of atoms.',
+    },
+  ]}
+>
+  <h2 id="natural">The seven naturally occurring isotopes</h2>
+  <GuideTable
+    caption="Natural isotopes of samarium: neutrons and abundance"
+    head={['Isotope', 'Neutrons', 'Natural abundance']}
+    rows={[
+      ['Sm-144', '82', '3.07%'],
+      ['Sm-147', '85', '14.99%'],
+      ['Sm-148', '86', '11.24%'],
+      ['Sm-149', '87', '13.82%'],
+      ['Sm-150', '88', '7.38%'],
+      ['Sm-152', '90', '26.75%'],
+      ['Sm-154', '92', '22.75%'],
+    ]}
+    current={0}
+  />
+  <div class="not-prose">
+    <NaturalAbundanceChart hub={hub} />
+  </div>
+
+  <h2 id="sm-147">Why do geologists study samarium-147?</h2>
+  <p>
+    Samarium-147 is a naturally occurring radioactive isotope. It decays very slowly into{' '}
+    <a href={url('/elements/neodymium')}>neodymium</a>-143. Geologists compare isotope ratios in related minerals to investigate
+    the ages and histories of rocks and meteorites.
+  </p>
+
+  <h2 id="sm144-vs-sm154">How do Sm-144 and Sm-154 differ?</h2>
+  <p>Both atoms have 62 protons. The difference of ten in their mass numbers comes entirely from neutrons.</p>
+  <div class="ga-eq-pair not-prose">
+    <p class="ga-eq"><span class="ga-eq-label">Sm-144</span> 144 − 62 = 82</p>
+    <p class="ga-eq"><span class="ga-eq-label">Sm-154</span> 154 − 62 = 92</p>
+  </div>
+
+  <h2 id="atomic-weight">Why is samarium’s atomic weight about 150.36?</h2>
+  <p>
+    Sm-152 occurs more frequently than any other samarium isotope, but it makes up only about a quarter of the mixture. Each
+    isotope contributes its mass in proportion to its abundance. Together, the lighter isotopes pull the weighted average below 152.
+  </p>
+
+  <h2 id="quick-check">Quick check</h2>
+  <div class="ga-example not-prose">
+    <p class="ga-example-label">Quick check</p>
+    <p class="ga-example-title">Which isotope has 87 neutrons?</p>
+    <p>Add 87 to the atomic number 62 to get 149. The answer is Sm-149.</p>
+    <p class="ga-eq">62 + 87 = 149 <span class="ga-arrow">→</span> Sm-149</p>
+  </div>
+  <p>
+    Half-lives and uses of each isotope are covered in the guide to <a href={url('/isotopes/samarium')}>samarium isotopes</a>.
+  </p>
+</GuideArticle>

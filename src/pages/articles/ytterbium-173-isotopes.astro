@@ -1,0 +1,93 @@
+---
+/** Article: ytterbium-173 vs ytterbium-172 and 174 (Search Console article pack, article 09). */
+import GuideArticle from '../../components/GuideArticle.astro';
+import GuideTable from '../../components/GuideTable.astro';
+import NaturalAbundanceChart from '../../components/isotopes/article/NaturalAbundanceChart.astro';
+import { url } from '../../lib/elements';
+import { hubFor } from '../../lib/isotopes';
+
+const hub = hubFor('Yb')!;
+const toc = [
+  { id: 'compare', label: 'The natural isotopes' },
+  { id: 'neutrons', label: 'Neutrons in Yb-173' },
+  { id: 'research', label: 'Why scientists study them' },
+  { id: 'yb-vs-y', label: 'Ytterbium vs yttrium' },
+];
+---
+
+<GuideArticle
+  symbol="Yb"
+  href="/articles/ytterbium-173-isotopes"
+  titleTag="Ytterbium-173 vs Ytterbium-172 and 174"
+  description="Count the protons and neutrons in Yb-173, compare its abundance with other ytterbium isotopes and distinguish Yb from Y."
+  h1="Ytterbium-173 vs ytterbium-172 and 174"
+  subtitle="Seven natural isotopes · atomic number 70"
+  intro="Ytterbium-173 (¹⁷³Yb) contains 70 protons and 103 neutrons. It accounts for about 16% of naturally occurring ytterbium. A neutral ytterbium-173 atom has 70 electrons."
+  crumb="Ytterbium-173 Isotopes"
+  toc={toc}
+  facts={[
+    { label: 'Protons', value: '70', note: 'atomic number of ytterbium', icon: 'atom' },
+    { label: 'Neutrons in Yb-173', value: '103', note: '173 − 70', icon: 'layers' },
+    { label: 'Yb-173 abundance', value: '16.103%', note: 'of natural ytterbium', icon: 'chart' },
+    { label: 'Most abundant', value: 'Yb-174', note: '32.026% of atoms', icon: 'tag' },
+  ]}
+  related={[
+    { href: url('/isotopes/ytterbium'), title: 'Isotopes of ytterbium', symbol: 'Yb', suffix: ': all natural isotopes, half-lives and uses' },
+    { href: url('/elements/ytterbium'), title: 'Ytterbium element page: properties, electron configuration and facts' },
+    { href: url('/elements/yttrium'), title: 'Yttrium element page' },
+    { href: url('/articles/yttrium-vs-ytterbium'), title: 'Yttrium vs ytterbium: what’s the difference?' },
+  ]}
+  sources={[
+    {
+      publisher: 'NIST',
+      title: 'Atomic Weights and Isotopic Compositions for ytterbium',
+      href: 'https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ele=Yb',
+      note: 'Natural abundances, % of atoms.',
+    },
+  ]}
+>
+  <h2 id="compare">How do the natural isotopes compare?</h2>
+  <GuideTable
+    caption="Natural isotopes of ytterbium: neutrons and abundance"
+    head={['Isotope', 'Neutrons', 'Natural abundance']}
+    rows={[
+      ['Yb-168', '98', '0.123%'],
+      ['Yb-170', '100', '2.982%'],
+      ['Yb-171', '101', '14.09%'],
+      ['Yb-172', '102', '21.68%'],
+      ['Yb-173', '103', '16.103%'],
+      ['Yb-174', '104', '32.026%'],
+      ['Yb-176', '106', '12.996%'],
+    ]}
+    current={4}
+  />
+  <div class="not-prose">
+    <NaturalAbundanceChart hub={hub} />
+  </div>
+
+  <h2 id="neutrons">How do you calculate neutrons in Yb-173?</h2>
+  <p>
+    The 173 in the name counts protons and neutrons together. Find ytterbium on the periodic table and subtract its atomic number,
+    70.
+  </p>
+  <p class="ga-eq not-prose">173 − 70 = 103 neutrons</p>
+  <p>Yb-172 has one fewer neutron and Yb-174 has one more. The latter is about twice as abundant as Yb-173.</p>
+
+  <h2 id="research">Why do scientists study different ytterbium isotopes?</h2>
+  <p>
+    Ytterbium atoms are useful in precision measurement and quantum research. Comparing isotopes lets researchers study how
+    changing the nucleus affects atomic properties while keeping the same number of electrons.
+  </p>
+
+  <h2 id="yb-vs-y">Is ytterbium the same as yttrium?</h2>
+  <p>
+    No. Ytterbium has the symbol Yb and atomic number 70. <a href={url('/elements/yttrium')}>Yttrium</a> has the symbol Y and
+    atomic number 39. Substituting Y for Yb would change the proton count by 31, so check both letters before doing a neutron
+    calculation. The two elements are compared side by side in{' '}
+    <a href={url('/articles/yttrium-vs-ytterbium')}>yttrium vs ytterbium</a>.
+  </p>
+  <p>
+    Half-lives and uses of every ytterbium isotope are covered in the guide to{' '}
+    <a href={url('/isotopes/ytterbium')}>ytterbium isotopes</a>.
+  </p>
+</GuideArticle>

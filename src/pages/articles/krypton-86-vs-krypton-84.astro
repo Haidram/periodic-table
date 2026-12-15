@@ -1,0 +1,96 @@
+---
+/** Article: krypton-86 vs krypton-84 (Search Console article pack, article 06). */
+import GuideArticle from '../../components/GuideArticle.astro';
+import GuideTable from '../../components/GuideTable.astro';
+import NaturalAbundanceChart from '../../components/isotopes/article/NaturalAbundanceChart.astro';
+import Spell from '../../components/Spell.astro';
+import { url } from '../../lib/elements';
+import { hubFor } from '../../lib/isotopes';
+
+const hub = hubFor('Kr')!;
+const toc = [
+  { id: 'compare', label: 'Krypton-84 vs krypton-86' },
+  { id: 'neutrons', label: 'Counting the neutrons' },
+  { id: 'abundance', label: 'Which is more common?' },
+  { id: 'metre', label: 'Krypton-86 and the metre' },
+  { id: 'chemistry', label: 'Do they react differently?' },
+];
+---
+
+<GuideArticle
+  symbol="Kr"
+  href="/articles/krypton-86-vs-krypton-84"
+  titleTag="Krypton-86 vs Krypton-84: What’s the Difference?"
+  description="Compare neutron counts, natural abundance and the historical role of krypton-86 in defining the meter."
+  h1="Krypton-86 vs krypton-84: what’s the difference?"
+  subtitle="Two stable isotopes of a Group 18 noble gas"
+  intro="Krypton-86 (⁸⁶Kr) is a stable isotope of krypton with 36 protons and 50 neutrons. Krypton-84 has two fewer neutrons. Both are isotopes of the same Group 18 noble gas."
+  crumb="Krypton-86 vs Krypton-84"
+  toc={toc}
+  facts={[
+    { label: 'Protons', value: '36', note: 'the same in both isotopes', icon: 'atom' },
+    { label: 'Neutrons', value: '48 vs 50', note: 'Kr-84 vs Kr-86', icon: 'layers' },
+    { label: 'Abundance', value: '57% vs 17%', note: 'Kr-84 vs Kr-86', icon: 'chart' },
+    { label: 'Ratio in nature', value: '≈ 3.3 : 1', note: 'Kr-84 to Kr-86', icon: 'tag' },
+  ]}
+  related={[
+    { href: url('/isotopes/krypton'), title: 'Isotopes of krypton', symbol: 'Kr', suffix: ': all natural isotopes, half-lives and uses' },
+    { href: url('/isotopes/krypton-84'), title: 'Krypton-84', symbol: '⁸⁴Kr', suffix: ': properties, abundance and uses' },
+    { href: url('/elements/krypton'), title: 'Krypton element page: properties, electron configuration and facts' },
+  ]}
+  sources={[
+    {
+      publisher: 'NIST',
+      title: 'Atomic Weights and Isotopic Compositions for krypton',
+      href: 'https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ele=Kr',
+      note: 'Natural abundances, % of atoms.',
+    },
+  ]}
+>
+  <h2 id="compare">Krypton-84 vs krypton-86 at a glance</h2>
+  <GuideTable
+    caption="Krypton-84 compared with krypton-86"
+    head={['Property', 'Krypton-84', 'Krypton-86']}
+    rows={[
+      ['Atomic number', '36', '36'],
+      ['Mass number', '84', '86'],
+      ['Protons', '36', '36'],
+      ['Neutrons', '48', '50'],
+      ['Neutral electrons', '36', '36'],
+      ['Natural abundance', '56.987%', '17.279%'],
+    ]}
+  />
+
+  <h2 id="neutrons">How do you count the neutrons?</h2>
+  <p>
+    Subtract krypton’s atomic number from each mass number. The atomic number stays fixed because both atoms are krypton.
+  </p>
+  <div class="ga-eq-pair not-prose">
+    <p class="ga-eq"><span class="ga-eq-label">Kr-84</span> 84 − 36 = 48</p>
+    <p class="ga-eq"><span class="ga-eq-label">Kr-86</span> 86 − 36 = 50</p>
+  </div>
+
+  <h2 id="abundance">Which isotope would you find more often?</h2>
+  <p>
+    Krypton-84 accounts for about 57% of natural krypton. Divide 56.987 by 17.279 and you get approximately 3.3. A large natural
+    sample contains roughly 3.3 krypton-84 atoms for every krypton-86 atom.
+  </p>
+  <div class="not-prose">
+    <NaturalAbundanceChart hub={hub} />
+  </div>
+
+  <h2 id="metre"><Spell text="What did krypton-86 have to do with the metre?" /></h2>
+  <p>
+    <Spell text="From 1960 to 1983, scientists defined the metre using a specific wavelength of light emitted by krypton-86. Laboratories could reproduce the length by measuring that light. Today the metre is defined using the speed of light in a vacuum." />
+  </p>
+
+  <h2 id="chemistry">Do the isotopes react differently?</h2>
+  <p>
+    Their neutral atoms share the same electron configuration and a filled outer shell. Their chemical behaviour is very similar,
+    even though their atomic masses and nuclear structures differ.
+  </p>
+  <p>
+    Read more about <a href={url('/isotopes/krypton-84')}>krypton-84</a> on its own page, or compare all six natural isotopes in
+    the guide to <a href={url('/isotopes/krypton')}>krypton isotopes</a>.
+  </p>
+</GuideArticle>

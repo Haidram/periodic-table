@@ -1,0 +1,88 @@
+---
+/** Article: the charge of nickel (Search Console article pack, article 03). */
+import GuideArticle from '../../components/GuideArticle.astro';
+import GuideTable from '../../components/GuideTable.astro';
+import Spell from '../../components/Spell.astro';
+import { url } from '../../lib/elements';
+
+const toc = [
+  { id: 'why-ni2', label: 'Why nickel forms Ni²⁺' },
+  { id: 'compounds', label: 'Nickel in common compounds' },
+  { id: 'worked-example', label: 'Worked example: NiSO₄' },
+  { id: 'hydroxide', label: 'Two hydroxides in Ni(OH)₂' },
+  { id: 'other-metals', label: 'Nickel vs other metals' },
+];
+---
+
+<GuideArticle
+  symbol="Ni"
+  href="/articles/nickel-charge"
+  titleTag="What Is the Charge of Nickel? Ni²⁺ and Ni³⁺ Explained"
+  description="Learn why nickel commonly forms Ni²⁺ and how to find its oxidation state in nickel sulfate, hydroxide and other compounds."
+  h1="What is the charge of nickel? Ni²⁺ and Ni³⁺ explained"
+  subtitle="Group 10 transition metal · most common charge +2"
+  intro="Nickel’s most common ionic charge is +2. A neutral nickel atom contains 28 protons and 28 electrons. The Ni²⁺ ion has the same 28 protons but only 26 electrons."
+  crumb="Nickel Charge"
+  toc={toc}
+  facts={[
+    { label: 'Most common charge', value: '+2', note: 'Ni²⁺; +3 in nickel oxyhydroxide', icon: 'tag' },
+    { label: 'Protons', value: '28', note: 'atomic number of nickel', icon: 'atom' },
+    { label: 'Electrons in Ni²⁺', value: '26', note: '[Ar] 3d⁸', icon: 'layers' },
+    { label: 'Group', value: '10', note: 'transition metal', icon: 'chart' },
+  ]}
+  related={[
+    { href: url('/elements/nickel'), title: 'Nickel element page: properties, electron configuration and facts' },
+    { href: url('/elements/iron'), title: 'Iron element page' },
+    { href: url('/elements/copper'), title: 'Copper element page' },
+    { href: url('/articles/element-charges'), title: 'Charges of the elements: complete ion charge chart' },
+  ]}
+>
+  <h2 id="why-ni2">Why does nickel form Ni²⁺?</h2>
+  <p>
+    Nickel is a Group 10 transition metal. Its ground-state electron configuration is commonly written{' '}
+    <span class="font-mono" translate="no">[Ar] 3d⁸ 4s²</span>. When the atom forms Ni²⁺, it loses the two 4s electrons, leaving{' '}
+    <span class="font-mono" translate="no">[Ar] 3d⁸</span>.
+  </p>
+  <p class="ga-eq not-prose">Ni → Ni²⁺ + 2e⁻</p>
+  <p>
+    Nickel can also exhibit +3 in compounds such as nickel oxyhydroxide. Transition metals can use their outer s and nearby d
+    electrons in bonding, which helps explain their variable oxidation states.
+  </p>
+
+  <h2 id="compounds">Nickel in common compounds</h2>
+  <GuideTable
+    caption="Oxidation state of nickel in common compounds"
+    head={['Compound', 'Name', 'Nickel oxidation state']}
+    rows={[
+      ['NiCl₂', 'Nickel(II) chloride', '+2'],
+      ['NiO', 'Nickel(II) oxide', '+2'],
+      ['NiSO₄', 'Nickel(II) sulphate', '+2'],
+      ['Ni(OH)₂', 'Nickel(II) hydroxide', '+2'],
+      ['NiOOH', 'Nickel oxyhydroxide', '+3'],
+    ]}
+  />
+
+  <h2 id="worked-example">Worked example: nickel in NiSO₄</h2>
+  <div class="ga-example not-prose">
+    <p class="ga-example-label">Worked example</p>
+    <p class="ga-example-title">Nickel in NiSO₄</p>
+    <p>
+      <Spell text="Treat sulphate as one unit. The complete sulphate ion, SO₄²⁻, has a charge of −2. One nickel ion must supply +2 for the compound to be neutral." />
+    </p>
+    <p class="ga-eq">x + (−2) = 0 <span class="ga-arrow">→</span> x = +2</p>
+  </div>
+
+  <h2 id="hydroxide">Why are there two hydroxides in Ni(OH)₂?</h2>
+  <p>
+    Each hydroxide ion carries −1. It takes two of them to balance one Ni²⁺ ion. The subscript outside the brackets applies to the
+    entire OH group.
+  </p>
+
+  <h2 id="other-metals">How does nickel compare with other metals?</h2>
+  <p>
+    <a href={url('/elements/iron')}>Iron</a> commonly exhibits +2 and +3, <a href={url('/elements/copper')}>copper</a> +1 and +2,
+    and <a href={url('/elements/zinc')}>zinc</a> usually +2. When a compound name includes a Roman numeral, use it to identify the
+    metal’s oxidation state. The <a href={url('/articles/element-charges')}>ion charge chart</a> lists the common charges of every
+    transition metal.
+  </p>
+</GuideArticle>

@@ -33,12 +33,12 @@ const tileFor = (href: string) => {
   }
   return OTHER_TILES[href] ?? { small: '', big: '§', color: '#8f8f8f' };
 };
-const tile = tileFor(a.href);
+const tile = a.tile ?? tileFor(a.href);
 ---
 
 <li class="ax-card" data-search-text={searchText}>
   <div class="ax-head">
-    <span class="ax-tile" style={`--cat:${tile.color}`} translate="no" aria-hidden="true">
+    <span class="ax-tile" style={`--cat:${tile.color}`} data-long={tile.big.length > 2 ? '' : undefined} translate="no" aria-hidden="true">
       {tile.small && <small>{tile.small}</small>}
       {tile.big}
     </span>
@@ -124,7 +124,13 @@ const tile = tileFor(a.href);
     font-weight: 700;
     letter-spacing: -0.5px;
   }
+  /* Two symbols (e.g. Y/Yb) need a smaller size to fit the tile. */
+  .ax-tile[data-long] {
+    font-size: 17px;
+    letter-spacing: -0.6px;
+  }
   .ax-tile small {
+    white-space: nowrap;
     font-size: 10px;
     font-weight: 500;
     letter-spacing: 0;

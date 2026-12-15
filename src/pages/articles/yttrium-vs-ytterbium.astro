@@ -1,0 +1,90 @@
+---
+/** Article: yttrium vs ytterbium (Search Console article pack, article 10). */
+import GuideArticle from '../../components/GuideArticle.astro';
+import GuideTable from '../../components/GuideTable.astro';
+import Spell from '../../components/Spell.astro';
+import { url } from '../../lib/elements';
+
+const toc = [
+  { id: 'compare', label: 'Yttrium vs ytterbium' },
+  { id: 'yttrium', label: 'Where you find yttrium' },
+  { id: 'ytterbium', label: 'Where you find ytterbium' },
+  { id: 'ytterby', label: 'Four elements from Ytterby' },
+  { id: 'memory-trick', label: 'A simple memory trick' },
+];
+---
+
+<GuideArticle
+  symbol="Y"
+  href="/articles/yttrium-vs-ytterbium"
+  titleTag="Yttrium vs Ytterbium: What’s the Difference?"
+  description="Compare yttrium and ytterbium by symbol, atomic number, electron configuration, the origin of their names and everyday applications."
+  h1="Yttrium vs ytterbium: what’s the difference?"
+  subtitle="Y, atomic number 39 · Yb, atomic number 70"
+  intro="Yttrium (Y) and ytterbium (Yb) are different elements. Their similar names come from Ytterby, a village in Sweden. The quickest way to tell them apart is to check the symbol and atomic number."
+  crumb="Yttrium vs Ytterbium"
+  toc={toc}
+  facts={[
+    { label: 'Symbols', value: 'Y vs Yb', note: 'yttrium vs ytterbium', icon: 'tag' },
+    { label: 'Atomic numbers', value: '39 vs 70', note: 'protons per atom', icon: 'atom' },
+    { label: 'Blocks', value: 'd vs f', note: 'Group 3 metal vs lanthanide', icon: 'layers' },
+    { label: 'Atomic weights', value: '88.91 vs 173.05', note: 'approximate', icon: 'chart' },
+  ]}
+  related={[
+    { href: url('/elements/yttrium'), title: 'Yttrium element page: properties, electron configuration and facts' },
+    { href: url('/elements/ytterbium'), title: 'Ytterbium element page: properties, electron configuration and facts' },
+    { href: url('/articles/ytterbium-173-isotopes'), title: 'Ytterbium-173 vs ytterbium-172 and 174' },
+    { href: url('/isotopes/ytterbium'), title: 'Isotopes of ytterbium', symbol: 'Yb', suffix: ': all natural isotopes, half-lives and uses' },
+  ]}
+>
+  <h2 id="compare">Yttrium vs ytterbium side by side</h2>
+  <GuideTable
+    caption="Yttrium compared with ytterbium"
+    head={['Property', 'Yttrium', 'Ytterbium']}
+    rows={[
+      ['Symbol', 'Y', 'Yb'],
+      ['Atomic number', '39', '70'],
+      ['Atomic weight, approx.', '88.91', '173.05'],
+      ['Period', '5', '6'],
+      ['Block', 'd-block', 'f-block'],
+      ['Common oxidation states', '+3', '+2, +3'],
+      ['Neutral electrons', '39', '70'],
+    ]}
+  />
+
+  <h2 id="yttrium">Where do you find yttrium?</h2>
+  <p>
+    <a href={url('/elements/yttrium')}>Yttrium</a> is a silvery Group 3 metal. Its electron configuration is{' '}
+    <span class="font-mono" translate="no">[Kr] 4d¹ 5s²</span>. Chemists often group it with the rare-earth elements because of
+    its chemical properties and the minerals in which it occurs.
+  </p>
+  <p>Yttrium compounds appear in LED phosphors, ceramics, laser crystals and superconducting materials.</p>
+
+  <h2 id="ytterbium">Where do you find ytterbium?</h2>
+  <p>
+    <a href={url('/elements/ytterbium')}>Ytterbium</a> is a lanthanide with the electron configuration{' '}
+    <span class="font-mono" translate="no">[Xe] 4f¹⁴ 6s²</span>. It has a filled 4f subshell.
+  </p>
+  <p><Spell text="Its applications include fibre lasers, optical amplifiers and research into atomic clocks." /></p>
+  <p>
+    Its seven natural isotopes, including ytterbium-173, are compared in{' '}
+    <a href={url('/articles/ytterbium-173-isotopes')}>ytterbium-173 vs ytterbium-172 and 174</a>.
+  </p>
+
+  <h2 id="ytterby">Why do four elements sound alike?</h2>
+  <p>
+    Minerals from Ytterby contributed to the discovery of several rare-earth elements. Four names trace back to the village:{' '}
+    <a href={url('/elements/yttrium')}>yttrium</a>, <a href={url('/elements/terbium')}>terbium</a>,{' '}
+    <a href={url('/elements/erbium')}>erbium</a> and <a href={url('/elements/ytterbium')}>ytterbium</a>.
+  </p>
+
+  <h2 id="memory-trick">A simple memory trick</h2>
+  <div class="ga-example not-prose">
+    <p class="ga-example-label">Memory trick</p>
+    <p class="ga-example-title">Short symbol, small number</p>
+    <p>
+      The shorter symbol Y goes with the smaller atomic number, 39. The longer symbol Yb goes with the larger number, 70. If a
+      neutral atom has 70 electrons, you can identify it as ytterbium even without its name.
+    </p>
+  </div>
+</GuideArticle>

@@ -14,6 +14,7 @@ import ElementAtAGlance from './article/ElementAtAGlance.astro';
 import RelatedIsotopes from './article/RelatedIsotopes.astro';
 import RelatedElements from './article/RelatedElements.astro';
 import RelatedLinks from './article/RelatedLinks.astro';
+import { articlesAbout } from '../../data/articles';
 import Spell from '../Spell.astro';
 import { SITE, slugOf, url } from '../../lib/elements';
 import { spell } from '../../lib/units';
@@ -257,6 +258,7 @@ const jsonLd = [
       title="Related isotope pages"
       headingId="related"
       links={[
+        ...articlesAbout(hub.symbol, 'Isotope guide').map((g) => ({ href: url(g.href), title: g.title })),
         { href: hubHref, title: `Isotopes of ${elName}`, symbol: el.symbol, suffix: ': all natural isotopes, abundance, half-life, uses and safety' },
         { href: elementHref, title: `${el.name} element page: properties, electron configuration and facts` },
         ...related.map((h) => ({

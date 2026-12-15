@@ -1,0 +1,168 @@
+---
+/**
+ * Shell for the single-element guides (charge guides and isotope comparisons under
+ * /articles): the isotope pages' three-column layout (contents | article | sidebar),
+ * element hero, "in numbers" facts, then the article body (default slot), sources
+ * and the sidebar. Body helpers (tables, worked examples, equations) are styled in
+ * src/styles/guide-article.css.
+ */
+import IsotopeArticleLayout from './isotopes/article/IsotopeArticleLayout.astro';
+import ElementHero from './isotopes/article/ElementHero.astro';
+import IsotopeQuickFacts, { type QuickFact } from './isotopes/article/IsotopeQuickFacts.astro';
+import ElementAtAGlance from './isotopes/article/ElementAtAGlance.astro';
+import RelatedLinks, { type RelatedLink } from './isotopes/article/RelatedLinks.astro';
+import type { TocItem } from './isotopes/article/ArticleTableOfContents.astro';
+import Spell from './Spell.astro';
+import { SITE, elements, slugOf, url } from '../lib/elements';
+import { spell } from '../lib/units';
+import { ARTICLES } from '../data/articles';
+import '../styles/guide-article.css';
+
+interface Props {
+  /** Element the guide is about (hero tile and "at a glance" card). */
+  symbol: string;
+  /** Site path of this article, e.g. '/articles/tin-charge' (must match its ARTICLES entry). */
+  href: string;
+  titleTag: string;
+  description: string;
+  /** Visible H1 (UK spelling; follows the UK/US toggle). */
+  h1: string;
+  subtitle: string;
+  /** Lead paragraph: answers the question in the first sentences. */
+  intro: string;
+  /** Last breadcrumb label. */
+  crumb: string;
+  toc: TocItem[];
+  facts: QuickFact[];
+  /** Pages the article points readers to next. */
+  related: RelatedLink[];
+  /** Data sources, listed at the end of the article and cited in the JSON-LD. */
+  sources?: { publisher: string; title: string; href: string; note: string }[];
+}
+const { symbol, href, titleTag, description, h1, subtitle, intro, crumb, toc, facts, related, sources = [] } = Astro.props;
+
+const author = 'Siddiqui Saahab';
+const el = elements.find((e) => e.symbol === symbol)!;
+const elementHref = url(`/elements/${slugOf(el)}`);
+const self = ARTICLES.find((a) => a.href === href);
+if (!self) throw new Error(`GuideArticle: no ARTICLES entry for ${href}`);
+/** Dates live in src/data/articles.ts, so the card, byline, JSON-LD and sitemap agree. */
+const { published, updated } = self;
+/** Other guides of the same kind (charge guides, isotope guides), newest first. */
+const moreGuides = ARTICLES.filter((a) => a.tag === self.tag && a.href !== href);
+
+const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: spell(titleTag, 'us'),
+    description,
+    datePublished: published,
+    dateModified: updated ?? published,
+    author: { '@type': 'Person', name: author },
+    publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url },
+    mainEntityOfPage: { '@type': 'WebPage', '@id': pageUrl },
+    about: { '@type': 'Thing', name: el.name, alternateName: el.symbol },
+    ...(sources.length ? { citation: sources.map((s) => s.href) } : {}),
+    inLanguage: 'en',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.url },
+      { '@type': 'ListItem', position: 2, name: 'Articles', item: new URL(url('/articles'), Astro.site).href },
+      { '@type': 'ListItem', position: 3, name: spell(crumb, 'us'), item: pageUrl },
+    ],
+  },
+];
+const fullToc = sources.length ? [...toc, { id: 'sources', label: 'Sources' }] : toc;
+---
+
+<IsotopeArticleLayout
+  class="ga-article"
+  title={h1}
+  titleTag={titleTag}
+  description={description}
+  jsonLd={jsonLd}
+  crumbs={[{ label: 'Articles', href: url('/articles') }, { label: crumb }]}
+  toc={fullToc}
+>
+  <Fragment slot="hero">
+    <ElementHero el={el} published={published} updated={updated} author={author}>
+      <Fragment slot="title"><Spell text={h1} /></Fragment>
+      <Fragment slot="subtitle"><Spell text={subtitle} /></Fragment>
+      <Spell text={intro} />
+    </ElementHero>
+    <IsotopeQuickFacts hub={{ symbol, natural: [] }} label={`${el.name} in numbers`} facts={facts} />
+  </Fragment>
+
+  <slot />
+
+  {
+    sources.length > 0 && (
+      <>
+        <h2 id="sources">Sources</h2>
+        <ol class="refs">
+          {sources.map((s) => (
+            <li>
+              {s.publisher}. <a href={s.href} rel="noopener">{s.title}</a>. <span class="text-body">{s.note}</span>
+            </li>
+          ))}
+        </ol>
+      </>
+    )
+  }
+
+  <div class="not-prose ga-cta">
+    <a href={elementHref} class="inline-flex h-11 items-center rounded-pill bg-ink px-5 font-medium text-on-ink transition-colors hover:bg-ink/85">
+      <Spell text={`${el.name} element page`} />
+    </a>
+    <a href={url('/#table')} class="inline-flex h-11 items-center rounded-pill border border-hairline bg-canvas px-5 font-medium text-ink transition-colors hover:border-mute">
+      Explore the Table
+    </a>
+  </div>
+
+  <Fragment slot="aside">
+    <ElementAtAGlance el={el} />
+    <RelatedLinks title="Related pages" headingId="related-title" links={related} />
+    {
+      moreGuides.length > 0 && (
+        <section class="iso-side-card" aria-labelledby="more-guides-title">
+          <h2 id="more-guides-title" class="iso-side-title">More {self.tag.toLowerCase()}s</h2>
+          <ul class="iso-side-list iso-side-list-plain">
+            {moreGuides.map((a) => (
+              <li>
+                <a href={url(a.href)}>
+                  <Spell text={a.title} /> <span aria-hidden="true">→</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </Fragment>
+</IsotopeArticleLayout>
+
+<style>
+  /* Same column widths as the first-20 article: the text column reads best at ~760px. */
+  @media (min-width: 1280px) {
+    :global(.ga-article .iso-article-grid) {
+      grid-template-columns: 210px minmax(0, 1fr) 284px;
+      gap: 28px;
+    }
+  }
+  @media (min-width: 1440px) {
+    :global(.ga-article .iso-article-grid) {
+      grid-template-columns: 220px minmax(0, 1fr) 296px;
+      gap: 36px;
+    }
+  }
+  :global(.ga-article .iso-main-col) {
+    width: 100%;
+    max-width: 780px;
+    margin-inline: auto;
+  }
+</style>
