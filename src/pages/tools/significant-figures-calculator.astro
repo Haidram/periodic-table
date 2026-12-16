@@ -1,0 +1,2013 @@
+---
+/**
+ * Tool + article: significant figures calculator (count, round, calculate).
+ * All the math is in src/lib/sigFigs.ts (exact BigInt fractions, never floats)
+ * and the result panels in src/lib/sigFigsView.ts. The same code renders the
+ * default results and every number in the worked examples at build time, so
+ * the page text always matches what the tool computes.
+ *
+ * State is shareable as ?tab=count|round|calculate&v=…(&n=…&mode=…); the
+ * canonical tag (Layout.astro) uses the path only.
+ *
+ * Written in American English for US high school, AP and intro college
+ * chemistry students. Uses the same three-column article shell as the
+ * chemical equation balancer.
+ */
+import IsotopeArticleLayout from '../../components/isotopes/article/IsotopeArticleLayout.astro';
+import RelatedLinks from '../../components/isotopes/article/RelatedLinks.astro';
+import { SITE, elements, slugOf, url } from '../../lib/elements';
+import { analyze, calculate, parseNumber, roundToSigFigs, type Analysis } from '../../lib/sigFigs';
+import { calcHtml, countHtml, highlight, roundHtml } from '../../lib/sigFigsView';
+import { ARTICLES } from '../../data/articles';
+
+const PATH = '/tools/significant-figures-calculator';
+const titleTag = 'Significant Figures Calculator – Count, Round & Calculate Sig Figs';
+const description =
+  'Count significant figures, round to any number of sig figs, and add, subtract, multiply or divide with the correct precision rules. Every digit explained.';
+const heading = 'Significant Figures Calculator';
+const article = ARTICLES.find((a) => a.href === PATH)!;
+const published = article.published;
+const updated = article.updated ?? published;
+const author = article.author;
+const publishedLabel = new Date(published).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const elHref = (symbol: string) => url(`/elements/${slugOf(elements.find((e) => e.symbol === symbol)!)}`);
+
+/* ---------- Tool defaults and examples ---------- */
+const DEFAULTS = { count: '0.004500', round: '0.0045678', n: 2, calc: '12.11 + 18.0 + 1.013' };
+const EXAMPLES = {
+  count: ['0.004500', '100.00', '0.00120', '1.2300e5', '2005', '10.0', '1000', '6.022 × 10^23', '-0.0230'],
+  round: [
+    ['0.0045678', 2],
+    ['3.14159', 3],
+    ['1996', 3],
+    ['9.995', 3],
+    ['6.0221408e23', 4],
+    ['2.5', 1],
+    ['123456', 2],
+  ],
+  calc: ['12.11 + 18.0 + 1.013', '4.56 × 1.4', '25.0 / 3.2', '(2.5 + 1.25) × 3.141', '1.008 + 1.008 + 16.00', '6.022e23 × 0.250', '100.0 - 99.87'],
+};
+const initial = {
+  count: countHtml(DEFAULTS.count),
+  round: roundHtml(DEFAULTS.round, DEFAULTS.n),
+  calc: calcHtml(DEFAULTS.calc),
+};
+
+/* ---------- Build-time helpers for the article ---------- */
+const an = (s: string): Analysis => {
+  const p = parseNumber(s);
+  if (!p.ok) throw new Error(`Page example is not a number: ${s}`);
+  return analyze(p);
+};
+const marked = (s: string) => highlight(an(s), undefined, false);
+const rounded = (s: string, n: number) => roundToSigFigs(an(s), n).formatted.primary;
+const calc = (s: string) => {
+  const r = calculate(s);
+  if (!r.ok) throw new Error(`Page example does not calculate: ${s}`);
+  return r;
+};
+const check = <T,>(got: T, want: T, what: string) => {
+  if (got !== want) throw new Error(`Page example ${what}: expected ${want}, got ${got}`);
+  return got;
+};
+/** Link that opens the calculator on a tab with a value (works without JavaScript via ?tab=). */
+const toolLink = (tab: 'count' | 'round' | 'calculate', v: string, n?: number) =>
+  `${url(PATH)}?tab=${tab}&v=${encodeURIComponent(v)}${n ? `&n=${n}` : ''}#calculator`;
+
+const rulesTable = [
+  { rule: 'Nonzero digits are always significant.', ex: '45.872', n: 5 },
+  { rule: 'Zeros between nonzero digits are significant.', ex: '2005', n: 4 },
+  { rule: 'Leading zeros are never significant.', ex: '0.00120', n: 3 },
+  { rule: 'Trailing zeros are significant if the number has a decimal point.', ex: '100.00', n: 5 },
+  { rule: 'Trailing zeros in a whole number with no decimal point are ambiguous.', ex: '1000', n: 1 },
+].map((r) => ({ ...r, n: check(an(r.ex).sigFigs, r.n, `count of ${r.ex}`) }));
+
+const addition = calc('12.11 + 18.0 + 1.013');
+const multiply = calc('4.56 × 1.4');
+const density = calc('25.0 / 3.2');
+const mixed = calc('(2.5 + 1.25) × 3.141');
+const water = calc('1.008 + 1.008 + 16.00');
+check(addition.formatted.primary, '31.1', 'addition');
+check(multiply.formatted.primary, '6.4', 'multiplication');
+check(density.formatted.primary, '7.8', 'division');
+check(mixed.formatted.primary, '12', 'mixed');
+check(water.formatted.primary, '18.02', 'molar mass');
+
+/* ---------- Practice ---------- */
+type Practice = { id: string; kind: 'count' | 'round' | 'calculate'; prompt: string; value: string; n?: number; hint: string };
+const PRACTICE: Practice[] = [
+  { kind: 'count', value: '0.0705', hint: 'The zeros before the 7 are leading zeros. The zero between 7 and 5 is captive.' },
+  { kind: 'count', value: '2.300', hint: 'There is a decimal point, so the trailing zeros count.' },
+  { kind: 'count', value: '50.0', hint: 'Both zeros come after the 5, and the number has a decimal point.' },
+  { kind: 'count', value: '6.02e23', hint: 'Count only the digits in front of the power of ten.' },
+  { kind: 'round', value: '0.08362', n: 2, hint: 'The first significant digit is 8. Keep two digits (8 and 3) and look at the next one.' },
+  { kind: 'round', value: '45678', n: 3, hint: 'Keep 4, 5 and 6, then look at the 7. Placeholder zeros (or scientific notation) fill the rest.' },
+  { kind: 'round', value: '2.996', n: 3, hint: 'Rounding the last 9 up carries all the way: you need zeros to show 3 significant figures.' },
+  { kind: 'calculate', value: '3.256 + 1.4', hint: '1.4 stops at the tenths place, so the answer does too.' },
+  { kind: 'calculate', value: '2.54 × 1.3', hint: '1.3 has only 2 significant figures.' },
+  { kind: 'calculate', value: '18.026 - 2.3', hint: 'Subtraction: look at decimal places, not significant figures.' },
+  { kind: 'calculate', value: '(12.5 + 3.75) × 0.410', hint: 'First find the precision of the sum (tenths place, so 3 sig figs), then apply the multiplication rule.' },
+].map((p, i) => ({
+  ...p,
+  id: `practice-${i + 1}`,
+  prompt:
+    p.kind === 'count'
+      ? `How many significant figures are in ${p.value.replace('e23', ' × 10²³')}?`
+      : p.kind === 'round'
+        ? `Round ${p.value} to ${p.n} significant figures.`
+        : `Calculate ${p.value.replace('*', '×').replace(' - ', ' − ')} and give the answer with the correct significant figures.`,
+}));
+// Fail the build if any practice answer can't be computed.
+for (const p of PRACTICE) {
+  if (p.kind === 'count') an(p.value);
+  else if (p.kind === 'round') rounded(p.value, p.n!);
+  else calc(p.value);
+}
+
+/* ---------- FAQ ---------- */
+const faqs = [
+  {
+    q: 'What are significant figures?',
+    a: 'Significant figures (sig figs) are the digits in a measured number that carry real information about its precision: every digit you are sure of, plus one estimated digit. A mass of 12.30 g has four significant figures, which tells the reader the balance read to the hundredths place.',
+  },
+  {
+    q: 'Are zeros significant?',
+    a: 'It depends on where they are. Zeros between nonzero digits (2005) are always significant. Leading zeros (0.0045) never are. Trailing zeros are significant when the number has a decimal point (2.50, 100.0), and ambiguous in a whole number without one (1000).',
+  },
+  {
+    q: 'How many significant figures does 1000 have?',
+    a: 'It is ambiguous: anywhere from 1 to 4. Without a decimal point, you can’t tell whether the zeros were measured. Most US textbooks count it as 1. To be clear, write 1 × 10³ (1 sig fig), 1.0 × 10³ (2), 1.00 × 10³ (3) or 1.000 × 10³ (4). Writing “1000.” with a decimal point also means 4.',
+  },
+  {
+    q: 'How many significant figures does 0 or 0.00 have?',
+    a: 'Zero is a special case, because the rules count from the first nonzero digit and zero has none. Textbooks disagree on whether 0.00 has zero, one or two significant figures. What is not in doubt is its precision: 0.00 is known to the hundredths place, and that is what you use when adding or subtracting it.',
+  },
+  {
+    q: 'Do exact numbers limit significant figures?',
+    a: 'No. Counted numbers (3 beakers, the 2 in H₂O) and defined conversions (1 in = 2.54 cm exactly, 1000 mL = 1 L) are exact: they have unlimited significant figures and never limit the answer. Only measured values do. If you type a counted number into this calculator, give it enough digits (2.000) or leave it out, for example by adding 1.008 + 1.008 instead of multiplying by 2.',
+  },
+  {
+    q: 'Should I round in the middle of a calculation?',
+    a: 'No. Keep at least one or two extra digits (guard digits) in intermediate results and round only the final answer. Rounding at every step adds error that can change the last digit. This calculator keeps every intermediate value exact and only tracks how many digits are significant.',
+  },
+  {
+    q: 'What is the difference between significant figures and decimal places?',
+    a: 'Significant figures count all the meaningful digits, wherever the decimal point is. Decimal places count only the digits after the decimal point. 0.0045 has 2 significant figures but 4 decimal places. Use decimal places for addition and subtraction, and significant figures for multiplication and division.',
+  },
+  {
+    q: 'How do significant figures work with logarithms and pH?',
+    a: 'For a logarithm, the number of decimal places in the answer equals the number of significant figures in the original value. A hydrogen ion concentration of 1.0 × 10⁻³ M (2 sig figs) gives pH = 3.00 (2 decimal places). The digits before the decimal point only come from the power of ten.',
+  },
+  {
+    q: 'How do you round a 5?',
+    a: 'In most US high school classes, a dropped 5 rounds up (2.5 → 3). Some college courses and lab standards use round half to even instead: an exact 5 rounds to the even digit (2.5 → 2, 3.5 → 4), so ties don’t always push results upward. Both rules agree whenever the dropped digits are more or less than exactly half. The Round tab lets you pick either rule.',
+  },
+  {
+    q: 'Does this calculator have rounding errors?',
+    a: 'No. Most calculators store numbers in binary floating point, where 0.1 + 0.2 is 0.30000000000000004 and 1.005 is stored as 1.00499999…, which makes rounding unreliable. This calculator keeps every number as the exact fraction you typed, so 1.005 rounds to 1.01 and 2/3 is exact until the final rounding.',
+  },
+];
+
+const toc = [
+  { id: 'calculator', label: 'Calculator' },
+  { id: 'what', label: 'What sig figs are' },
+  { id: 'rules', label: 'The rules' },
+  { id: 'trailing-zeros', label: 'Ambiguous zeros' },
+  { id: 'rounding', label: 'Rounding' },
+  { id: 'calculations', label: 'Calculations' },
+  { id: 'examples', label: 'Worked examples' },
+  { id: 'mistakes', label: 'Common mistakes' },
+  { id: 'practice', label: 'Practice questions' },
+  { id: 'faq-title', label: 'FAQ' },
+];
+
+const takeaways = [
+  'Nonzero digits and zeros between them always count.',
+  'Leading zeros never count.',
+  'Trailing zeros count only with a decimal point.',
+  'Add/subtract: fewest decimal places.',
+  'Multiply/divide: fewest significant figures.',
+  'Round only the final answer.',
+];
+
+const quick = [
+  { tab: 'count' as const, v: '0.004500', label: '0.004500', answer: '4 sig figs' },
+  { tab: 'count' as const, v: '1000', label: '1000', answer: 'ambiguous' },
+  { tab: 'round' as const, v: '3.14159', n: 3, label: '3.14159 → 3 s.f.', answer: rounded('3.14159', 3) },
+  { tab: 'calculate' as const, v: '25.0 / 3.2', label: '25.0 ÷ 3.2', answer: density.formatted.primary },
+];
+
+const related = [
+  { href: url('/articles/molar-mass-calculator'), title: 'Molar Mass Calculator' },
+  { href: url('/tools/chemical-equation-balancer'), title: 'Chemical Equation Balancer' },
+  { href: url('/articles/element-charges'), title: 'Charges of the Elements: Ion Charge Chart' },
+  { href: url('/tools'), title: 'All chemistry tools' },
+  { href: url('/#table'), title: 'Interactive periodic table' },
+];
+
+const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
+const toolsUrl = new URL(url('/tools'), Astro.site).href;
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: heading,
+    url: pageUrl,
+    description,
+    applicationCategory: 'EducationalApplication',
+    applicationSubCategory: 'Chemistry calculator',
+    operatingSystem: 'Any',
+    browserRequirements: 'Requires JavaScript',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    featureList: [
+      'Counts significant figures and explains every digit',
+      'Flags ambiguous trailing zeros and gives scientific notation alternatives',
+      'Rounds to any number of significant figures (half up or half to even)',
+      'Adds, subtracts, multiplies and divides with the chemistry precision rules',
+      'Exact arithmetic with no floating-point rounding errors',
+      'Interactive practice questions',
+    ],
+    educationalLevel: 'High school, AP Chemistry, introductory college chemistry',
+    audience: { '@type': 'EducationalAudience', educationalRole: 'student' },
+    datePublished: published,
+    dateModified: updated,
+    author: { '@type': 'Person', name: author },
+    publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url },
+    inLanguage: 'en-US',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.url },
+      { '@type': 'ListItem', position: 2, name: 'Tools', item: toolsUrl },
+      { '@type': 'ListItem', position: 3, name: heading, item: pageUrl },
+    ],
+  },
+];
+
+const icons = {
+  example:
+    'M2 5h2.5c1.5 0 2.5.8 3.5 2.5S10 10.5 11.5 10.5H14M2 10.5h2.5c.9 0 1.6-.3 2.2-.9M9.3 5.9c.6-.6 1.3-.9 2.2-.9H14M12 3l2 2-2 2M12 8.5l2 2-2 2',
+  reset: 'M2.75 8a5.25 5.25 0 1 0 1.6-3.78M2.5 2.5v2.75h2.75',
+  copy: 'M5.25 5.25h8v8.5h-8z M10.75 5.25V3.75a1.5 1.5 0 0 0-1.5-1.5h-5a1.5 1.5 0 0 0-1.5 1.5v6a1.5 1.5 0 0 0 1.5 1.5h1.5',
+};
+const tabs = [
+  { id: 'count', label: 'Count', long: 'Count sig figs' },
+  { id: 'round', label: 'Round', long: 'Round' },
+  { id: 'calculate', label: 'Calculate', long: 'Calculate' },
+] as const;
+---
+
+<IsotopeArticleLayout
+  class="sf-article"
+  title={heading}
+  titleTag={titleTag}
+  description={description}
+  jsonLd={jsonLd}
+  crumbs={[{ label: 'Tools', href: url('/tools') }, { label: heading }]}
+  toc={toc}
+>
+  <Fragment slot="hero">
+    <header>
+      <p class="sf-kicker">Chemistry tool</p>
+      <h1 class="iso-hero-title mt-2">{heading}</h1>
+      <p class="iso-hero-lead mt-3">
+        Count the significant figures in any number, round to the precision you choose, and add, subtract, multiply or divide
+        measurements with the correct sig fig rules. Every digit is explained.
+      </p>
+      <p class="sf-meta">
+        <span>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2.5" y="3.5" width="11" height="10" rx="2"></rect><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"></path>
+          </svg>
+          <time datetime={published}>{publishedLabel}</time>
+        </span>
+        <span>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="8" cy="5.5" r="2.75"></circle><path d="M2.75 13.5c.6-2.4 2.7-4 5.25-4s4.65 1.6 5.25 4"></path>
+          </svg>
+          @{author}
+        </span>
+      </p>
+    </header>
+
+    <section id="calculator" class="sf-calc" aria-label="Significant figures calculator" data-sf-root data-examples={JSON.stringify(EXAMPLES)} data-defaults={JSON.stringify(DEFAULTS)}>
+      <div class="sf-tabs" role="tablist" aria-label="Calculator mode">
+        {
+          tabs.map((t, i) => (
+            <button type="button" role="tab" id={`sf-tab-${t.id}`} aria-controls={`sf-panel-${t.id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} class="sf-tab" data-sf-tab={t.id}>
+              <span class="sf-tab-short">{t.label}</span>
+              <span class="sf-tab-long">{t.long}</span>
+            </button>
+          ))
+        }
+      </div>
+
+      <!-- Count -->
+      <div id="sf-panel-count" role="tabpanel" aria-labelledby="sf-tab-count" class="sf-panel" data-sf-panel="count">
+        <div class="sf-card sf-input-card">
+          <div class="sf-card-head">
+            <h2 class="sf-card-title">Count significant figures</h2>
+            <div class="sf-actions">
+              <button type="button" class="sf-btn-ghost" data-sf-example><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icons.example}></path></svg>Example</button>
+              <button type="button" class="sf-btn-ghost" data-sf-reset><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icons.reset}></path></svg>Reset</button>
+            </div>
+          </div>
+          <form class="sf-form" data-sf-form>
+            <label for="sf-count-input" class="sf-field-label">Number</label>
+            <div class="sf-row">
+              <input id="sf-count-input" name="v" class="sf-input" type="text" inputmode="decimal" value={DEFAULTS.count} maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. 0.004500 or 1.23e5" aria-describedby="sf-count-help" data-sf-value />
+              <button type="submit" class="sf-btn-primary sf-submit">Count</button>
+            </div>
+            <p id="sf-count-help" class="sf-help">Decimals, negatives and scientific notation: <code>-0.0230</code>, <code>1.2300e5</code>, <code>6.02 × 10^23</code>. Trailing zeros are kept exactly as typed.</p>
+          </form>
+        </div>
+        <div class="sf-card sf-result-card">
+          <div class="sf-result-head">
+            <p class="sf-result-label">Result</p>
+            <div class="sf-copy"><span class="sf-copied" role="status" data-sf-copied></span><button type="button" class="sf-btn-ghost" data-sf-copy><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d={icons.copy}></path></svg>Copy</button></div>
+          </div>
+          <div class="sf-result" aria-live="polite" data-sf-result set:html={initial.count.html} />
+        </div>
+      </div>
+
+      <!-- Round -->
+      <div id="sf-panel-round" role="tabpanel" aria-labelledby="sf-tab-round" class="sf-panel" data-sf-panel="round" hidden>
+        <div class="sf-card sf-input-card">
+          <div class="sf-card-head">
+            <h2 class="sf-card-title">Round to significant figures</h2>
+            <div class="sf-actions">
+              <button type="button" class="sf-btn-ghost" data-sf-example><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icons.example}></path></svg>Example</button>
+              <button type="button" class="sf-btn-ghost" data-sf-reset><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icons.reset}></path></svg>Reset</button>
+            </div>
+          </div>
+          <form class="sf-form" data-sf-form>
+            <div class="sf-round-grid">
+              <div>
+                <label for="sf-round-input" class="sf-field-label">Number</label>
+                <input id="sf-round-input" name="v" class="sf-input" type="text" inputmode="decimal" value={DEFAULTS.round} maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. 3.14159" data-sf-value />
+              </div>
+              <div>
+                <label for="sf-round-n" class="sf-field-label">Significant figures</label>
+                <div class="sf-stepper">
+                  <button type="button" class="sf-step-btn" data-sf-step="-1" aria-label="Fewer significant figures">−</button>
+                  <input id="sf-round-n" name="n" class="sf-input sf-n" type="number" inputmode="numeric" min="1" max="30" step="1" value={DEFAULTS.n} data-sf-n />
+                  <button type="button" class="sf-step-btn" data-sf-step="1" aria-label="More significant figures">+</button>
+                </div>
+              </div>
+              <div>
+                <label for="sf-round-mode" class="sf-field-label">If the dropped part is exactly 5</label>
+                <select id="sf-round-mode" name="mode" class="sf-input sf-select" data-sf-mode>
+                  <option value="half-up" selected>Round 5 up (usual)</option>
+                  <option value="half-even">Round to even</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="sf-btn-primary sf-submit sf-submit-wide">Round</button>
+          </form>
+        </div>
+        <div class="sf-card sf-result-card">
+          <div class="sf-result-head">
+            <p class="sf-result-label">Result</p>
+            <div class="sf-copy"><span class="sf-copied" role="status" data-sf-copied></span><button type="button" class="sf-btn-ghost" data-sf-copy><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d={icons.copy}></path></svg>Copy</button></div>
+          </div>
+          <div class="sf-result" aria-live="polite" data-sf-result set:html={initial.round.html} />
+        </div>
+      </div>
+
+      <!-- Calculate -->
+      <div id="sf-panel-calculate" role="tabpanel" aria-labelledby="sf-tab-calculate" class="sf-panel" data-sf-panel="calculate" hidden>
+        <div class="sf-card sf-input-card">
+          <div class="sf-card-head">
+            <h2 class="sf-card-title">Calculate with significant figures</h2>
+            <div class="sf-actions">
+              <button type="button" class="sf-btn-ghost" data-sf-example><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icons.example}></path></svg>Example</button>
+              <button type="button" class="sf-btn-ghost" data-sf-reset><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icons.reset}></path></svg>Reset</button>
+            </div>
+          </div>
+          <form class="sf-form" data-sf-form>
+            <label for="sf-calc-input" class="sf-field-label">Calculation</label>
+            <div class="sf-row">
+              <input id="sf-calc-input" name="v" class="sf-input" type="text" value={DEFAULTS.calc} maxlength="400" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. 4.56 × 1.4" aria-describedby="sf-calc-help" data-sf-value />
+              <button type="submit" class="sf-btn-primary sf-submit">Calculate</button>
+            </div>
+            <div class="sf-keys" aria-label="Insert an operator">
+              {['+', '−', '×', '÷', '(', ')'].map((k) => <button type="button" class="sf-key-btn" data-sf-insert={k} aria-label={`Insert ${k}`}>{k}</button>)}
+            </div>
+            <p id="sf-calc-help" class="sf-help">Use <code>+</code> <code>-</code> <code>*</code> or <code>×</code> <code>/</code> or <code>÷</code> and parentheses. Mixed operations are worked step by step, and only the final answer is rounded.</p>
+          </form>
+        </div>
+        <div class="sf-card sf-result-card">
+          <div class="sf-result-head">
+            <p class="sf-result-label">Result</p>
+            <div class="sf-copy"><span class="sf-copied" role="status" data-sf-copied></span><button type="button" class="sf-btn-ghost" data-sf-copy><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d={icons.copy}></path></svg>Copy</button></div>
+          </div>
+          <div class="sf-result" aria-live="polite" data-sf-result set:html={initial.calc.html} />
+        </div>
+      </div>
+    </section>
+  </Fragment>
+
+  <h2 id="what">What are significant figures?</h2>
+  <p>
+    Every measurement has a limit to its precision. If a ruler is marked in millimeters, you can read a length as 4.27 cm: the
+    4 and the 2 are certain, and the 7 is your best estimate between two marks. Those three digits are the
+    {' '}<strong>significant figures</strong> (often shortened to <strong>sig figs</strong>): all the digits you know for sure, plus
+    one estimated digit. Writing 4.2700 cm would claim a precision the ruler can’t give, and writing 4 cm would throw away
+    information you actually measured.
+  </p>
+  <p>
+    Significant figures let anyone reading a number know how precise it is, and they keep calculated answers honest. A density
+    calculated from a mass of 25.0 g and a volume of 3.2 mL can’t be known to eight decimal places just because the calculator
+    shows them. The numbers on the <a href={url('/#table')}>periodic table</a> follow the same idea: the atomic mass of
+    {' '}<a href={elHref('C')}>carbon</a>, 12.011, has five significant figures because that is how precisely it is known.
+  </p>
+
+  <h2 id="rules">The rules for counting significant figures</h2>
+  <p>Five rules cover every number you will meet in a chemistry or physics class. The only tricky digit is zero.</p>
+  <div class="not-prose sf-table-wrap sf-table-card">
+    <table class="sf-table">
+      <caption class="sr-only">Rules for significant figures, with examples</caption>
+      <thead><tr><th scope="col">Rule</th><th scope="col">Example</th><th scope="col">Sig figs</th></tr></thead>
+      <tbody>
+        {
+          rulesTable.map((r) => (
+            <tr>
+              <td>{r.rule}</td>
+              <td><a href={toolLink('count', r.ex)} class="sf-number-sm sf-load" data-sf-load-tab="count" data-sf-load-value={r.ex} translate="no" set:html={marked(r.ex)} /></td>
+              <td>{r.ex === '1000' ? '1 to 4' : r.n}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+  <p class="sf-legend-inline">
+    <span><i class="sf-key sf-d-nonzero"></i>significant</span>
+    <span><i class="sf-key sf-d-leading"></i>placeholder</span>
+    <span><i class="sf-key sf-d-ambiguous"></i>ambiguous</span>
+  </p>
+  <p>
+    A quick way to remember the zero rules is the <strong>Atlantic–Pacific rule</strong>, popular in US classrooms. If a
+    decimal point is <strong>P</strong>resent, start counting from the <strong>P</strong>acific (left) side at the first nonzero
+    digit and count everything to the end. If the decimal point is <strong>A</strong>bsent, start from the
+    {' '}<strong>A</strong>tlantic (right) side at the first nonzero digit and count everything to the left. For 0.00120, start at the
+    1 and count 1, 2, 0: three significant figures. For 2500, start at the 5 and count 5, 2: two (by the textbook convention).
+  </p>
+  <p>
+    In scientific notation, every digit in the number in front (the coefficient) is significant, and the power of ten isn’t.
+    6.022 × 10²³ has four significant figures, and 1.2300 × 10⁵ has five. That is why scientific notation is the cleanest way to
+    show precision.
+  </p>
+
+  <h2 id="trailing-zeros">The trouble with trailing zeros in whole numbers</h2>
+  <p>
+    Is 1000 known to the nearest thousand, or the nearest one? From the digits alone, there is no way to tell. The zeros might
+    be measured, or they might only be placeholders that show the size of the number. So 1000 has anywhere from 1 to 4
+    significant figures. Most US textbooks (and this calculator, when it has to pick) treat those zeros as
+    {' '}<em>not</em> significant, but it is better to remove the doubt:
+  </p>
+  <div class="not-prose sf-table-wrap sf-table-card">
+    <table class="sf-table">
+      <caption class="sr-only">Unambiguous ways to write 1000</caption>
+      <thead><tr><th scope="col">If you mean</th><th scope="col">Write</th><th scope="col">Also seen</th></tr></thead>
+      <tbody>
+        <tr><td>1 significant figure</td><td translate="no">1 × 10³</td><td>1000 (textbook default)</td></tr>
+        <tr><td>2 significant figures</td><td translate="no">1.0 × 10³</td><td>1<span class="sf-overbar">0</span>00 (bar over the last significant zero)</td></tr>
+        <tr><td>3 significant figures</td><td translate="no">1.00 × 10³</td><td>10<span class="sf-overbar">0</span>0</td></tr>
+        <tr><td>4 significant figures</td><td translate="no">1.000 × 10³</td><td>1000. (trailing decimal point)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    A whole number like 2005 has no such problem: its zeros sit between nonzero digits, so all four count. Only zeros at the
+    {' '}<em>end</em> of a whole number are ambiguous. Try <a href={toolLink('count', '1000')} class="sf-load" data-sf-load-tab="count" data-sf-load-value="1000">1000 in the calculator</a>
+    {' '}to see every possible reading.
+  </p>
+
+  <h2 id="rounding">How to round to significant figures</h2>
+  <ol class="not-prose sf-howto">
+    <li><strong>Find the first significant digit</strong>: the first nonzero digit from the left. Leading zeros don’t count.</li>
+    <li><strong>Count the digits you want to keep</strong> from there. The last one is the digit that may change.</li>
+    <li><strong>Look at the next digit.</strong> If it is 5 or more, round the last kept digit up. If it is less than 5, leave it alone.</li>
+    <li><strong>Drop the rest.</strong> Dropped digits after the decimal point disappear; dropped digits before it become placeholder zeros, so keep the number the right size.</li>
+    <li><strong>Check that the answer shows the right count.</strong> If placeholder zeros make it ambiguous, switch to scientific notation.</li>
+  </ol>
+  <div class="not-prose sf-mini-grid">
+    {
+      [
+        ['0.0045678', 2],
+        ['3.14159', 3],
+        ['1996', 3],
+        ['9.995', 3],
+      ].map(([v, n]) => (
+        <a class="sf-mini" href={toolLink('round', v as string, n as number)} data-sf-load-tab="round" data-sf-load-value={v} data-sf-load-n={n}>
+          <span class="sf-mini-q" translate="no">{v} → {n} s.f.</span>
+          <span class="sf-mini-a" translate="no">{rounded(v as string, n as number)}</span>
+        </a>
+      ))
+    }
+  </div>
+  <p>
+    Watch for carries: 9.995 to three significant figures rounds the last 9 up, which carries all the way to
+    {' '}<strong translate="no">{rounded('9.995', 3)}</strong>. The zeros after the decimal point are needed to show three
+    significant figures. Likewise, 1996 to three significant figures is 2.00 × 10³, because writing 2000 would look like only one.
+  </p>
+
+  <h2 id="calculations">Significant figures in calculations</h2>
+  <p>
+    A calculated answer can’t be more precise than the measurements that went into it. Chemistry uses two rules, depending on
+    the operation.
+  </p>
+
+  <h3>Addition and subtraction: fewest decimal places</h3>
+  <p>
+    Line the numbers up at the decimal point. The answer stops at the <strong>last column every number reaches</strong>, which
+    is the number with the fewest decimal places. It does not matter how many significant figures each number has.
+  </p>
+  <div class="not-prose sf-stack">
+    <pre class="sf-column" translate="no">  12.11
+  18.0
++  1.013
+--------
+  31.123  →  <strong>{addition.formatted.primary}</strong></pre>
+    <p>18.0 is only known to the tenths place, so the sum is too: <strong translate="no">{addition.formatted.primary}</strong>.</p>
+  </div>
+
+  <h3>Multiplication and division: fewest significant figures</h3>
+  <p>
+    The answer gets as many significant figures as the <strong>measurement with the fewest significant figures</strong>.
+    For 4.56 × 1.4, the calculator shows 6.384, but 1.4 has only two significant figures, so the answer is
+    {' '}<strong translate="no">{multiply.formatted.primary}</strong>. The same rule gives the density of a sample with a
+    mass of 25.0 g and a volume of 3.2 mL: 25.0 ÷ 3.2 = 7.8125, which rounds to <strong translate="no">{density.formatted.primary} g/mL</strong>.
+  </p>
+
+  <h3>Mixed operations: track precision, round once</h3>
+  <p>
+    Work in the usual order of operations, apply the right rule at each step, and note how many digits are significant, but
+    {' '}<strong>don’t round until the end</strong>. In (2.5 + 1.25) × 3.141, the sum 3.75 is only good to the tenths place (two
+    significant figures). Keep it as 3.75, multiply to get 11.779…, then round to two significant figures:
+    {' '}<strong translate="no">{mixed.formatted.primary}</strong>.
+  </p>
+
+  <h3>Exact numbers don’t count</h3>
+  <p>
+    Counted quantities (12 eggs, the 2 hydrogen atoms in H₂O) and defined conversion factors (1 in = 2.54 cm, 1 kg = 1000 g) are
+    exact, with unlimited significant figures. They never limit the answer. For the molar mass of water, 2 × 1.008 + 16.00, the 2
+    is exact, so the answer is set by the measured atomic masses: 1.008 + 1.008 + 16.00 =
+    {' '}<strong translate="no">{water.formatted.primary} g/mol</strong> (hundredths place, from 16.00). The
+    {' '}<a href={url('/articles/molar-mass-calculator')}>molar mass calculator</a> finds molar masses for any formula, and the
+    {' '}<a href={url('/tools/chemical-equation-balancer')}>equation balancer</a> gives the exact coefficients for
+    stoichiometry.
+  </p>
+
+  <h2 id="examples">Worked examples</h2>
+
+  <div class="not-prose sf-example">
+    <h3 class="sf-example-title">Example 1: Counting (0.004500 g)</h3>
+    <p class="sf-example-num" translate="no" set:html={marked('0.004500')} />
+    <ol class="sf-example-steps">
+      <li>The three zeros before the 4 are leading zeros: placeholders, not significant.</li>
+      <li>4 and 5 are nonzero: significant.</li>
+      <li>The two zeros after the 5 are trailing zeros in a number with a decimal point: significant. They show the balance read to the millionths place.</li>
+    </ol>
+    <p class="sf-example-answer">4 significant figures (4.500 × 10⁻³ g)</p>
+  </div>
+
+  <div class="not-prose sf-example">
+    <h3 class="sf-example-title">Example 2: Adding masses</h3>
+    <p class="sf-example-text">A student adds 12.11 g, 18.0 g and 1.013 g of a reagent to a beaker. What total mass should they record?</p>
+    <ol class="sf-example-steps">
+      <li>Add exactly: 12.11 + 18.0 + 1.013 = 31.123 g.</li>
+      <li>Decimal places: 2, 1 and 3. The fewest is 1 (18.0, the tenths place).</li>
+      <li>Round to the tenths place.</li>
+    </ol>
+    <p class="sf-example-answer" translate="no">{addition.formatted.primary} g</p>
+  </div>
+
+  <div class="not-prose sf-example">
+    <h3 class="sf-example-title">Example 3: Density (division)</h3>
+    <p class="sf-example-text">A metal sample has a mass of 25.0 g and displaces 3.2 mL of water. Find its density.</p>
+    <ol class="sf-example-steps">
+      <li>Divide: 25.0 g ÷ 3.2 mL = 7.8125 g/mL.</li>
+      <li>Significant figures: 25.0 has 3, 3.2 has 2. The answer gets 2.</li>
+      <li>7.8125 to 2 significant figures: the next digit after 7.8 is 1, so round down.</li>
+    </ol>
+    <p class="sf-example-answer" translate="no">{density.formatted.primary} g/mL</p>
+  </div>
+
+  <div class="not-prose sf-example">
+    <h3 class="sf-example-title">Example 4: Mixed operations</h3>
+    <p class="sf-example-text">Evaluate (2.5 + 1.25) × 3.141.</p>
+    <ol class="sf-example-steps">
+      <li>Parentheses first: 2.5 + 1.25 = 3.75. It is limited to the tenths place by 2.5, so it carries 2 significant figures. Don’t round it yet.</li>
+      <li>Multiply: 3.75 × 3.141 = 11.77875.</li>
+      <li>Fewest significant figures: 2 (from step 1), so round to 2 significant figures.</li>
+    </ol>
+    <p class="sf-example-answer" translate="no">{mixed.formatted.primary}</p>
+    <p class="sf-example-text"><a href={toolLink('calculate', '(2.5 + 1.25) × 3.141')} class="sf-load" data-sf-load-tab="calculate" data-sf-load-value="(2.5 + 1.25) × 3.141">See every step in the calculator</a></p>
+  </div>
+
+  <h2 id="mistakes">Common mistakes to avoid</h2>
+  <ul class="not-prose sf-mistakes">
+    <li>
+      <p class="sf-mistake-title">Counting leading zeros</p>
+      <p>0.0052 has 2 significant figures, not 5. Zeros in front only place the decimal point.</p>
+    </li>
+    <li>
+      <p class="sf-mistake-title">Dropping significant trailing zeros</p>
+      <p>A reading of 2.50 mL is not the same as 2.5 mL. The zero says the measurement went to the hundredths place, so keep it.</p>
+    </li>
+    <li>
+      <p class="sf-mistake-title">Using the wrong rule for addition</p>
+      <p>For 100.0 + 0.04, count decimal places, not sig figs: the answer is 100.0, even though 0.04 has only 1 sig fig.</p>
+    </li>
+    <li>
+      <p class="sf-mistake-title">Rounding at every step</p>
+      <p>Rounding intermediate results adds error. Keep extra digits and round once, at the end.</p>
+    </li>
+    <li>
+      <p class="sf-mistake-title">Letting exact numbers limit the answer</p>
+      <p>The 2 in “2 moles of H₂O” is counted, not measured. It has unlimited significant figures.</p>
+    </li>
+    <li>
+      <p class="sf-mistake-title">Copying every digit from the calculator</p>
+      <p>A calculator shows 7.8125 for 25.0 ÷ 3.2, but the measurements only support 7.8.</p>
+    </li>
+  </ul>
+
+  <h2 id="practice">Practice questions</h2>
+  <p>
+    Type your answer and press <strong>Check</strong>. For rounding and calculations, the checker wants the right value
+    {' '}<em>and</em> the right number of significant figures. Scientific notation (<code>4.57e4</code> or <code>4.57 × 10^4</code>) is
+    accepted.
+  </p>
+  <div class="not-prose sf-practice">
+    {
+      PRACTICE.map((p, n) => (
+        <form class="sf-q" id={p.id} data-sf-q={p.kind} data-value={p.value} data-n={p.n} aria-labelledby={`${p.id}-title`}>
+          <div class="sf-q-head">
+            <h3 id={`${p.id}-title`} class="sf-q-title">Question {n + 1}</h3>
+            <span class="sf-q-level">{p.kind === 'count' ? 'Counting' : p.kind === 'round' ? 'Rounding' : 'Calculation'}</span>
+          </div>
+          <p class="sf-q-prompt">{p.prompt}</p>
+          <div class="sf-q-row">
+            <label class="sr-only" for={`${p.id}-answer`}>Your answer to question {n + 1}</label>
+            <input id={`${p.id}-answer`} class="sf-input sf-q-input" type="text" inputmode={p.kind === 'count' ? 'numeric' : 'decimal'} autocomplete="off" spellcheck="false" placeholder={p.kind === 'count' ? 'Number of sig figs' : 'Your answer'} />
+            <button type="submit" class="sf-btn-primary sf-q-check">Check</button>
+          </div>
+          <div class="sf-q-actions">
+            <button type="button" class="sf-btn-ghost" data-sf-hint>Hint</button>
+            <button type="button" class="sf-btn-ghost" data-sf-reveal>Show answer</button>
+          </div>
+          <p class="sf-q-hint" hidden data-sf-hint-text>{p.hint}</p>
+          <div class="sf-q-feedback" role="status" aria-live="polite" data-sf-feedback></div>
+        </form>
+      ))
+    }
+  </div>
+
+  <section class="not-prose sf-faq" aria-labelledby="faq-title">
+    <div class="grid gap-6 md:grid-cols-[1fr_2fr] md:gap-8">
+      <div>
+        <p class="eyebrow">FAQ</p>
+        <h2 id="faq-title" class="mt-3 text-[26px] leading-8 font-semibold tracking-[-0.9px] text-ink">Common Questions</h2>
+      </div>
+      <div class="sf-faq-list">
+        {
+          faqs.map((f) => (
+            <details class="group px-5 py-4">
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-4 rounded-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
+                {f.q}
+                <span class="text-mute transition-transform group-open:rotate-45 motion-reduce:transition-none" aria-hidden="true">+</span>
+              </summary>
+              <p class="mt-3 text-sm text-pretty text-body">{f.a}</p>
+            </details>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <div class="not-prose sf-cta">
+    <a href="#calculator" class="sf-btn-primary inline-flex h-11 items-center rounded-[10px] px-5 font-medium">Back to the Calculator</a>
+    <a href={url('/articles/molar-mass-calculator')} class="sf-btn-ghost sf-btn-lg">Molar Mass Calculator</a>
+  </div>
+
+  <Fragment slot="aside">
+    <section class="iso-side-card" aria-labelledby="takeaways-title">
+      <h2 id="takeaways-title" class="iso-side-title">Key takeaways</h2>
+      <ul class="sf-checks">{takeaways.map((t) => <li>{t}</li>)}</ul>
+    </section>
+
+    <section class="iso-side-card" aria-labelledby="quick-title">
+      <h2 id="quick-title" class="iso-side-title">Quick examples</h2>
+      <ul class="sf-quick">
+        {
+          quick.map((q) => (
+            <li>
+              <a href={toolLink(q.tab, q.v, q.n)} class="sf-quick-row" data-sf-load-tab={q.tab} data-sf-load-value={q.v} data-sf-load-n={q.n}>
+                <span translate="no">{q.label}</span>
+                <strong translate="no">{q.answer}</strong>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <RelatedLinks title="Related tools and guides" headingId="related-title" links={related} />
+  </Fragment>
+</IsotopeArticleLayout>
+
+<style>
+  /* ---------- Shell: same column widths as the equation balancer ---------- */
+  @media (min-width: 1280px) {
+    :global(.sf-article .iso-article-grid) {
+      grid-template-columns: 210px minmax(0, 1fr) 284px;
+      gap: 28px;
+    }
+  }
+  @media (min-width: 1440px) {
+    :global(.sf-article .iso-article-grid) {
+      grid-template-columns: 220px minmax(0, 1fr) 296px;
+      gap: 36px;
+    }
+  }
+  :global(.sf-article .iso-main-col) {
+    width: 100%;
+    max-width: 780px;
+    margin-inline: auto;
+  }
+  :global(.sf-article) {
+    --sf-primary: #0070f3;
+    --sf-primary-hover: #0761d1;
+    --sf-card-tint: color-mix(in srgb, var(--color-link) 4%, var(--color-canvas));
+    --sf-hl: color-mix(in srgb, var(--color-link) 11%, var(--color-canvas));
+    --sf-sig-bg: color-mix(in srgb, var(--color-link) 13%, transparent);
+    --sf-green: #15803d;
+    --sf-red: #c50000;
+    --sf-amber: #ab570a;
+  }
+  :global(:root[data-theme='dark'] .sf-article) {
+    --sf-card-tint: color-mix(in srgb, var(--color-link) 5%, var(--color-elevated));
+    --sf-hl: color-mix(in srgb, var(--color-link) 18%, var(--color-elevated));
+    --sf-sig-bg: color-mix(in srgb, var(--color-link) 26%, transparent);
+    --sf-green: #3ecf8e;
+    --sf-red: #ff6166;
+    --sf-amber: #f5a623;
+  }
+  :global(.sf-article code) {
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--iso-surface);
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 0.88em;
+    color: var(--color-ink);
+    white-space: nowrap;
+  }
+
+  /* ---------- Hero ---------- */
+  .sf-kicker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-body);
+  }
+  .sf-kicker::before {
+    content: '';
+    width: 3px;
+    height: 14px;
+    border-radius: 2px;
+    background: var(--color-link);
+  }
+  .sf-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    margin-top: 12px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--color-body);
+  }
+  .sf-meta > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sf-meta svg {
+    width: 15px;
+    height: 15px;
+    color: var(--color-mute);
+  }
+
+  /* ---------- Buttons ---------- */
+  :global(.sf-article .sf-btn-primary) {
+    background: var(--sf-primary);
+    color: #fff;
+    cursor: pointer;
+    transition: background-color 0.15s;
+  }
+  :global(.sf-article .sf-btn-primary:hover) {
+    background: var(--sf-primary-hover);
+  }
+  :global(.sf-article .sf-btn-ghost) {
+    display: inline-flex;
+    height: 34px;
+    align-items: center;
+    gap: 7px;
+    padding: 0 12px;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 10px;
+    background: var(--iso-card-bg);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-ink);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  :global(.sf-article .sf-btn-ghost:hover) {
+    border-color: var(--color-mute);
+  }
+  :global(.sf-article .sf-btn-ghost svg) {
+    width: 15px;
+    height: 15px;
+  }
+  .sf-btn-lg.sf-btn-lg {
+    height: 44px;
+    padding: 0 20px;
+    font-size: 15px;
+  }
+  :global(.sf-article button:focus-visible),
+  :global(.sf-article a:focus-visible) {
+    outline: 2px solid var(--color-link);
+    outline-offset: 2px;
+  }
+
+  /* ---------- Calculator ---------- */
+  .sf-calc {
+    margin-top: 22px;
+    scroll-margin-top: 80px;
+  }
+  .sf-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 12px;
+    background: var(--iso-surface);
+  }
+  .sf-tab {
+    min-height: 40px;
+    padding: 0 10px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 550;
+    color: var(--color-body);
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+  }
+  .sf-tab:hover {
+    color: var(--color-ink);
+  }
+  .sf-tab[aria-selected='true'] {
+    background: var(--iso-card-bg);
+    color: var(--color-ink);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 0 0 1px var(--iso-card-border);
+  }
+  .sf-tab-long {
+    display: none;
+  }
+  @media (min-width: 640px) {
+    .sf-tab-short {
+      display: none;
+    }
+    .sf-tab-long {
+      display: inline;
+    }
+  }
+  .sf-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .sf-panel[hidden] {
+    display: none;
+  }
+  .sf-card {
+    padding: 20px;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 12px;
+    background: var(--iso-card-bg);
+  }
+  .sf-input-card {
+    background: var(--sf-card-tint);
+  }
+  .sf-card-head,
+  .sf-result-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+  }
+  .sf-card-title {
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    color: var(--color-ink);
+  }
+  .sf-actions,
+  .sf-copy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .sf-form {
+    margin-top: 12px;
+  }
+  .sf-field-label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .sf-row {
+    display: flex;
+    gap: 10px;
+  }
+  .sf-input {
+    height: 46px;
+    width: 100%;
+    min-width: 0;
+    padding: 0 14px;
+    border: 1px solid var(--color-hairline-soft);
+    border-radius: 10px;
+    background: var(--color-canvas);
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 16px;
+    color: var(--color-ink);
+    box-shadow: var(--shadow-whisper);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .sf-row .sf-input {
+    flex: 1;
+  }
+  :global(:root[data-theme='dark']) .sf-input {
+    border-color: var(--color-hairline);
+  }
+  .sf-input::placeholder {
+    color: var(--color-faint);
+  }
+  .sf-input:focus-visible {
+    border-color: var(--color-link);
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-link) 22%, transparent);
+  }
+  .sf-select {
+    font-family: var(--font-geist), system-ui, sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .sf-submit {
+    height: 46px;
+    flex-shrink: 0;
+    padding: 0 22px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .sf-submit-wide {
+    margin-top: 12px;
+  }
+  .sf-round-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 10px;
+  }
+  .sf-stepper {
+    display: flex;
+    gap: 4px;
+  }
+  .sf-n {
+    text-align: center;
+    padding: 0 4px;
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  .sf-n::-webkit-outer-spin-button,
+  .sf-n::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .sf-step-btn,
+  .sf-key-btn {
+    display: grid;
+    min-width: 40px;
+    height: 46px;
+    flex-shrink: 0;
+    place-content: center;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 10px;
+    background: var(--iso-card-bg);
+    font-size: 18px;
+    color: var(--color-ink);
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .sf-step-btn:hover,
+  .sf-key-btn:hover {
+    border-color: var(--color-mute);
+  }
+  .sf-keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .sf-key-btn {
+    min-width: 44px;
+    height: 36px;
+    font-size: 16px;
+  }
+  .sf-help {
+    margin-top: 10px;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--color-body);
+  }
+  .sf-result-label {
+    font-size: 15px;
+    font-weight: 650;
+    color: var(--color-ink);
+  }
+  .sf-copied {
+    font-size: 12.5px;
+    color: var(--color-body);
+  }
+
+  /* Result panel (HTML from src/lib/sigFigsView.ts) */
+  .sf-result {
+    margin-top: 10px;
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: var(--color-body);
+  }
+  .sf-result :global(.sf-empty) {
+    color: var(--color-body);
+  }
+  .sf-result :global(.sf-error) {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--color-error) 8%, transparent);
+    font-size: 14px;
+    color: var(--sf-red);
+  }
+  .sf-result :global(.sf-answer) {
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: var(--sf-hl);
+  }
+  .sf-result :global(.sf-big) {
+    font-size: 32px;
+    line-height: 1.2;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+  }
+  .sf-result :global(.sf-sub) {
+    margin-top: 2px;
+    font-size: 14px;
+    color: var(--color-body);
+    overflow-wrap: anywhere;
+  }
+  :global(.sf-article .sf-number) {
+    margin-top: 12px;
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 26px;
+    line-height: 1.5;
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+  }
+  :global(.sf-article .sf-number-sm) {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  :global(.sf-article .sf-d) {
+    display: inline-block;
+    min-width: 0.62em;
+    padding: 0 1px;
+    border-radius: 4px;
+    text-align: center;
+  }
+  :global(.sf-article .sf-number .sf-d) {
+    padding: 0 3px;
+    margin: 0 1px;
+  }
+  :global(.sf-article .sf-d-nonzero),
+  :global(.sf-article .sf-d-captive),
+  :global(.sf-article .sf-d-trailing),
+  :global(.sf-article .sf-keep) {
+    background: var(--sf-sig-bg);
+    color: var(--iso-accent-fg);
+    font-weight: 650;
+  }
+  :global(.sf-article .sf-d-leading),
+  :global(.sf-article .sf-d-zero) {
+    color: var(--color-faint);
+  }
+  :global(.sf-article .sf-d-leading) {
+    text-decoration: line-through;
+    text-decoration-color: color-mix(in srgb, var(--color-faint) 70%, transparent);
+  }
+  :global(.sf-article .sf-d-ambiguous) {
+    background: color-mix(in srgb, var(--color-warning) 16%, transparent);
+    color: var(--sf-amber);
+    font-weight: 650;
+    text-decoration: underline wavy color-mix(in srgb, var(--sf-amber) 60%, transparent);
+    text-underline-offset: 4px;
+  }
+  :global(.sf-article .sf-decide) {
+    outline: 2px solid var(--sf-amber);
+    outline-offset: -2px;
+    color: var(--sf-amber);
+    font-weight: 650;
+  }
+  :global(.sf-article .sf-drop) {
+    color: var(--color-faint);
+    text-decoration: line-through;
+  }
+  :global(.sf-article .sf-exp) {
+    color: var(--color-mute);
+  }
+  :global(.sf-article .sf-punct) {
+    color: var(--color-ink);
+  }
+  :global(.sf-article .sf-legend),
+  .sf-legend-inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin-top: 8px;
+    font-size: 12.5px;
+    color: var(--color-body);
+  }
+  :global(.sf-article .sf-legend span),
+  .sf-legend-inline span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  :global(.sf-article .sf-key) {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    text-decoration: none;
+  }
+  :global(.sf-article .sf-key.sf-d-leading),
+  :global(.sf-article .sf-key.sf-drop) {
+    border: 1px dashed var(--color-faint);
+  }
+  .sf-result :global(.sf-facts) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .sf-result :global(.sf-fact) {
+    padding: 8px 12px;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 10px;
+  }
+  .sf-result :global(.sf-fact dt) {
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-mute);
+  }
+  .sf-result :global(.sf-fact dd) {
+    margin-top: 2px;
+    font-size: 15px;
+    font-weight: 550;
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+  }
+  :global(.sf-article .sf-warn-tag) {
+    display: inline-block;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-warning) 16%, transparent);
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 18px;
+    color: var(--sf-amber);
+    vertical-align: 1px;
+  }
+  .sf-result :global(.sf-note) {
+    margin-top: 10px;
+    padding: 8px 12px;
+    border-left: 3px solid var(--color-link);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--color-link) 7%, transparent);
+    font-size: 13.5px;
+    color: var(--color-ink);
+  }
+  .sf-result :global(.sf-note-warn) {
+    border-left-color: var(--color-warning);
+    background: color-mix(in srgb, var(--color-warning) 10%, transparent);
+  }
+  .sf-result :global(.sf-note p + p) {
+    margin-top: 6px;
+  }
+  .sf-result :global(.sf-rule) {
+    margin-top: 12px;
+    font-size: 14px;
+    color: var(--color-ink);
+  }
+  .sf-result :global(.sf-h3) {
+    margin-top: 20px;
+    margin-bottom: 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--iso-card-border);
+    font-size: 15px;
+    font-weight: 650;
+    color: var(--color-ink);
+  }
+  .sf-result :global(.sf-steps) {
+    display: grid;
+    gap: 6px;
+    padding-left: 1.3rem;
+    list-style: decimal;
+    font-size: 14px;
+  }
+  .sf-result :global(.sf-steps strong) {
+    color: var(--color-ink);
+  }
+  .sf-result :global(.sf-calc-steps) {
+    display: grid;
+    gap: 16px;
+  }
+  .sf-result :global(.sf-step-title) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14.5px;
+    font-weight: 650;
+    color: var(--color-ink);
+  }
+  .sf-result :global(.sf-step-n) {
+    display: grid;
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    place-content: center;
+    border-radius: 999px;
+    background: var(--iso-accent-soft);
+    font-size: 12.5px;
+    color: var(--iso-accent-fg);
+  }
+  .sf-result :global(.sf-step-body) {
+    margin-top: 6px;
+    padding-left: 34px;
+    font-size: 13.5px;
+  }
+  .sf-result :global(.sf-step-body > * + *) {
+    margin-top: 6px;
+  }
+  .sf-result :global(.sf-step-body strong) {
+    color: var(--color-ink);
+  }
+  .sf-result :global(.sf-calc-line) {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 15px;
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+  }
+  .sf-result :global(.sf-op) {
+    padding: 0 0.15em;
+    color: var(--color-mute);
+  }
+  .sf-result :global(.sf-sigpart) {
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .sf-result :global(.sf-guard) {
+    color: var(--color-faint);
+  }
+  .sf-result :global(.sf-carried) {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    white-space: nowrap;
+  }
+
+  /* Tables */
+  :global(.sf-article .sf-table-wrap) {
+    overflow-x: auto;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 10px;
+    -webkit-overflow-scrolling: touch;
+  }
+  :global(.sf-article .sf-table) {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+  :global(.sf-article .sf-table th),
+  :global(.sf-article .sf-table td) {
+    padding: 7px 12px;
+    text-align: left;
+    vertical-align: middle;
+  }
+  :global(.sf-article .sf-table thead th) {
+    background: var(--iso-surface);
+    border-bottom: 1px solid var(--iso-card-border);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--color-ink);
+    white-space: nowrap;
+  }
+  :global(.sf-article .sf-table tbody > tr + tr > *) {
+    border-top: 1px solid var(--iso-card-border);
+  }
+  :global(.sf-article .sf-table td) {
+    color: var(--color-body);
+  }
+  :global(.sf-article .sf-table td strong) {
+    color: var(--color-ink);
+  }
+  :global(.sf-article .sf-td-digit) {
+    width: 1%;
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 16px;
+    text-align: center !important;
+    white-space: nowrap;
+  }
+  :global(.sf-article .sf-verdict) {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  :global(.sf-article .sf-v-nonzero),
+  :global(.sf-article .sf-v-captive),
+  :global(.sf-article .sf-v-trailing) {
+    color: var(--sf-green) !important;
+  }
+  :global(.sf-article .sf-v-leading) {
+    color: var(--color-mute) !important;
+  }
+  :global(.sf-article .sf-v-ambiguous) {
+    color: var(--sf-amber) !important;
+  }
+  :global(.sf-article .sf-table-card) {
+    background: var(--iso-card-bg);
+  }
+  :global(.iso-prose) > .sf-table-wrap {
+    margin-top: 14px;
+  }
+  .sf-overbar {
+    text-decoration: overline;
+  }
+  .sf-load,
+  .sf-number-sm.sf-load {
+    text-decoration: none;
+  }
+
+  /* ---------- Article body ---------- */
+  .sf-howto {
+    display: grid;
+    gap: 10px;
+    margin-top: 14px;
+    counter-reset: step;
+  }
+  .sf-howto > li {
+    position: relative;
+    padding-left: 36px;
+    counter-increment: step;
+  }
+  .sf-howto > li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 1px;
+    display: grid;
+    width: 24px;
+    height: 24px;
+    place-content: center;
+    border-radius: 999px;
+    background: var(--iso-accent-soft);
+    font-size: 12.5px;
+    font-weight: 650;
+    color: var(--iso-accent-fg);
+  }
+  .sf-howto strong {
+    color: var(--color-ink);
+    font-weight: 650;
+  }
+  .sf-mini-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 8px;
+  }
+  :global(.iso-prose) > .sf-mini-grid {
+    margin-top: 16px;
+  }
+  .sf-mini {
+    display: grid;
+    gap: 2px;
+    padding: 10px 12px;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 10px;
+    background: var(--iso-card-bg);
+    transition: border-color 0.15s;
+  }
+  .sf-mini:hover {
+    border-color: var(--color-link);
+  }
+  .sf-mini-q {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 13px;
+    color: var(--color-body);
+  }
+  .sf-mini-a {
+    font-size: 18px;
+    font-weight: 650;
+    color: var(--color-ink);
+  }
+  .sf-stack {
+    display: grid;
+    gap: 8px;
+    padding: 14px 16px;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 12px;
+    background: var(--iso-card-bg);
+    font-size: 14.5px;
+  }
+  :global(.iso-prose) > .sf-stack {
+    margin-top: 14px;
+  }
+  .sf-column {
+    margin: 0;
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--color-ink);
+    overflow-x: auto;
+  }
+  .sf-column strong {
+    color: var(--iso-accent-fg);
+  }
+  .sf-example {
+    padding: 16px 18px;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 12px;
+    background: var(--iso-card-bg);
+    font-size: 14.5px;
+    line-height: 1.65;
+  }
+  :global(.iso-prose) > .sf-example {
+    margin-top: 16px;
+  }
+  .sf-example > * + * {
+    margin-top: 10px;
+  }
+  .sf-example-title {
+    font-size: 15.5px;
+    line-height: 22px;
+    font-weight: 650;
+    color: var(--color-ink);
+  }
+  .sf-example-num {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 22px;
+    color: var(--color-ink);
+  }
+  .sf-example-steps {
+    padding-left: 1.3rem;
+    list-style: decimal;
+  }
+  .sf-example-answer {
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--sf-hl);
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .sf-example-text a {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .sf-mistakes {
+    display: grid;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  @media (min-width: 640px) {
+    .sf-mistakes {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .sf-mistakes > li {
+    padding: 14px 16px;
+    border: 1px solid var(--iso-card-border);
+    border-left: 3px solid var(--color-error);
+    border-radius: 10px;
+    background: var(--iso-card-bg);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .sf-mistake-title {
+    margin-bottom: 4px;
+    font-weight: 650;
+    color: var(--color-ink);
+  }
+
+  /* Practice */
+  .sf-practice {
+    display: grid;
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .sf-q {
+    padding: 16px 18px;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 12px;
+    background: var(--iso-card-bg);
+    scroll-margin-top: 80px;
+  }
+  .sf-q-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .sf-q-title {
+    font-size: 15px;
+    font-weight: 650;
+    color: var(--color-ink);
+  }
+  .sf-q-level {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--iso-accent-soft);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--iso-accent-fg);
+  }
+  .sf-q-prompt {
+    margin-top: 8px;
+    font-size: 15px;
+    color: var(--color-ink);
+  }
+  .sf-q-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .sf-q-input {
+    height: 40px;
+    max-width: 260px;
+    font-size: 15px;
+  }
+  .sf-q-input[data-state='ok'] {
+    border-color: var(--sf-green);
+  }
+  .sf-q-input[data-state='bad'] {
+    border-color: var(--sf-red);
+  }
+  .sf-q-check {
+    height: 40px;
+    flex-shrink: 0;
+    padding: 0 16px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .sf-q-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .sf-q-hint {
+    margin-top: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--iso-surface);
+    font-size: 13.5px;
+    color: var(--color-ink);
+  }
+  .sf-q-feedback:not(:empty) {
+    margin-top: 10px;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+  .sf-q-feedback :global(.sf-fb-ok) {
+    font-weight: 600;
+    color: var(--sf-green);
+  }
+  .sf-q-feedback :global(.sf-fb-warn) {
+    font-weight: 600;
+    color: var(--sf-amber);
+  }
+  .sf-q-feedback :global(.sf-fb-bad) {
+    font-weight: 600;
+    color: var(--sf-red);
+  }
+  .sf-q-feedback :global(.sf-fb-explain) {
+    margin-top: 4px;
+    color: var(--color-body);
+  }
+
+  /* FAQ (home page format) */
+  :global(.iso-prose) > .sf-faq {
+    margin-top: 44px;
+  }
+  .sf-faq-list {
+    border: 1px solid var(--iso-card-border);
+    border-radius: 12px;
+    background: var(--iso-card-bg);
+  }
+  .sf-faq-list > details + details {
+    border-top: 1px solid var(--iso-card-border);
+  }
+  .sf-faq.sf-faq h2 {
+    margin-top: 12px;
+    scroll-margin-top: 80px;
+  }
+  .sf-cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  :global(.iso-prose) > .sf-cta {
+    margin-top: 32px;
+  }
+
+  /* ---------- Sidebar ---------- */
+  .sf-checks {
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--color-body);
+  }
+  .sf-checks > li {
+    position: relative;
+    padding-left: 24px;
+  }
+  .sf-checks > li::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 4px;
+    width: 12px;
+    height: 7px;
+    border-left: 2px solid var(--sf-green);
+    border-bottom: 2px solid var(--sf-green);
+    transform: rotate(-45deg);
+  }
+  .sf-quick {
+    display: grid;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .sf-quick-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 10px;
+    background: var(--color-canvas);
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 12.5px;
+    color: var(--color-body);
+    transition: border-color 0.15s;
+  }
+  .sf-quick-row strong {
+    font-family: var(--font-geist), system-ui, sans-serif;
+    font-size: 13px;
+    color: var(--color-ink);
+    white-space: nowrap;
+  }
+  :global(:root[data-theme='dark']) .sf-quick-row {
+    background: var(--color-elevated);
+  }
+  .sf-quick-row:hover {
+    border-color: var(--color-link);
+  }
+
+  /* ---------- Phones ---------- */
+  @media (max-width: 639.98px) {
+    .sf-card {
+      padding: 16px;
+    }
+    .sf-row {
+      flex-direction: column;
+    }
+    .sf-row .sf-input {
+      flex: none;
+    }
+    .sf-submit {
+      width: 100%;
+    }
+    .sf-round-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .sf-round-grid > :first-child {
+      grid-column: 1 / -1;
+    }
+    .sf-result :global(.sf-big) {
+      font-size: 26px;
+    }
+    :global(.sf-article .sf-number) {
+      font-size: 22px;
+    }
+    .sf-result :global(.sf-step-body) {
+      padding-left: 0;
+    }
+    .sf-q-input {
+      max-width: none;
+    }
+  }
+</style>
+
+<script>
+  import { analyze, calculate, checkAnswer, parseNumber, roundToSigFigs, type RoundingMode } from '../../lib/sigFigs';
+  import { calcHtml, countHtml, esc, roundHtml, type Rendered } from '../../lib/sigFigsView';
+
+  type Tab = 'count' | 'round' | 'calculate';
+  const root = document.querySelector<HTMLElement>('[data-sf-root]')!;
+  const examples: { count: string[]; round: [string, number][]; calc: string[] } = JSON.parse(root.dataset.examples!);
+  const defaults: { count: string; round: string; n: number; calc: string } = JSON.parse(root.dataset.defaults!);
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-sf-tab]')];
+  const panel = (t: Tab) => root.querySelector<HTMLElement>(`[data-sf-panel="${t}"]`)!;
+  const valueInput = (t: Tab) => panel(t).querySelector<HTMLInputElement>('[data-sf-value]')!;
+  const nInput = panel('round').querySelector<HTMLInputElement>('[data-sf-n]')!;
+  const modeSelect = panel('round').querySelector<HTMLSelectElement>('[data-sf-mode]')!;
+  const copyText: Record<Tab, string> = { count: '', round: '', calculate: '' };
+  let current: Tab = 'count';
+
+  const clampN = () => {
+    const n = Math.round(Number(nInput.value));
+    return Number.isFinite(n) ? n : NaN;
+  };
+
+  const render = (t: Tab): Rendered => {
+    const v = valueInput(t).value;
+    if (t === 'count') return countHtml(v);
+    if (t === 'round') return roundHtml(v, clampN(), modeSelect.value as RoundingMode);
+    return calcHtml(v);
+  };
+
+  /** Recomputes one panel and keeps the address bar shareable (?tab=&v=&n=). */
+  const run = (t: Tab) => {
+    const r = render(t);
+    panel(t).querySelector<HTMLElement>('[data-sf-result]')!.innerHTML = r.html;
+    copyText[t] = r.copy;
+    syncUrl();
+  };
+
+  const syncUrl = () => {
+    const u = new URL(location.href);
+    u.searchParams.set('tab', current);
+    u.searchParams.set('v', valueInput(current).value.trim());
+    if (current === 'round') {
+      u.searchParams.set('n', nInput.value);
+      if (modeSelect.value !== 'half-up') u.searchParams.set('mode', modeSelect.value);
+      else u.searchParams.delete('mode');
+    } else {
+      u.searchParams.delete('n');
+      u.searchParams.delete('mode');
+    }
+    history.replaceState(null, '', u);
+  };
+
+  const select = (t: Tab, focus = false) => {
+    current = t;
+    for (const b of tabs) {
+      const on = b.dataset.sfTab === t;
+      b.setAttribute('aria-selected', String(on));
+      b.tabIndex = on ? 0 : -1;
+      if (on && focus) b.focus();
+      panel(b.dataset.sfTab as Tab).hidden = !on;
+    }
+    syncUrl();
+  };
+
+  tabs.forEach((b, i) => {
+    b.addEventListener('click', () => select(b.dataset.sfTab as Tab));
+    b.addEventListener('keydown', (e) => {
+      const k = e.key;
+      let j = -1;
+      if (k === 'ArrowRight') j = (i + 1) % tabs.length;
+      else if (k === 'ArrowLeft') j = (i - 1 + tabs.length) % tabs.length;
+      else if (k === 'Home') j = 0;
+      else if (k === 'End') j = tabs.length - 1;
+      if (j === -1) return;
+      e.preventDefault();
+      select(tabs[j].dataset.sfTab as Tab, true);
+    });
+  });
+
+  /** Opens a tab with a value (and precision), then shows the result. */
+  const load = (t: Tab, v: string, n?: number, scroll = false) => {
+    select(t);
+    valueInput(t).value = v;
+    if (t === 'round' && n) nInput.value = String(n);
+    run(t);
+    if (scroll) root.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
+  };
+
+  // Live results while typing in Count and Round; Calculate waits for Enter or the button,
+  // so half-typed expressions don't flash errors.
+  const timers: Partial<Record<Tab, number>> = {};
+  const live = (t: Tab) => {
+    clearTimeout(timers[t]);
+    timers[t] = window.setTimeout(() => run(t), 150);
+  };
+  (['count', 'round', 'calculate'] as Tab[]).forEach((t) => {
+    const p = panel(t);
+    p.querySelector('form')!.addEventListener('submit', (e) => {
+      e.preventDefault();
+      clearTimeout(timers[t]);
+      run(t);
+    });
+    if (t !== 'calculate') valueInput(t).addEventListener('input', () => live(t));
+
+    let exampleIndex = 0;
+    p.querySelector('[data-sf-example]')!.addEventListener('click', () => {
+      if (t === 'round') {
+        const list = examples.round;
+        if (list[exampleIndex % list.length][0] === valueInput(t).value.trim()) exampleIndex++;
+        const [v, n] = list[exampleIndex++ % list.length];
+        load(t, v, n);
+      } else {
+        const list = t === 'count' ? examples.count : examples.calc;
+        if (list[exampleIndex % list.length] === valueInput(t).value.trim()) exampleIndex++;
+        load(t, list[exampleIndex++ % list.length]);
+      }
+    });
+    p.querySelector('[data-sf-reset]')!.addEventListener('click', () => {
+      valueInput(t).value = '';
+      if (t === 'round') {
+        nInput.value = String(defaults.n);
+        modeSelect.value = 'half-up';
+      }
+      run(t);
+      valueInput(t).focus();
+    });
+
+    const status = p.querySelector<HTMLElement>('[data-sf-copied]')!;
+    let flashTimer: number | undefined;
+    const flash = (msg: string) => {
+      status.textContent = msg;
+      clearTimeout(flashTimer);
+      flashTimer = window.setTimeout(() => (status.textContent = ''), 2500);
+    };
+    p.querySelector('[data-sf-copy]')!.addEventListener('click', async () => {
+      if (!copyText[t]) return flash('Nothing to copy yet');
+      try {
+        await navigator.clipboard.writeText(copyText[t]);
+        flash('Copied');
+      } catch {
+        flash('Select the result to copy it');
+      }
+    });
+  });
+
+  nInput.addEventListener('input', () => live('round'));
+  modeSelect.addEventListener('change', () => run('round'));
+  panel('round').querySelectorAll<HTMLButtonElement>('[data-sf-step]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const n = Number.isFinite(clampN()) ? clampN() : 3;
+      nInput.value = String(Math.min(30, Math.max(1, n + Number(b.dataset.sfStep))));
+      run('round');
+    }),
+  );
+
+  // Operator keys insert at the cursor (handy on phones, where × and ÷ are hard to type).
+  const calcInput = valueInput('calculate');
+  panel('calculate').querySelectorAll<HTMLButtonElement>('[data-sf-insert]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const k = b.dataset.sfInsert!;
+      const text = k === '(' || k === ')' ? k : ` ${k} `;
+      const s = calcInput.selectionStart ?? calcInput.value.length;
+      const e = calcInput.selectionEnd ?? s;
+      calcInput.setRangeText(text, s, e, 'end');
+      calcInput.focus();
+    }),
+  );
+
+  // Links in the article and sidebar open the calculator without a reload.
+  document.querySelectorAll<HTMLAnchorElement>('[data-sf-load-tab]').forEach((a) =>
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      load(a.dataset.sfLoadTab as Tab, a.dataset.sfLoadValue!, a.dataset.sfLoadN ? Number(a.dataset.sfLoadN) : undefined, true);
+    }),
+  );
+
+  // Start from ?tab=&v=&n=&mode= when present (shared links).
+  const params = new URL(location.href).searchParams;
+  const startTab = params.get('tab');
+  if (startTab === 'count' || startTab === 'round' || startTab === 'calculate') {
+    if (params.get('mode') === 'half-even') modeSelect.value = 'half-even';
+    const n = Number(params.get('n'));
+    load(startTab, params.get('v') ?? '', Number.isInteger(n) && n > 0 ? n : undefined);
+  } else {
+    // Static HTML already shows the defaults; just remember what to copy.
+    (['count', 'round', 'calculate'] as Tab[]).forEach((t) => (copyText[t] = render(t).copy));
+  }
+
+  /* ---------- Practice questions ---------- */
+  document.querySelectorAll<HTMLFormElement>('[data-sf-q]').forEach((q) => {
+    const kind = q.dataset.sfQ as Tab;
+    const value = q.dataset.value!;
+    const n = Number(q.dataset.n);
+    const input = q.querySelector<HTMLInputElement>('.sf-q-input')!;
+    const feedback = q.querySelector<HTMLElement>('[data-sf-feedback]')!;
+    const hint = q.querySelector<HTMLElement>('[data-sf-hint-text]')!;
+    const parsed = parseNumber(value);
+
+    // Expected answer, recomputed by the same engine as the calculator.
+    let expectedText = '';
+    let explain = '';
+    let expectedCount: number | null = null;
+    let expectedDec: ReturnType<typeof roundToSigFigs>['dec'] = null;
+    if (kind === 'count' && parsed.ok) {
+      const a = analyze(parsed);
+      expectedCount = a.sigFigs;
+      expectedText = String(a.sigFigs);
+      explain = `${value} has ${a.sigFigs} significant figures.`;
+    } else if (kind === 'round' && parsed.ok) {
+      const r = roundToSigFigs(analyze(parsed), n);
+      expectedDec = r.dec;
+      expectedText = r.formatted.primary;
+      explain = `${value} rounded to ${n} significant figures is ${r.formatted.primary}${r.formatted.primaryIsScientific && r.formatted.standardUsable ? ` (${r.formatted.standard} in standard form)` : ''}.`;
+    } else if (kind === 'calculate') {
+      const r = calculate(value);
+      if (r.ok) {
+        expectedDec = r.rounded;
+        expectedText = r.formatted.primary;
+        explain =
+          r.rule === 'sum'
+            ? `Exact result rounded to the last place every number reaches: ${r.formatted.primary}.`
+            : `Exact result rounded to the fewest significant figures of any factor: ${r.formatted.primary}.`;
+      }
+    }
+
+    const show = (cls: string, msg: string, extra = '') => {
+      feedback.innerHTML = `<p class="${cls}">${esc(msg)}</p>${extra ? `<p class="sf-fb-explain">${esc(extra)}</p>` : ''}`;
+    };
+
+    q.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const typed = input.value.trim();
+      if (!typed) return show('sf-fb-bad', 'Type an answer first.');
+      if (kind === 'count') {
+        if (!/^\d+$/.test(typed)) return show('sf-fb-bad', 'Answer with a whole number of significant figures.');
+        const ok = Number(typed) === expectedCount;
+        input.dataset.state = ok ? 'ok' : 'bad';
+        return ok ? show('sf-fb-ok', 'Correct!', explain) : show('sf-fb-bad', 'Not quite. Check each zero: is it leading, captive or trailing?');
+      }
+      if (!expectedDec) return;
+      const result = checkAnswer(typed, expectedDec);
+      input.dataset.state = result === 'correct' ? 'ok' : 'bad';
+      if (result === 'correct') show('sf-fb-ok', 'Correct! Right value and right number of significant figures.', explain);
+      else if (result === 'wrong-precision') show('sf-fb-warn', `The value is right, but it should show ${expectedDec.int.toString().length} significant figures.`, 'Check for missing or extra zeros. If placeholder zeros make the count unclear, use scientific notation.');
+      else if (result === 'invalid') show('sf-fb-bad', 'That isn’t a number the checker can read. Try a form like 4.7 or 4.57e4.');
+      else show('sf-fb-bad', kind === 'round' ? 'Not quite. Check which digit decides the rounding.' : 'Not quite. Check which rule applies (decimal places or significant figures).');
+    });
+    q.querySelector('[data-sf-hint]')!.addEventListener('click', () => (hint.hidden = !hint.hidden));
+    q.querySelector('[data-sf-reveal]')!.addEventListener('click', () => {
+      input.value = expectedText.replace(' × 10', ' × 10^').replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+$/, (s) => [...s].map((c) => '-0123456789'['⁻⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)]).join(''));
+      q.requestSubmit();
+    });
+  });
+</script>

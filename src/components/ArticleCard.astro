@@ -1,7 +1,7 @@
 ---
 /**
  * One article card: coloured tile, title, topic and date, blurb, author and a "Read the article"
- * footer. Renders the <li>, so lists put it straight in a <ul>. Used on /articles and the home page.
+ * footer (or another call to action, e.g. "Open the tool"). Renders the <li>, so lists put it straight in a <ul>. Used on /articles and the home page.
  * `searchText` adds the text the /articles search filters on.
  */
 import Spell from './Spell.astro';
@@ -13,8 +13,10 @@ import { hubElement, hubPath } from '../lib/isotopes';
 interface Props {
   article: Article;
   searchText?: string;
+  /** Footer link text (default "Read the article"). */
+  cta?: string;
 }
-const { article: a, searchText } = Astro.props;
+const { article: a, searchText, cta = 'Read the article' } = Astro.props;
 
 /**
  * Card tile: isotope guides show their element (number and symbol, category colour);
@@ -55,7 +57,7 @@ const tile = a.tile ?? tileFor(a.href);
   <div class="ax-foot">
     <span class="ax-author">@{a.author}</span>
     <span class="ax-read" aria-hidden="true">
-      Read the article <span class="ax-arrow">→</span>
+      {cta} <span class="ax-arrow">→</span>
     </span>
   </div>
 </li>

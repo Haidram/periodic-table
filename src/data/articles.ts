@@ -147,6 +147,15 @@ export const ARTICLES: Article[] = [
     tile: { small: '39 vs 70', big: 'Y/Yb', color: '#16a34a' },
   },
   {
+    href: '/tools/significant-figures-calculator',
+    title: 'Significant Figures Calculator',
+    blurb: 'Count significant figures, round to any precision, and add, subtract, multiply or divide with the correct sig fig rules, with every digit explained.',
+    tag: 'Chemistry calculator',
+    published: '2026-12-16',
+    author: 'Siddiqui Saahab',
+    tile: { small: '0.004500', big: '4 SF', color: '#0070f3' },
+  },
+  {
     href: '/tools/chemical-equation-balancer',
     title: 'Chemical Equation Balancer',
     blurb: 'Balance any chemical equation, including ionic and redox equations, with every step of the math and an atom-by-atom check.',

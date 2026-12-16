@@ -146,6 +146,7 @@ const quick = ['N2 + H2 -> NH3', 'C6H12O6 + O2 -> CO2 + H2O', 'Pb(NO3)2 -> PbO +
 
 const related = [
   { href: url('/articles/molar-mass-calculator'), title: 'Molar Mass Calculator' },
+  { href: url('/tools/significant-figures-calculator'), title: 'Significant Figures Calculator' },
   { href: url('/articles/element-charges'), title: 'Charges of the Elements: Ion Charge Chart' },
   { href: url('/tools'), title: 'All chemistry tools' },
   { href: url('/elements'), title: 'All 118 elements' },
@@ -303,9 +304,9 @@ const jsonLd = [
         </p>
         <p id="eb-help" class="eb-help">
           Separate reactants and products with <code>-&gt;</code>, <code>=</code> or <code>→</code> and substances with
-          <code>+</code>. Any capitalization works: <code>fe + o2 -&gt; fe2o3</code> is read as Fe + O₂ → Fe₂O₃, and if a formula
+          {' '}<code>+</code>. Any capitalization works: <code>fe + o2 -&gt; fe2o3</code> is read as Fe + O₂ → Fe₂O₃, and if a formula
           could mean two substances (Co or CO), you choose. Write charges after a caret:
-          <code>Fe^3+</code>, <code>SO4^2-</code>, <code>e^-</code>. <a href="#typing">More input tips</a>
+          {' '}<code>Fe^3+</code>, <code>SO4^2-</code>, <code>e^-</code>. <a href="#typing">More input tips</a>
         </p>
       </div>
     </section>
@@ -314,7 +315,7 @@ const jsonLd = [
   <h2 id="what">What does it mean to balance a chemical equation?</h2>
   <p>
     A chemical equation shows what happens in a reaction: the <strong>reactants</strong> on the left turn into the
-    <strong>products</strong> on the right. The <strong>law of conservation of mass</strong> says atoms are never created
+    {' '}<strong>products</strong> on the right. The <strong>law of conservation of mass</strong> says atoms are never created
     or destroyed in a reaction, only rearranged. So a correct equation must have the same number of atoms of each element on
     both sides. Balancing an equation means choosing <strong>coefficients</strong>, the whole numbers written in front of
     each formula, so that every element matches.
