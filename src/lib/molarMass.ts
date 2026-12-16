@@ -1,5 +1,5 @@
 /**
- * Molar mass from a chemical formula. Shared by the molar mass calculator page
+ * Molar mass from a chemical formula (parsed by ./formula.ts). Shared by the molar mass calculator page
  * (server-rendered worked examples) and its client script (live results).
  *
  * Accepts element symbols with counts (H2SO4), brackets of any depth
@@ -9,6 +9,10 @@
  */
 
 import { spell } from './units';
+import { MAX_FORMULA_LENGTH, parseFormula, prettyFormula } from './formula';
+import { interpretFormula } from './caseCorrection';
+
+export { prettyFormula };
 
 /** Symbol → [name, standard atomic weight in g/mol]. */
 export type MassTable = Record<string, [name: string, mass: number]>;
@@ -26,138 +30,31 @@ export interface Row {
 
 export type Result = { ok: true; formula: string; total: number; rows: Row[] } | { ok: false; error: string };
 
-const SUB_DIGITS = '₀₁₂₃₄₅₆₇₈₉';
-const MAX_LENGTH = 120;
+const MAX_LENGTH = MAX_FORMULA_LENGTH;
 
 export function molarMass(input: string, table: MassTable): Result {
-  const src = [...input.trim()]
-    .map((c) => {
-      const i = SUB_DIGITS.indexOf(c);
-      return i >= 0 ? String(i) : c;
-    })
-    .join('')
-    .replace(/\s+/g, '');
-  if (!src) return { ok: false, error: 'Type a chemical formula, such as H2SO4.' };
-  if (src.length > MAX_LENGTH) return { ok: false, error: `That formula is too long (over ${MAX_LENGTH} characters).` };
-
-  let i = 0;
-  const fail = (error: string): never => {
-    throw new Error(error);
-  };
-  const readInt = () => {
-    const m = /^\d+/.exec(src.slice(i));
-    if (!m) return null;
-    i += m[0].length;
-    const n = Number(m[0]);
-    if (n === 0) fail('A count of 0 is not allowed.');
-    return n;
-  };
-
-  /** Parses up to a closing bracket (or the end of a part) and returns atom counts. */
-  const group = (close: string | null): Map<string, number> => {
-    const counts = new Map<string, number>();
-    const add = (sym: string, n: number) => counts.set(sym, (counts.get(sym) ?? 0) + n);
-    while (i < src.length) {
-      const c = src[i];
-      if (c === close) return counts;
-      if (c === '(' || c === '[') {
-        i++;
-        const inner = group(c === '(' ? ')' : ']');
-        if (i >= src.length) fail(`Missing a closing "${c === '(' ? ')' : ']'}".`);
-        i++;
-        const n = readInt() ?? 1;
-        inner.forEach((v, k) => add(k, v * n));
-      } else if (/[A-Z]/.test(c)) {
-        const sym = /^[A-Z][a-z]?/.exec(src.slice(i))![0];
-        if (!table[sym]) fail(`Unknown element "${sym}". Check the capitals: Co is cobalt, but CO is carbon and oxygen.`);
-        i += sym.length;
-        add(sym, readInt() ?? 1);
-      } else if (/[a-z]/.test(c)) {
-        fail(`"${c}" should be a capital letter. Element symbols start with a capital, e.g. Na, not na.`);
-      } else if (c === ')' || c === ']') {
-        fail(`There is a "${c}" without a matching opening bracket.`);
-      } else if (/[·•*.]/.test(c) && close === null) {
-        return counts;
-      } else if (/\d/.test(c)) {
-        fail('A number must follow an element or a closing bracket, e.g. H2O or (OH)2.');
-      } else {
-        fail(`"${c}" is not allowed in a formula.`);
-      }
-    }
-    if (close) fail(`Missing a closing "${close}".`);
-    return counts;
-  };
-
-  try {
-    const totals = new Map<string, number>();
-    for (;;) {
-      const coeff = readInt() ?? 1;
-      const part = group(null);
-      if (part.size === 0) fail('Each part of the formula needs at least one element.');
-      part.forEach((v, k) => totals.set(k, (totals.get(k) ?? 0) + v * coeff));
-      if (i >= src.length) break;
-      i++; // the · * . separator
-      if (i >= src.length) fail('The formula ends with a separator. Add the next part, e.g. CuSO4·5H2O.');
-    }
-    const rows = [...totals].map(([symbol, atoms]) => {
-      const [name, mass] = table[symbol];
-      return { symbol, name, atoms, mass, subtotal: mass * atoms, percent: 0 };
-    });
-    const total = rows.reduce((s, r) => s + r.subtotal, 0);
-    rows.forEach((r) => (r.percent = (r.subtotal / total) * 100));
-    return { ok: true, formula: src, total, rows };
-  } catch (e) {
-    return { ok: false, error: (e as Error).message };
-  }
+  const parsed = parseFormula(input, (sym) => Object.hasOwn(table, sym));
+  if (!parsed.ok) return parsed;
+  const rows = [...parsed.counts].map(([symbol, atoms]) => {
+    const [name, mass] = table[symbol];
+    return { symbol, name, atoms, mass, subtotal: mass * atoms, percent: 0 };
+  });
+  const total = rows.reduce((s, r) => s + r.subtotal, 0);
+  rows.forEach((r) => (r.percent = (r.subtotal / total) * 100));
+  return { ok: true, formula: parsed.formula, total, rows };
 }
 
 /**
  * For a formula that fails only because of its capitals, the closest valid
- * re-capitalisations, best first: "h2so4" → ["H2SO4"], "co2" → ["Co2", "CO2"],
- * "NACL" → ["NaCl"]. Each run of letters is split into element symbols in every
- * possible way; candidates that change the fewest letters come first, and only
- * ones that the calculator accepts are returned.
+ * re-capitalisations, best first: "h2so4" → ["H2SO4"], "co2" → ["CO2", "Co2"],
+ * "NACL" → ["NaCl"]. Candidates come from interpretFormula (./caseCorrection.ts),
+ * fewest changed letters first; common compounds are then moved to the front.
  */
 export function suggestions(input: string, table: MassTable, max = 3): string[] {
   const text = input.trim();
   if (!text || text.length > MAX_LENGTH || molarMass(text, table).ok) return [];
-  const lower = new Map(Object.keys(table).map((s) => [s.toLowerCase(), s]));
-  type Option = { text: string; cost: number };
-  const changed = (a: string, b: string) => [...a].reduce((n, c, i) => n + (c === b[i] ? 0 : 1), 0);
-
-  /** Every way to write one run of letters as element symbols, cheapest first. */
-  const splitRun = (run: string): Option[] => {
-    const memo = new Map<number, Option[]>();
-    const from = (i: number): Option[] => {
-      if (i === run.length) return [{ text: '', cost: 0 }];
-      if (memo.has(i)) return memo.get(i)!;
-      const out: Option[] = [];
-      for (const len of [1, 2]) {
-        if (i + len > run.length) continue;
-        const sym = lower.get(run.slice(i, i + len).toLowerCase());
-        if (!sym) continue;
-        const cost = changed(run.slice(i, i + len), sym);
-        for (const rest of from(i + len)) out.push({ text: sym + rest.text, cost: cost + rest.cost });
-      }
-      out.sort((a, b) => a.cost - b.cost);
-      memo.set(i, out.slice(0, max * 2));
-      return memo.get(i)!;
-    };
-    return from(0);
-  };
-
-  // Combine the runs (and the text between them), keeping the cheapest few.
-  let beam: Option[] = [{ text: '', cost: 0 }];
-  for (const part of text.split(/([A-Za-z]+)/)) {
-    if (!part) continue;
-    const options = /^[A-Za-z]+$/.test(part) ? splitRun(part) : [{ text: part, cost: 0 }];
-    if (!options.length) return [];
-    beam = beam
-      .flatMap((b) => options.map((o) => ({ text: b.text + o.text, cost: b.cost + o.cost })))
-      .sort((a, b) => a.cost - b.cost)
-      .slice(0, max * 4);
-  }
-  const valid = [...new Set(beam.filter((b) => b.text !== text && molarMass(b.text, table).ok).map((b) => b.text))];
+  // Every valid capitalization, fewest changed letters first (shared with the equation balancer).
+  const valid = interpretFormula(text, (sym) => Object.hasOwn(table, sym)).options.filter((o) => o !== text);
   // Well-known compounds win ties of intent, e.g. "co2" is far more likely CO₂ than Co₂.
   const common = (s: string) => (COMMON.has(s.replace(/\s+/g, '')) ? 0 : 1);
   return valid.sort((a, b) => common(a) - common(b)).slice(0, max);
@@ -281,8 +178,3 @@ function fixFormHtml(formula: string, current: string | null): string {
 
 /** Same as compoundNames.normalizeFormula; kept here so the worker-facing value matches the list's keys. */
 const normalizeForKey = (s: string) => s.replace(/\s+/g, '').replace(/[*.•]/g, '·');
-
-const SUB = (d: string) => [...d].map((c) => SUB_DIGITS[Number(c)]).join('');
-
-/** H2SO4 → H₂SO₄, CuSO4·5H2O → CuSO₄·5H₂O (leading coefficients stay full size). */
-export const prettyFormula = (f: string) => f.replace(/[*.•]/g, '·').replace(/([A-Za-z)\]])(\d+)/g, (_, a: string, d: string) => a + SUB(d));

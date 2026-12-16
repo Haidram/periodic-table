@@ -1,0 +1,51 @@
+---
+/**
+ * Hub for the interactive chemistry tools, so the tools' breadcrumbs
+ * (Home › Tools › …) lead somewhere. Lists every tool with a short blurb.
+ */
+import InfoPage from '../layouts/InfoPage.astro';
+import { url } from '../lib/elements';
+
+const tools = [
+  {
+    href: '/tools/chemical-equation-balancer',
+    title: 'Chemical Equation Balancer',
+    blurb: 'Balance any equation, including ionic and redox equations, with step-by-step matrix working, an atom-by-atom check and practice problems.',
+  },
+  {
+    href: '/articles/molar-mass-calculator',
+    title: 'Molar Mass Calculator',
+    blurb: 'Find the molar mass of any formula in g/mol, with each element’s share of the total.',
+  },
+  {
+    href: '/articles/element-charges',
+    title: 'Ion Charge Chart',
+    blurb: 'The common ion charge of every element, for writing correct formulas before you balance.',
+  },
+];
+---
+
+<InfoPage
+  title="Chemistry Tools"
+  heading="Free Chemistry Tools"
+  eyebrow="Tools"
+  description="Free calculators for high school and AP Chemistry: balance chemical equations, find molar masses and look up ion charges, all with the working shown."
+  pageType="CollectionPage"
+>
+  <ul class="not-prose grid gap-3 sm:grid-cols-2" style="list-style:none;padding:0">
+    {
+      tools.map((t) => (
+        <li>
+          <a href={url(t.href)} class="block h-full rounded-md border border-hairline bg-elevated p-5 no-underline transition-colors hover:bg-hairline-soft" style="text-decoration:none">
+            <span class="text-lg font-semibold text-ink">{t.title}</span>
+            <span class="mt-1 block text-sm text-body">{t.blurb}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  <p>
+    Every tool shows its working, so you can learn the method as well as check the answer. For element data, use the
+    <a href={url('/#table')}>interactive periodic table</a> or browse <a href={url('/elements')}>all 118 elements</a>.
+  </p>
+</InfoPage>

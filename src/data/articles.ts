@@ -147,6 +147,15 @@ export const ARTICLES: Article[] = [
     tile: { small: '39 vs 70', big: 'Y/Yb', color: '#16a34a' },
   },
   {
+    href: '/tools/chemical-equation-balancer',
+    title: 'Chemical Equation Balancer',
+    blurb: 'Balance any chemical equation, including ionic and redox equations, with every step of the math and an atom-by-atom check.',
+    tag: 'Chemistry calculator',
+    published: '2026-12-16',
+    author: 'Siddiqui Saahab',
+    tile: { small: 'a + b → c', big: '⇌', color: '#16a34a' },
+  },
+  {
     href: '/articles/molar-mass-calculator',
     title: 'Molar Mass Calculator',
     blurb: 'Type any chemical formula, such as H2SO4 or CuSO4·5H2O, and get its molar mass in g/mol with every step shown.',

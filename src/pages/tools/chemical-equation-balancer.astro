@@ -1,0 +1,1723 @@
+---
+/**
+ * Tool + article: chemical equation balancer.
+ * The balancing is done in the browser by src/lib/equationBalancer.ts (exact
+ * rational null-space calculation, no eval, no network). The same code renders
+ * the default result and every worked example below at build time, so the
+ * numbers on the page always match what the tool computes.
+ *
+ * Equations are shareable as ?eq=…; the canonical tag (Layout.astro) uses the
+ * path only, so every ?eq= copy points search engines back to this page.
+ *
+ * Written in American English for US high school and AP Chemistry students.
+ * Uses the same three-column article shell as the molar mass calculator.
+ */
+import IsotopeArticleLayout from '../../components/isotopes/article/IsotopeArticleLayout.astro';
+import RelatedLinks from '../../components/isotopes/article/RelatedLinks.astro';
+import { SITE, elements, slugOf, url } from '../../lib/elements';
+import { spell } from '../../lib/units';
+import { balance, displayHtml, equationHtml, parseEquation, rowEquation, type BalanceResult } from '../../lib/equationBalancer';
+import { chooseHtml, previewHtml, resultHtml } from '../../lib/equationBalancerView';
+import { balanceInput } from '../../lib/equationCase';
+import { ARTICLES } from '../../data/articles';
+
+const PATH = '/tools/chemical-equation-balancer';
+const titleTag = 'Chemical Equation Balancer – Free, With Step-by-Step Solutions';
+const description =
+  'Balance any chemical equation instantly, including ionic and redox equations. See every step of the matrix method and an atom-by-atom check. Free for high school and AP Chemistry.';
+const heading = 'Chemical Equation Balancer';
+const article = ARTICLES.find((a) => a.href === PATH)!;
+const published = article.published;
+const updated = article.updated ?? published;
+const author = article.author;
+const publishedLabel = new Date(published).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
+/** Symbol → [US name, element page URL]; sent to the page script too. */
+const elementInfo: Record<string, [string, string]> = Object.fromEntries(elements.map((e) => [e.symbol, [spell(e.name, 'us'), url(`/elements/${slugOf(e)}`)]]));
+const symbols = new Set(Object.keys(elementInfo));
+const isElement = (s: string) => symbols.has(s);
+const view = { names: Object.fromEntries(Object.entries(elementInfo).map(([s, [n]]) => [s, n])), elementHref: (s: string) => elementInfo[s]?.[1] ?? '#' };
+const elHref = (s: string) => elementInfo[s][1];
+
+const solve = (eq: string) => {
+  const r = balance(eq, isElement);
+  if (r.status !== 'balanced') throw new Error(`Page example does not balance: ${eq}`);
+  return r;
+};
+const toolLink = (eq: string) => `${url(PATH)}?eq=${encodeURIComponent(eq)}#balancer`;
+
+const DEFAULT = 'C3H8 + O2 -> CO2 + H2O';
+const EXAMPLES = [
+  'H2 + O2 -> H2O',
+  'Fe + O2 -> Fe2O3',
+  'Al + HCl -> AlCl3 + H2',
+  'Cu + HNO3 -> Cu(NO3)2 + NO + H2O',
+  'Ca3(PO4)2 + SiO2 + C -> CaSiO3 + P4 + CO',
+  'MnO4^- + Fe^2+ + H^+ -> Mn^2+ + Fe^3+ + H2O',
+  'K4[Fe(CN)6] + KMnO4 + H2SO4 -> KHSO4 + Fe2(SO4)3 + MnSO4 + HNO3 + CO2 + H2O',
+];
+const chip = (eq: string) => equationHtml((parseEquation(eq, isElement) as { species: Parameters<typeof equationHtml>[0] }).species);
+const initial = balanceInput(DEFAULT, isElement);
+const initialResult: BalanceResult | null = initial.result;
+
+/* ---------- Worked examples, computed by the balancer ---------- */
+const propane = solve('C3H8 + O2 -> CO2 + H2O');
+const iron = solve('Fe + O2 -> Fe2O3');
+const copper = solve('Cu + HNO3 -> Cu(NO3)2 + NO + H2O');
+const permanganate = solve('MnO4^- + Fe^2+ + H^+ -> Mn^2+ + Fe^3+ + H2O');
+const eqs = (r: ReturnType<typeof solve>) => r.rows.map((row) => ({ row, text: rowEquation(r, row, r.steps.variables) }));
+const varHtml = (s: string) => s.replace(/[a-z]/g, '<var>$&</var>');
+
+/* ---------- Practice problems ---------- */
+const PRACTICE = [
+  { eq: 'Na + Cl2 -> NaCl', level: 'Warm-up', hint: 'Chlorine comes in pairs (Cl₂), so you need an even number of NaCl.' },
+  { eq: 'N2 + H2 -> NH3', level: 'Warm-up', hint: 'Start with nitrogen: 2 N on the left means 2 NH₃ on the right. Then count hydrogen.' },
+  { eq: 'CH4 + O2 -> CO2 + H2O', level: 'Combustion', hint: 'Balance C, then H, and leave O for last because O₂ is an element by itself.' },
+  { eq: 'Al + O2 -> Al2O3', level: 'Synthesis', hint: 'Oxygen is 2 on the left and 3 on the right. The least common multiple of 2 and 3 is 6.' },
+  { eq: 'KClO3 -> KCl + O2', level: 'Decomposition', hint: 'Get an even number of O atoms on the left first: try 2 KClO₃.' },
+  { eq: 'C2H6 + O2 -> CO2 + H2O', level: 'Combustion', hint: 'You will get 7/2 O₂. Double every coefficient to clear the fraction.' },
+  { eq: 'Ca(OH)2 + H3PO4 -> Ca3(PO4)2 + H2O', level: 'Neutralization', hint: 'Treat PO₄ as one unit, since it appears unchanged on both sides.' },
+  { eq: 'Cu + HNO3 -> Cu(NO3)2 + NO + H2O', level: 'AP challenge', hint: 'Inspection is hard here. Set up the algebra (or check it with the tool after you try).' },
+].map((p, i) => {
+  const r = solve(p.eq);
+  return { ...p, id: `practice-${i + 1}`, species: r.species, answer: r.coefficients.join(',') };
+});
+
+/* ---------- FAQ ---------- */
+const faqs = [
+  {
+    q: 'Why do chemical equations have to be balanced?',
+    a: 'Because of the law of conservation of mass: atoms are not created or destroyed in a chemical reaction, only rearranged. A balanced equation has the same number of atoms of each element on both sides, and for ionic equations, the same total charge.',
+  },
+  {
+    q: 'Can I change the subscripts to balance an equation?',
+    a: 'No. Subscripts are part of the formula and define the substance. Changing H₂O to H₂O₂ turns water into hydrogen peroxide. Only change the coefficients in front of each formula.',
+  },
+  {
+    q: 'What does it mean if the balancer says an equation can’t be balanced?',
+    a: 'It means no set of positive whole-number coefficients makes every element match. Usually one formula is wrong (a typo or a wrong subscript from a charge mistake), a product is missing, or a substance is on the wrong side of the arrow. The tool tells you which element or substance causes the problem.',
+  },
+  {
+    q: 'Why does it say there is more than one answer?',
+    a: 'Some equations hide two separate reactions. For example, H₂ + O₂ → H₂O + H₂O₂ can make any mix of water and peroxide, so infinitely many coefficient sets balance it. The tool shows one valid set and explains the independent solutions.',
+  },
+  {
+    q: 'Are fractional coefficients allowed?',
+    a: 'In a standard balanced equation, no: use the smallest whole numbers. You will sometimes see fractions such as ½ O₂ in thermochemical equations (for example, when writing a formation reaction for exactly 1 mole of product), but on most tests, multiply through to clear them.',
+  },
+  {
+    q: 'How do I balance a redox reaction in acidic or basic solution?',
+    a: 'Use the half-reaction method: split it into oxidation and reduction, balance atoms other than O and H, add H₂O for oxygen, H⁺ for hydrogen, then electrons for charge. In basic solution, add OH⁻ to both sides to cancel the H⁺. You can check each half-reaction here by typing the H⁺, H₂O and e⁻ terms, e.g. Cr2O7^2- + H^+ + e^- -> Cr^3+ + H2O.',
+  },
+  {
+    q: 'Do I have to use capital letters?',
+    a: 'No. If you type h2 + o2 -> h2o, the balancer reads it as H₂ + O₂ → H₂O and marks the corrected formulas. A formula that is already valid stays exactly as you typed it, so CO (carbon monoxide) is never changed to Co (cobalt). When lowercase letters could mean different substances, the balancer keeps only the readings whose atoms balance, and asks you to choose if more than one is left.',
+  },
+  {
+    q: 'Do state symbols like (aq) or (g) change the answer?',
+    a: 'No. State symbols tell you the physical state but do not affect the atom count. The balancer keeps them in the answer and ignores them for the math.',
+  },
+  {
+    q: 'Is it okay to use this tool for homework?',
+    a: 'Use it to check your work and to see where you went wrong. On a test you will need to balance equations by hand, so try the practice problems first and compare your steps with the solution.',
+  },
+];
+
+const toc = [
+  { id: 'balancer', label: 'Balancer' },
+  { id: 'what', label: 'What balancing means' },
+  { id: 'inspection', label: 'Balancing by inspection' },
+  { id: 'algebra', label: 'The algebraic method' },
+  { id: 'examples', label: 'Worked examples' },
+  { id: 'mistakes', label: 'Common mistakes' },
+  { id: 'practice', label: 'Practice problems' },
+  { id: 'typing', label: 'How to type equations' },
+  { id: 'faq-title', label: 'FAQ' },
+];
+
+const takeaways = [
+  'A balanced equation has the same number of atoms of each element on both sides.',
+  'Change only coefficients, never subscripts.',
+  'Use the smallest whole-number coefficients.',
+  'Ionic equations must balance charge, too.',
+];
+
+const quick = ['N2 + H2 -> NH3', 'C6H12O6 + O2 -> CO2 + H2O', 'Pb(NO3)2 -> PbO + NO2 + O2', 'Cr2O7^2- + H^+ + e^- -> Cr^3+ + H2O'];
+
+const related = [
+  { href: url('/articles/molar-mass-calculator'), title: 'Molar Mass Calculator' },
+  { href: url('/articles/element-charges'), title: 'Charges of the Elements: Ion Charge Chart' },
+  { href: url('/tools'), title: 'All chemistry tools' },
+  { href: url('/elements'), title: 'All 118 elements' },
+  { href: url('/#table'), title: 'Interactive periodic table' },
+];
+
+const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
+const toolsUrl = new URL(url('/tools'), Astro.site).href;
+const strip = (s: string) => s.replace(/<[^>]+>/g, '');
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: heading,
+    url: pageUrl,
+    description,
+    applicationCategory: 'EducationalApplication',
+    applicationSubCategory: 'Chemistry calculator',
+    operatingSystem: 'Any',
+    browserRequirements: 'Requires JavaScript',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    featureList: [
+      'Balances equations with exact fractions (matrix null space)',
+      'All 118 elements, nested parentheses and brackets, hydrates',
+      'Ionic and redox equations with charges and electrons',
+      'Step-by-step solution and atom-by-atom check',
+      'Interactive practice problems',
+    ],
+    educationalLevel: 'High school, AP Chemistry',
+    audience: { '@type': 'EducationalAudience', educationalRole: 'student' },
+    datePublished: published,
+    dateModified: updated,
+    author: { '@type': 'Person', name: author },
+    publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url },
+    inLanguage: 'en-US',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: strip(f.a) } })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.url },
+      { '@type': 'ListItem', position: 2, name: 'Tools', item: toolsUrl },
+      { '@type': 'ListItem', position: 3, name: heading, item: pageUrl },
+    ],
+  },
+];
+---
+
+<IsotopeArticleLayout
+  class="eb-article"
+  title={heading}
+  titleTag={titleTag}
+  description={description}
+  jsonLd={jsonLd}
+  crumbs={[{ label: 'Tools', href: url('/tools') }, { label: heading }]}
+  toc={toc}
+>
+  <Fragment slot="hero">
+    <header class="eb-hero">
+      <p class="eb-kicker">Chemistry tool</p>
+      <h1 class="iso-hero-title mt-2">{heading}</h1>
+      <p class="iso-hero-lead mt-3">
+        Type an unbalanced equation and get the smallest whole-number coefficients, with every step of the math and an
+        atom-by-atom check. Works for ionic and redox equations too.
+      </p>
+      <p class="eb-meta">
+        <span>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2.5" y="3.5" width="11" height="10" rx="2"></rect><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"></path>
+          </svg>
+          <time datetime={published}>{publishedLabel}</time>
+        </span>
+        <span>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="8" cy="5.5" r="2.75"></circle><path d="M2.75 13.5c.6-2.4 2.7-4 5.25-4s4.65 1.6 5.25 4"></path>
+          </svg>
+          @{author}
+        </span>
+      </p>
+    </header>
+
+    <section id="balancer" class="eb-calc" aria-labelledby="balancer-title">
+      <div class="eb-card eb-input-card">
+        <div class="eb-card-head">
+          <h2 id="balancer-title" class="eb-card-title">Balance an Equation</h2>
+          <div class="eb-actions">
+            <button type="button" class="eb-btn-ghost" data-eb-example>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h2.5c1.5 0 2.5.8 3.5 2.5S10 10.5 11.5 10.5H14M2 10.5h2.5c.9 0 1.6-.3 2.2-.9M9.3 5.9c.6-.6 1.3-.9 2.2-.9H14M12 3l2 2-2 2M12 8.5l2 2-2 2"></path></svg>
+              Example
+            </button>
+            <button type="button" class="eb-btn-ghost" data-eb-clear>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"></path></svg>
+              Clear
+            </button>
+          </div>
+        </div>
+        <form class="eb-form" method="get" data-eb-form data-elements={JSON.stringify(elementInfo)} data-examples={JSON.stringify(EXAMPLES)}>
+          <label for="eb-input" class="sr-only">Unbalanced chemical equation</label>
+          <input
+            id="eb-input"
+            name="eq"
+            type="text"
+            value={DEFAULT}
+            maxlength="400"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="e.g. Fe + O2 -> Fe2O3"
+            aria-describedby="eb-help"
+            class="eb-input"
+          />
+          <button type="submit" class="eb-btn-primary eb-submit">Balance</button>
+        </form>
+        <div class="eb-preview" aria-live="polite" data-eb-preview set:html={previewHtml(initial.resolution, view)} />
+      </div>
+
+      <div class="eb-card eb-result-card">
+        <div class="eb-result-head">
+          <p class="eb-result-label">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 3v14M5 17h10M3 6h14M3 6l-2 5a2.2 2.2 0 0 0 4 0ZM17 6l-2 5a2.2 2.2 0 0 0 4 0Z"></path>
+            </svg>
+            Result
+          </p>
+          <div class="eb-copy">
+            <span class="eb-copied" role="status" data-eb-copied></span>
+            <button type="button" class="eb-btn-ghost" data-eb-copy>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><rect x="5.25" y="5.25" width="8" height="8.5" rx="1.5"></rect><path d="M10.75 5.25V3.75a1.5 1.5 0 0 0-1.5-1.5h-5a1.5 1.5 0 0 0-1.5 1.5v6a1.5 1.5 0 0 0 1.5 1.5h1.5"></path></svg>
+              Copy equation
+            </button>
+            <button type="button" class="eb-btn-ghost" data-eb-link>
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6.5 9.5a3 3 0 0 0 4.24 0l2.12-2.12a3 3 0 0 0-4.24-4.24l-.7.7M9.5 6.5a3 3 0 0 0-4.24 0L3.14 8.62a3 3 0 0 0 4.24 4.24l.7-.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"></path></svg>
+              Copy link
+            </button>
+          </div>
+        </div>
+        <div class="eb-result" aria-live="polite" data-eb-result set:html={initialResult ? resultHtml(initialResult, view) : chooseHtml()} />
+      </div>
+
+      <!-- Examples and input tips come after the result, so errors and answers show right under the input. -->
+      <div class="eb-card eb-tips-card">
+        <p class="eb-try eb-try-first">
+          <span class="eb-try-label">Try:</span>
+          {
+            EXAMPLES.slice(0, 6).map((eq) => (
+              <a href={toolLink(eq)} data-eb-load={eq} class="eb-chip" translate="no" set:html={chip(eq)} />
+            ))
+          }
+        </p>
+        <p id="eb-help" class="eb-help">
+          Separate reactants and products with <code>-&gt;</code>, <code>=</code> or <code>→</code> and substances with
+          <code>+</code>. Any capitalization works: <code>fe + o2 -&gt; fe2o3</code> is read as Fe + O₂ → Fe₂O₃, and if a formula
+          could mean two substances (Co or CO), you choose. Write charges after a caret:
+          <code>Fe^3+</code>, <code>SO4^2-</code>, <code>e^-</code>. <a href="#typing">More input tips</a>
+        </p>
+      </div>
+    </section>
+  </Fragment>
+
+  <h2 id="what">What does it mean to balance a chemical equation?</h2>
+  <p>
+    A chemical equation shows what happens in a reaction: the <strong>reactants</strong> on the left turn into the
+    <strong>products</strong> on the right. The <strong>law of conservation of mass</strong> says atoms are never created
+    or destroyed in a reaction, only rearranged. So a correct equation must have the same number of atoms of each element on
+    both sides. Balancing an equation means choosing <strong>coefficients</strong>, the whole numbers written in front of
+    each formula, so that every element matches.
+  </p>
+  <p>
+    Take hydrogen burning in oxygen. The skeleton equation H₂ + O₂ → H₂O has 2 oxygen atoms on the left but only 1 on the
+    right. The balanced equation is <span translate="no" set:html={equationHtml(solve('H2 + O2 -> H2O').species, solve('H2 + O2 -> H2O').coefficients)} />: 4
+    hydrogen and 2 oxygen atoms on each side. Read it as “2 molecules (or 2 moles) of hydrogen react with 1 of oxygen to make
+    2 of water.” Those mole ratios are what you use later in stoichiometry problems, so a wrong coefficient makes every
+    later calculation wrong too. The <a href={url('/articles/molar-mass-calculator')}>molar mass calculator</a> handles the
+    next step: converting moles to grams.
+  </p>
+
+  <h2 id="inspection">How to balance an equation by inspection</h2>
+  <p>Most equations in a high school course can be balanced by trial and error, if you work in a sensible order:</p>
+  <ol class="not-prose eb-howto">
+    <li><strong>Write the correct formulas.</strong> Use ion charges to get each formula right (the <a href={url('/articles/element-charges')}>ion charge chart</a> helps). Once written, never change a subscript.</li>
+    <li><strong>Count the atoms</strong> of each element on both sides. Make a small table.</li>
+    <li><strong>Balance one element at a time</strong>, starting with the element that appears in the fewest formulas, usually a metal. Leave hydrogen and oxygen for later.</li>
+    <li><strong>Balance polyatomic ions as a unit</strong> if they appear unchanged on both sides (for example, SO₄ or PO₄).</li>
+    <li><strong>Balance free elements last</strong> (such as O₂, H₂ or Fe), because changing their coefficient affects nothing else.</li>
+    <li><strong>Clear fractions and reduce.</strong> If you ended up with ½ or 7/2, multiply everything by 2. If every coefficient shares a factor, divide it out.</li>
+    <li><strong>Check</strong> by recounting every element on both sides.</li>
+  </ol>
+
+  <h2 id="algebra">The algebraic method (how this balancer works)</h2>
+  <p>
+    Inspection gets slow when many elements show up in several formulas. The algebraic method always works. Give each
+    substance an unknown coefficient (<var>a</var>, <var>b</var>, <var>c</var>, …) and write one equation per element saying
+    “atoms on the left = atoms on the right.” For <span translate="no">Fe + O₂ → Fe₂O₃</span>:
+  </p>
+  <ul class="not-prose eb-eqs eb-eqs-block">
+    {eqs(iron).map((e) => <li><span class="eb-eq-label" translate="no">{e.row}:</span> <span class="eb-eq" set:html={varHtml(e.text)} /></li>)}
+  </ul>
+  <p>
+    Set <var>c</var> = 1. Then <var>a</var> = 2 and <var>b</var> = 3/2. Multiply all three by 2 to clear the fraction:
+    {' '}<var>a</var> = 4, <var>b</var> = 3, <var>c</var> = 2, so the answer is
+    {' '}<span translate="no" set:html={equationHtml(iron.species, iron.coefficients)} />.
+  </p>
+  <p>
+    This calculator does the same thing with matrices, which is how a computer (or a linear algebra student) solves a
+    system of equations. It builds a matrix with one row per element and one column per substance, reduces it with
+    Gauss-Jordan elimination and finds its <strong>null space</strong>: the set of coefficient vectors that make every row add
+    to zero. All of the arithmetic uses exact fractions, never decimals, so there is no rounding error even when the
+    coefficients run into the hundreds. Three outcomes are possible:
+  </p>
+  <ul>
+    <li><strong>One solution</strong> (one free variable): the equation balances in exactly one way, scaled to the smallest whole numbers.</li>
+    <li><strong>No solution</strong>: the equation can’t be balanced as written, usually because of a wrong formula or a missing substance.</li>
+    <li><strong>Many solutions</strong> (two or more free variables): the equation combines independent reactions, so the coefficients are not unique.</li>
+  </ul>
+  <p>Every answer is checked by recounting each element on both sides before it is shown.</p>
+
+  <h2 id="examples">Worked examples</h2>
+
+  <div class="not-prose eb-example">
+    <h3 class="eb-example-title">Example 1: Combustion of propane (inspection)</h3>
+    <p class="eb-example-eq" translate="no" set:html={equationHtml(propane.species)} />
+    <ol class="eb-example-steps">
+      <li><strong>Carbon:</strong> 3 C on the left, so put 3 in front of CO₂.</li>
+      <li><strong>Hydrogen:</strong> 8 H on the left, so put 4 in front of H₂O (4 × 2 = 8).</li>
+      <li><strong>Oxygen:</strong> the right side now has 3 × 2 + 4 × 1 = 10 O, so you need 5 O₂.</li>
+      <li><strong>Check:</strong> C 3 = 3, H 8 = 8, O 10 = 10. The coefficients 1, 5, 3, 4 share no common factor.</li>
+    </ol>
+    <p class="eb-example-answer" translate="no" set:html={equationHtml(propane.species, propane.coefficients)} />
+  </div>
+
+  <div class="not-prose eb-example">
+    <h3 class="eb-example-title">Example 2: Copper in nitric acid (algebraic)</h3>
+    <p class="eb-example-eq" translate="no" set:html={equationHtml(copper.species)} />
+    <p class="eb-example-text">
+      Nitrogen and oxygen each appear in three formulas, so inspection turns into guesswork. Let the coefficients be
+      {' '}<var>a</var> to <var>e</var> in order:
+    </p>
+    <ul class="eb-eqs">
+      {eqs(copper).map((e) => <li><span class="eb-eq-label" translate="no">{e.row}:</span> <span class="eb-eq" set:html={varHtml(e.text)} /></li>)}
+    </ul>
+    <p class="eb-example-text">
+      From Cu, <var>c</var> = <var>a</var>. From H, <var>e</var> = <var>b</var>/2. Set <var>a</var> = 3 and solve the N and
+      O equations together to get <var>b</var> = 8, <var>d</var> = 2 and <var>e</var> = 4.
+    </p>
+    <p class="eb-example-answer" translate="no" set:html={equationHtml(copper.species, copper.coefficients)} />
+    <p class="eb-example-text"><a href={toolLink('Cu + HNO3 -> Cu(NO3)2 + NO + H2O')}>See the full matrix solution in the balancer</a></p>
+  </div>
+
+  <div class="not-prose eb-example">
+    <h3 class="eb-example-title">Example 3: A redox reaction with ions (AP Chemistry)</h3>
+    <p class="eb-example-eq" translate="no" set:html={equationHtml(permanganate.species)} />
+    <p class="eb-example-text">
+      In ionic equations, the total charge has to balance as well as the atoms. The balancer adds a charge equation to the
+      element equations:
+    </p>
+    <ul class="eb-eqs">
+      {eqs(permanganate).map((e) => <li><span class="eb-eq-label" translate="no">{e.row === 'charge' ? 'Charge' : e.row}:</span> <span class="eb-eq" set:html={varHtml(e.text)} /></li>)}
+    </ul>
+    <p class="eb-example-text">
+      The solution has a charge of +17 on each side. Each Fe²⁺ loses one electron and each MnO₄⁻ gains five, so the ratio of
+      iron to permanganate must be 5 : 1, the same result the half-reaction method gives.
+    </p>
+    <p class="eb-example-answer" translate="no" set:html={equationHtml(permanganate.species, permanganate.coefficients)} />
+  </div>
+
+  <h2 id="mistakes">Common mistakes to avoid</h2>
+  <ul class="not-prose eb-mistakes">
+    <li>
+      <p class="eb-mistake-title">Changing subscripts instead of coefficients</p>
+      <p>Writing H₂O₂ to “fix” the oxygen count changes water into hydrogen peroxide. Only the big numbers in front can change.</p>
+    </li>
+    <li>
+      <p class="eb-mistake-title">Writing diatomic elements as single atoms</p>
+      <p>Seven elements exist as diatomic molecules: H₂, N₂, O₂, F₂, Cl₂, Br₂ and I₂. Writing plain O or Cl gives a different (wrong) answer.</p>
+    </li>
+    <li>
+      <p class="eb-mistake-title">Wrong formulas from wrong charges</p>
+      <p>Aluminum oxide is Al₂O₃ (Al³⁺ and O²⁻), not AlO. Magnesium chloride is MgCl₂, not MgCl. Get the formula right before balancing.</p>
+    </li>
+    <li>
+      <p class="eb-mistake-title">Forgetting the coefficient multiplies the whole formula</p>
+      <p>3 Ca(OH)₂ has 3 Ca, 6 O and 6 H. The coefficient multiplies every atom, including those inside parentheses.</p>
+    </li>
+    <li>
+      <p class="eb-mistake-title">Leaving fractions or common factors</p>
+      <p>4 H₂ + 2 O₂ → 4 H₂O is balanced, but not in lowest terms. Divide by 2. Likewise, multiply 7/2 O₂ by 2 to get whole numbers.</p>
+    </li>
+    <li>
+      <p class="eb-mistake-title">Ignoring charge in ionic equations</p>
+      <p>Fe³⁺ + Cu → Fe²⁺ + Cu²⁺ has balanced atoms, but +3 on the left and +4 on the right. Correct: 2 Fe³⁺ + Cu → 2 Fe²⁺ + Cu²⁺.</p>
+    </li>
+  </ul>
+
+  <h2 id="practice">Practice problems</h2>
+  <p>
+    Type a coefficient in front of each substance (leave a box empty for 1), then press <strong>Check</strong>. The checker
+    recounts every atom and tells you which elements are still off.
+  </p>
+  <div class="not-prose eb-practice" data-eb-practice>
+    {
+      PRACTICE.map((p, n) => (
+        <form class="eb-q" id={p.id} data-eb-q={p.eq} data-answer={p.answer} aria-labelledby={`${p.id}-title`}>
+          <div class="eb-q-head">
+            <h3 id={`${p.id}-title`} class="eb-q-title">Problem {n + 1}</h3>
+            <span class="eb-q-level">{p.level}</span>
+          </div>
+          <p class="eb-q-eq" translate="no">
+            {p.species.map((sp, i) => (
+              <>
+                {i > 0 && <span class="eb-op">{sp.side === 'product' && p.species[i - 1].side === 'reactant' ? '→' : '+'}</span>}
+                <span class="eb-q-term">
+                  <input type="number" inputmode="numeric" min="1" max="999" step="1" placeholder="1" class="eb-q-input" aria-label={`Coefficient for ${sp.formula}`} />
+                  <span set:html={displayHtml(sp)} />
+                </span>
+              </>
+            ))}
+          </p>
+          <div class="eb-q-actions">
+            <button type="submit" class="eb-btn-primary eb-q-check">Check</button>
+            <button type="button" class="eb-btn-ghost" data-eb-hint>Hint</button>
+            <button type="button" class="eb-btn-ghost" data-eb-reveal>Show answer</button>
+            <button type="reset" class="eb-btn-ghost">Reset</button>
+          </div>
+          <p class="eb-q-hint" hidden data-eb-hint-text>{p.hint}</p>
+          <div class="eb-q-feedback" role="status" aria-live="polite" data-eb-feedback></div>
+        </form>
+      ))
+    }
+  </div>
+
+  <h2 id="typing">How to type equations</h2>
+  <div class="not-prose eb-table-wrap eb-table-card">
+    <table class="eb-table">
+      <caption class="sr-only">Input format for the balancer</caption>
+      <thead><tr><th scope="col">To write</th><th scope="col">Type</th><th scope="col">Notes</th></tr></thead>
+      <tbody>
+        <tr><td>The arrow</td><td><code>-&gt;</code> <code>=</code> <code>→</code></td><td>Exactly one arrow per equation. <code>&lt;=&gt;</code> and ⇌ also work.</td></tr>
+        <tr><td>Capitals</td><td><code>nacl</code>, <code>NACL</code></td><td>Optional. Formulas that are valid as typed are never changed (CO stays carbon monoxide, Co stays cobalt). Others are corrected using the atoms on both sides, or you are asked to choose.</td></tr>
+        <tr><td>Subscripts</td><td><code>H2SO4</code></td><td>Plain numbers after the symbol. Pasted subscripts (H₂SO₄) also work.</td></tr>
+        <tr><td>Groups</td><td><code>Ca3(PO4)2</code>, <code>K4[Fe(CN)6]</code></td><td>Parentheses and square brackets, nested to any depth.</td></tr>
+        <tr><td>Hydrates</td><td><code>CuSO4·5H2O</code> or <code>CuSO4*5H2O</code></td><td>Use ·, * or a period between the parts.</td></tr>
+        <tr><td>Ions</td><td><code>Fe^3+</code>, <code>SO4^2-</code>, <code>Cl-</code></td><td>Charge after a caret. A bare - or + works only where it can’t be confused with a subscript or a plus sign.</td></tr>
+        <tr><td>Electrons</td><td><code>e^-</code></td><td>For half-reactions.</td></tr>
+        <tr><td>States</td><td><code>(s)</code> <code>(l)</code> <code>(g)</code> <code>(aq)</code></td><td>Kept in the answer, ignored for balancing.</td></tr>
+        <tr><td>Coefficients</td><td><code>2H2 + O2 -&gt; 2H2O</code></td><td>Optional. The balancer tells you whether yours were right.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    The balancer knows all 118 element symbols, from <a href={elHref('H')}>hydrogen</a> to
+    {' '}<a href={elHref('Og')}>oganesson</a>. Correct capitals are still the safest way to say exactly what you mean, and
+    you need them on tests. If you are not sure of a symbol, look it up on the
+    {' '}<a href={url('/#table')}>interactive periodic table</a> or the <a href={url('/elements')}>list of all elements</a>.
+  </p>
+
+  <section class="not-prose eb-faq" aria-labelledby="faq-title">
+    <div class="grid gap-6 md:grid-cols-[1fr_2fr] md:gap-8">
+      <div>
+        <p class="eyebrow">FAQ</p>
+        <h2 id="faq-title" class="mt-3 text-[26px] leading-8 font-semibold tracking-[-0.9px] text-ink">Common Questions</h2>
+      </div>
+      <div class="eb-faq-list">
+        {
+          faqs.map((f) => (
+            <details class="group px-5 py-4">
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-4 rounded-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
+                {f.q}
+                <span class="text-mute transition-transform group-open:rotate-45 motion-reduce:transition-none" aria-hidden="true">+</span>
+              </summary>
+              <p class="mt-3 text-sm text-pretty text-body">{f.a}</p>
+            </details>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <div class="not-prose eb-cta">
+    <a href="#balancer" class="eb-btn-primary inline-flex h-11 items-center rounded-[10px] px-5 font-medium">Back to the Balancer</a>
+    <a href={url('/articles/molar-mass-calculator')} class="eb-btn-ghost eb-btn-lg">Molar Mass Calculator</a>
+  </div>
+
+  <Fragment slot="aside">
+    <section class="iso-side-card" aria-labelledby="takeaways-title">
+      <h2 id="takeaways-title" class="iso-side-title">Key takeaways</h2>
+      <ul class="eb-checks">{takeaways.map((t) => <li>{t}</li>)}</ul>
+    </section>
+
+    <section class="iso-side-card" aria-labelledby="quick-title">
+      <h2 id="quick-title" class="iso-side-title">Quick examples</h2>
+      <ul class="eb-quick">
+        {
+          quick.map((eq) => (
+            <li>
+              <a href={toolLink(eq)} class="eb-quick-row" data-eb-load={eq} translate="no" set:html={equationHtml(solve(eq).species, solve(eq).coefficients)} />
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <RelatedLinks title="Related tools and guides" headingId="related-title" links={related} />
+  </Fragment>
+</IsotopeArticleLayout>
+
+<style>
+  /* ---------- Shell: same column widths as the molar mass calculator ---------- */
+  @media (min-width: 1280px) {
+    :global(.eb-article .iso-article-grid) {
+      grid-template-columns: 210px minmax(0, 1fr) 284px;
+      gap: 28px;
+    }
+  }
+  @media (min-width: 1440px) {
+    :global(.eb-article .iso-article-grid) {
+      grid-template-columns: 220px minmax(0, 1fr) 296px;
+      gap: 36px;
+    }
+  }
+  :global(.eb-article .iso-main-col) {
+    width: 100%;
+    max-width: 780px;
+    margin-inline: auto;
+  }
+  :global(.eb-article) {
+    --eb-primary: #0070f3;
+    --eb-primary-hover: #0761d1;
+    --eb-card-tint: color-mix(in srgb, var(--color-link) 4%, var(--color-canvas));
+    --eb-row-hl: color-mix(in srgb, var(--color-link) 11%, var(--color-canvas));
+    --eb-green: #15803d;
+    --eb-red: #c50000;
+    --eb-amber: #ab570a;
+  }
+  :global(:root[data-theme='dark'] .eb-article) {
+    --eb-card-tint: color-mix(in srgb, var(--color-link) 5%, var(--color-elevated));
+    --eb-row-hl: color-mix(in srgb, var(--color-link) 18%, var(--color-elevated));
+    --eb-green: #3ecf8e;
+    --eb-red: #ff6166;
+    --eb-amber: #f5a623;
+  }
+  :global(.eb-article var) {
+    font-style: italic;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 1.05em;
+  }
+  :global(.eb-article sub),
+  :global(.eb-article sup) {
+    font-size: 0.72em;
+    line-height: 0;
+  }
+  :global(.eb-article code) {
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--iso-surface);
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 0.88em;
+    color: var(--color-ink);
+    white-space: nowrap;
+  }
+
+  /* ---------- Hero ---------- */
+  .eb-kicker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-body);
+  }
+  .eb-kicker::before {
+    content: '';
+    width: 3px;
+    height: 14px;
+    border-radius: 2px;
+    background: var(--color-link);
+  }
+  .eb-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    margin-top: 12px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--color-body);
+  }
+  .eb-meta > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .eb-meta svg {
+    width: 15px;
+    height: 15px;
+    color: var(--color-mute);
+  }
+
+  /* ---------- Buttons ---------- */
+  :global(.eb-article .eb-btn-primary) {
+    background: var(--eb-primary);
+    color: #fff;
+    transition: background-color 0.15s;
+  }
+  :global(.eb-article .eb-btn-primary:hover) {
+    background: var(--eb-primary-hover);
+  }
+  :global(.eb-article .eb-btn-ghost) {
+    display: inline-flex;
+    height: 34px;
+    align-items: center;
+    gap: 7px;
+    padding: 0 12px;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 10px;
+    background: var(--iso-card-bg);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-ink);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  :global(.eb-article .eb-btn-ghost:hover) {
+    border-color: var(--color-mute);
+  }
+  :global(.eb-article .eb-btn-ghost svg) {
+    width: 15px;
+    height: 15px;
+  }
+  .eb-btn-lg.eb-btn-lg {
+    height: 44px;
+    padding: 0 20px;
+    font-size: 15px;
+  }
+
+  /* ---------- Balancer ---------- */
+  .eb-calc {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-top: 22px;
+    scroll-margin-top: 80px;
+  }
+  .eb-card {
+    padding: 20px;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 12px;
+    background: var(--iso-card-bg);
+  }
+  .eb-input-card {
+    background: var(--eb-card-tint);
+  }
+  .eb-tips-card {
+    padding-block: 14px 16px;
+  }
+  .eb-try.eb-try-first {
+    margin-top: 0;
+  }
+  .eb-card-title {
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    color: var(--color-ink);
+  }
+  .eb-form {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .eb-input {
+    height: 46px;
+    min-width: 0;
+    flex: 1;
+    padding: 0 14px;
+    border: 1px solid var(--color-hairline-soft);
+    border-radius: 10px;
+    background: var(--color-canvas);
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 15px;
+    color: var(--color-ink);
+    box-shadow: var(--shadow-whisper);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  :global(:root[data-theme='dark']) .eb-input {
+    border-color: var(--color-hairline);
+  }
+  .eb-input::placeholder {
+    color: var(--color-faint);
+  }
+  .eb-input:focus-visible,
+  .eb-q-input:focus-visible {
+    border-color: var(--color-link);
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-link) 22%, transparent);
+  }
+  .eb-submit {
+    height: 46px;
+    flex-shrink: 0;
+    padding: 0 22px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .eb-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+  }
+  .eb-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .eb-try {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .eb-try-label {
+    margin-right: 2px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .eb-chip {
+    display: inline-flex;
+    min-height: 30px;
+    align-items: center;
+    gap: 3px;
+    padding: 0 10px;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 8px;
+    background: var(--color-canvas);
+    font-size: 13px;
+    color: var(--color-ink);
+    transition: border-color 0.15s, color 0.15s;
+  }
+  :global(:root[data-theme='dark']) .eb-chip {
+    background: var(--color-elevated);
+  }
+  .eb-chip:hover {
+    border-color: var(--color-link);
+    color: var(--iso-accent-fg);
+  }
+  .eb-help {
+    margin-top: 10px;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--color-body);
+  }
+  .eb-help a {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Preview of the equation as read */
+  .eb-preview :global(.eb-preview-line) {
+    margin-top: 12px;
+    padding: 8px 12px;
+    border: 1px dashed var(--iso-card-border);
+    border-radius: 10px;
+    background: var(--color-canvas);
+    font-size: 16px;
+    line-height: 1.9;
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+  }
+  :global(:root[data-theme='dark']) .eb-preview :global(.eb-preview-line) {
+    background: var(--color-elevated);
+  }
+  .eb-preview :global(.eb-preview-label) {
+    margin-right: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--color-mute);
+  }
+  .eb-preview :global(.eb-preview-note) {
+    margin-top: 6px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--color-body);
+  }
+  :global(.eb-article .eb-fixed),
+  :global(.eb-article .eb-fixed-key) {
+    text-decoration: underline dotted color-mix(in srgb, var(--color-link) 70%, transparent);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+  }
+  :global(.eb-article .eb-fixed) {
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--color-link) 7%, transparent);
+    cursor: help;
+  }
+  .eb-preview :global(.eb-bad) {
+    color: var(--eb-red);
+    text-decoration: underline wavy color-mix(in srgb, var(--eb-red) 60%, transparent);
+    text-underline-offset: 4px;
+  }
+  /* Sized to the chosen text, not the longest option (field-sizing where supported, capped elsewhere). */
+  .eb-preview :global(.eb-choose) {
+    field-sizing: content;
+    width: auto;
+    min-width: 4.5em;
+    max-width: min(12em, 100%);
+    height: 28px;
+    padding: 0 22px 0 8px;
+    border: 1px solid color-mix(in srgb, var(--color-warning) 70%, transparent);
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--color-warning) 8%, var(--iso-card-bg));
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 14px;
+    color: var(--color-ink);
+    text-overflow: ellipsis;
+    vertical-align: middle;
+    cursor: pointer;
+  }
+  .eb-preview :global(.eb-choose option) {
+    font-family: var(--font-geist), system-ui, sans-serif;
+  }
+  .eb-preview :global(.eb-choose:focus-visible) {
+    outline: 2px solid var(--color-link);
+    outline-offset: 1px;
+  }
+  .eb-preview :global(.eb-pending) {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 14px;
+    color: var(--color-mute);
+    text-decoration: underline dotted;
+    text-underline-offset: 4px;
+  }
+
+  /* Result card */
+  .eb-result-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+  }
+  .eb-result-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 650;
+    color: var(--color-ink);
+  }
+  .eb-result-label svg {
+    width: 20px;
+    height: 20px;
+    color: var(--color-link);
+  }
+  .eb-copy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .eb-copied {
+    font-size: 12.5px;
+    color: var(--color-body);
+  }
+  .eb-result {
+    margin-top: 10px;
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: var(--color-body);
+  }
+  .eb-result :global(.eb-label) {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--color-mute);
+  }
+  .eb-result :global(.eb-balanced) {
+    margin-top: 4px;
+    font-size: 24px;
+    line-height: 1.5;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+  }
+  .eb-result :global(.eb-unbalanced) {
+    margin-top: 12px;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--color-ink);
+  }
+  :global(.eb-article .eb-species) {
+    white-space: nowrap;
+  }
+  :global(.eb-article .eb-coef) {
+    margin-right: 1px;
+    font-weight: 700;
+    color: var(--iso-accent-fg);
+  }
+  :global(.eb-article .eb-op) {
+    padding: 0 0.2em;
+    color: var(--color-mute);
+    font-weight: 400;
+  }
+  :global(.eb-article .eb-state) {
+    font-size: 0.78em;
+    font-weight: 400;
+    color: var(--color-body);
+  }
+  .eb-result :global(.eb-ok) {
+    margin-top: 6px;
+    font-size: 13.5px;
+    color: var(--eb-green);
+  }
+  .eb-result :global(.eb-note) {
+    margin-top: 8px;
+    padding: 8px 12px;
+    border-left: 3px solid var(--color-warning);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--color-warning) 10%, transparent);
+    font-size: 13.5px;
+    color: var(--color-ink);
+  }
+  .eb-result :global(.eb-note-ok) {
+    border-left-color: var(--eb-green);
+    background: color-mix(in srgb, var(--eb-green) 10%, transparent);
+  }
+  .eb-result :global(.eb-error) {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--color-error) 8%, transparent);
+    font-size: 14px;
+    color: var(--eb-red);
+  }
+  .eb-result :global(.eb-alert) {
+    padding: 12px 14px;
+    border: 1px solid color-mix(in srgb, var(--color-error) 30%, transparent);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--color-error) 6%, transparent);
+    font-size: 14px;
+    color: var(--color-ink);
+  }
+  .eb-result :global(.eb-alert-warn) {
+    border-color: color-mix(in srgb, var(--color-warning) 45%, transparent);
+    background: color-mix(in srgb, var(--color-warning) 9%, transparent);
+  }
+  .eb-result :global(.eb-alert-title) {
+    margin-bottom: 4px;
+    font-weight: 650;
+  }
+  .eb-result :global(.eb-alert-warn + .eb-label) {
+    display: block;
+    margin-top: 14px;
+  }
+
+  /* Steps */
+  .eb-result :global(.eb-steps-title) {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--iso-card-border);
+    font-size: 15px;
+    font-weight: 650;
+    color: var(--color-ink);
+  }
+  .eb-result :global(.eb-steps) {
+    display: grid;
+    gap: 18px;
+    margin-top: 12px;
+  }
+  .eb-result :global(.eb-step-title) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14.5px;
+    font-weight: 650;
+    color: var(--color-ink);
+  }
+  .eb-result :global(.eb-step-n) {
+    display: grid;
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    place-content: center;
+    border-radius: 999px;
+    background: var(--iso-accent-soft);
+    font-size: 12.5px;
+    color: var(--iso-accent-fg);
+  }
+  .eb-result :global(.eb-step-body) {
+    margin-top: 6px;
+    padding-left: 34px;
+    font-size: 13.5px;
+  }
+  .eb-result :global(.eb-step-body > * + *) {
+    margin-top: 8px;
+  }
+  .eb-result :global(.eb-vals) {
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .eb-result :global(.eb-basis) {
+    list-style: disc;
+    padding-left: 1.25rem;
+  }
+  :global(.eb-article .eb-eqs) {
+    display: grid;
+    gap: 4px;
+  }
+  :global(.eb-article .eb-eqs-block) {
+    margin-top: 12px;
+    padding: 12px 16px;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 10px;
+    background: var(--iso-card-bg);
+  }
+  :global(.eb-article .eb-eq-label) {
+    display: inline-block;
+    min-width: 4.2em;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  :global(.eb-article .eb-eq) {
+    color: var(--color-ink);
+  }
+  .eb-result :global(.eb-ops summary) {
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--color-body);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .eb-result :global(.eb-ops ol) {
+    margin-top: 6px;
+    padding-left: 1.4rem;
+    list-style: decimal;
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 12.5px;
+    color: var(--color-ink);
+  }
+
+  /* Tables and matrices */
+  :global(.eb-article .eb-table-wrap) {
+    overflow-x: auto;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 10px;
+    -webkit-overflow-scrolling: touch;
+  }
+  :global(.eb-article .eb-table),
+  :global(.eb-article .eb-matrix) {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+  :global(.eb-article .eb-table th),
+  :global(.eb-article .eb-table td),
+  :global(.eb-article .eb-matrix th),
+  :global(.eb-article .eb-matrix td) {
+    padding: 7px 12px;
+    text-align: left;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  :global(.eb-article .eb-table thead th),
+  :global(.eb-article .eb-matrix thead th) {
+    background: var(--iso-surface);
+    border-bottom: 1px solid var(--iso-card-border);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  :global(.eb-article .eb-table tbody > tr + tr > *),
+  :global(.eb-article .eb-matrix tbody > tr + tr > *) {
+    border-top: 1px solid var(--iso-card-border);
+  }
+  :global(.eb-article .eb-table tbody th) {
+    font-weight: 500;
+    color: var(--color-ink);
+  }
+  :global(.eb-article .eb-matrix td),
+  :global(.eb-article .eb-matrix thead th:not(:first-child)) {
+    text-align: center;
+  }
+  :global(.eb-article .eb-matrix tbody th) {
+    width: 1%;
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+  :global(.eb-article .eb-matrix td) {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 13px;
+    color: var(--color-ink);
+  }
+  :global(.eb-article .eb-zero) {
+    color: var(--color-faint);
+  }
+  :global(.eb-article .eb-var) {
+    display: inline-block;
+    min-width: 1.1em;
+    color: var(--iso-accent-fg);
+  }
+  :global(.eb-article .eb-side) {
+    margin-left: 4px;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--color-mute);
+  }
+  :global(.eb-article .eb-el-name) {
+    font-weight: 400;
+    color: var(--color-body);
+  }
+  :global(.eb-article .eb-table a) {
+    color: var(--color-ink);
+  }
+  :global(.eb-article .eb-table a:hover) {
+    color: var(--iso-accent-fg);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  :global(.eb-article .eb-work) {
+    color: var(--color-mute);
+    font-size: 12.5px;
+  }
+  :global(.eb-article .eb-check) {
+    width: 1%;
+    text-align: center;
+    font-weight: 700;
+  }
+  :global(.eb-article .eb-check[data-ok='true']) {
+    color: var(--eb-green);
+  }
+  :global(.eb-article .eb-check[data-ok='false']) {
+    color: var(--eb-red);
+  }
+  :global(.eb-article .eb-table-card) {
+    background: var(--iso-card-bg);
+  }
+  :global(.eb-article .eb-table-card td) {
+    white-space: normal;
+  }
+
+  /* ---------- Article body ---------- */
+  .eb-howto {
+    display: grid;
+    gap: 10px;
+    margin-top: 14px;
+    counter-reset: step;
+  }
+  .eb-howto > li {
+    position: relative;
+    padding-left: 36px;
+    counter-increment: step;
+  }
+  .eb-howto > li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 1px;
+    display: grid;
+    width: 24px;
+    height: 24px;
+    place-content: center;
+    border-radius: 999px;
+    background: var(--iso-accent-soft);
+    font-size: 12.5px;
+    font-weight: 650;
+    color: var(--iso-accent-fg);
+  }
+  .eb-howto strong {
+    color: var(--color-ink);
+    font-weight: 650;
+  }
+  .eb-howto a {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .eb-example {
+    padding: 16px 18px;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 12px;
+    background: var(--iso-card-bg);
+    font-size: 14.5px;
+    line-height: 1.65;
+  }
+  :global(.iso-prose) > .eb-example {
+    margin-top: 16px;
+  }
+  .eb-example-title {
+    font-size: 15.5px;
+    line-height: 22px;
+    font-weight: 650;
+    color: var(--color-ink);
+  }
+  .eb-example > * + * {
+    margin-top: 10px;
+  }
+  .eb-example-eq {
+    font-size: 17px;
+    color: var(--color-ink);
+  }
+  .eb-example-steps {
+    padding-left: 1.3rem;
+    list-style: decimal;
+  }
+  .eb-example-steps strong {
+    color: var(--color-ink);
+    font-weight: 650;
+  }
+  .eb-example-answer {
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--eb-row-hl);
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+  }
+  .eb-example-text a {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .eb-mistakes {
+    display: grid;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  @media (min-width: 640px) {
+    .eb-mistakes {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .eb-mistakes > li {
+    padding: 14px 16px;
+    border: 1px solid var(--iso-card-border);
+    border-left: 3px solid var(--color-error);
+    border-radius: 10px;
+    background: var(--iso-card-bg);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .eb-mistake-title {
+    margin-bottom: 4px;
+    font-weight: 650;
+    color: var(--color-ink);
+  }
+
+  /* Practice */
+  .eb-practice {
+    display: grid;
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .eb-q {
+    padding: 16px 18px;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 12px;
+    background: var(--iso-card-bg);
+    scroll-margin-top: 80px;
+  }
+  .eb-q-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .eb-q-title {
+    font-size: 15px;
+    font-weight: 650;
+    color: var(--color-ink);
+  }
+  .eb-q-level {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--iso-accent-soft);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--iso-accent-fg);
+  }
+  .eb-q-eq {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 4px;
+    margin-top: 12px;
+    font-size: 18px;
+    color: var(--color-ink);
+  }
+  .eb-q-term {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .eb-q-input {
+    width: 3.2em;
+    height: 38px;
+    padding: 0 4px;
+    border: 1px solid var(--color-hairline);
+    border-radius: 8px;
+    background: var(--color-canvas);
+    font-size: 16px;
+    font-weight: 650;
+    text-align: center;
+    color: var(--iso-accent-fg);
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  .eb-q-input::-webkit-outer-spin-button,
+  .eb-q-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .eb-q-input::placeholder {
+    color: var(--color-faint);
+    font-weight: 400;
+  }
+  .eb-q-input[data-state='ok'] {
+    border-color: var(--eb-green);
+  }
+  .eb-q-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .eb-q-check {
+    height: 34px;
+    padding: 0 16px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .eb-q-hint {
+    margin-top: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--iso-surface);
+    font-size: 13.5px;
+    color: var(--color-ink);
+  }
+  .eb-q-feedback:not(:empty) {
+    margin-top: 10px;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+  .eb-q-feedback :global(.eb-fb-ok) {
+    font-weight: 600;
+    color: var(--eb-green);
+  }
+  .eb-q-feedback :global(.eb-fb-warn) {
+    font-weight: 600;
+    color: var(--eb-amber);
+  }
+  .eb-q-feedback :global(.eb-fb-bad) {
+    font-weight: 600;
+    color: var(--eb-red);
+  }
+  .eb-q-feedback :global(ul) {
+    margin-top: 4px;
+    padding-left: 1.2rem;
+    list-style: disc;
+    color: var(--color-body);
+  }
+
+  /* FAQ (home page format) */
+  :global(.iso-prose) > .eb-faq {
+    margin-top: 44px;
+  }
+  .eb-faq-list {
+    border: 1px solid var(--iso-card-border);
+    border-radius: 12px;
+    background: var(--iso-card-bg);
+  }
+  .eb-faq-list > details + details {
+    border-top: 1px solid var(--iso-card-border);
+  }
+  .eb-faq.eb-faq h2 {
+    margin-top: 12px;
+    scroll-margin-top: 80px;
+  }
+  .eb-cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  :global(.iso-prose) > .eb-cta {
+    margin-top: 32px;
+  }
+
+  /* ---------- Sidebar ---------- */
+  .eb-checks {
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--color-body);
+  }
+  .eb-checks > li {
+    position: relative;
+    padding-left: 24px;
+  }
+  .eb-checks > li::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 4px;
+    width: 12px;
+    height: 7px;
+    border-left: 2px solid var(--eb-green);
+    border-bottom: 2px solid var(--eb-green);
+    transform: rotate(-45deg);
+  }
+  .eb-quick {
+    display: grid;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .eb-quick-row {
+    display: block;
+    padding: 8px 10px;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 10px;
+    background: var(--color-canvas);
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--color-ink);
+    transition: border-color 0.15s;
+  }
+  :global(:root[data-theme='dark']) .eb-quick-row {
+    background: var(--color-elevated);
+  }
+  .eb-quick-row:hover {
+    border-color: var(--color-link);
+  }
+  .eb-quick-row :global(.eb-species) {
+    white-space: normal;
+  }
+
+  /* ---------- Phones ---------- */
+  @media (max-width: 639.98px) {
+    .eb-card {
+      padding: 16px;
+    }
+    .eb-form {
+      flex-direction: column;
+    }
+    .eb-input {
+      flex: none;
+      width: 100%;
+    }
+    .eb-submit {
+      width: 100%;
+    }
+    .eb-result :global(.eb-balanced) {
+      font-size: 20px;
+    }
+    .eb-result :global(.eb-step-body) {
+      padding-left: 0;
+    }
+    .eb-chip {
+      min-height: 36px;
+    }
+    .eb-q-eq {
+      font-size: 16px;
+    }
+  }
+</style>
+
+<script>
+  import { equationText, gcd, parseEquation, verify, type ParsedEquation } from '../../lib/equationBalancer';
+  import { chooseHtml, previewHtml, resultHtml } from '../../lib/equationBalancerView';
+  import { balanceInput, equationFromTerms, resolveEquationCase, type CaseResolution } from '../../lib/equationCase';
+
+  const form = document.querySelector<HTMLFormElement>('[data-eb-form]')!;
+  const input = form.querySelector<HTMLInputElement>('input')!;
+  const out = document.querySelector<HTMLElement>('[data-eb-result]')!;
+  const preview = document.querySelector<HTMLElement>('[data-eb-preview]')!;
+  const copied = document.querySelector<HTMLElement>('[data-eb-copied]')!;
+  const info: Record<string, [string, string]> = JSON.parse(form.dataset.elements!);
+  const examples: string[] = JSON.parse(form.dataset.examples!);
+  const isElement = (s: string) => Object.hasOwn(info, s);
+  const view = {
+    names: Object.fromEntries(Object.entries(info).map(([s, [n]]) => [s, n])),
+    elementHref: (s: string) => info[s]?.[1] ?? '#',
+  };
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /** Plain-text answer for the copy button (empty when there is nothing balanced to copy). */
+  let answerText = '';
+  /** How the current input's capitalization was read; the preview's dropdowns refer to it. */
+  let resolution: CaseResolution = { ok: false };
+
+  const showPreview = (res: CaseResolution) => {
+    resolution = res;
+    preview.innerHTML = previewHtml(res, view);
+  };
+
+  /** Balances the input, shows the result and keeps ?eq= in the address bar so it can be shared. */
+  const run = () => {
+    const eq = input.value.trim();
+    const u = new URL(location.href);
+    if (!eq) {
+      out.innerHTML = '<p class="eb-help">Type an equation above, or press Example.</p>';
+      showPreview({ ok: false });
+      answerText = '';
+      u.searchParams.delete('eq');
+    } else {
+      const { resolution: res, result: r } = balanceInput(eq, isElement);
+      showPreview(res);
+      out.innerHTML = r ? resultHtml(r, view) : chooseHtml();
+      answerText = !r ? '' : r.status === 'balanced' ? equationText(r.species, r.coefficients) : r.status === 'ambiguous' && r.example ? equationText(r.species, r.example) : '';
+      u.searchParams.set('eq', eq);
+    }
+    history.replaceState(null, '', u);
+  };
+
+  const load = (eq: string, scroll = false) => {
+    input.value = eq;
+    run();
+    if (scroll) document.getElementById('balancer')!.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
+  };
+
+  const initial = new URL(location.href).searchParams.get('eq');
+  if (initial) load(initial);
+  else run();
+
+  const resultCard = out.closest<HTMLElement>('.eb-result-card')!;
+  /** After Balance, make sure the top of the result (answer or error) is on screen. */
+  const revealResult = () => {
+    const top = resultCard.getBoundingClientRect().top;
+    // Scroll just far enough that the result's heading and first lines sit below the sticky site header.
+    if (top > innerHeight - 140) scrollBy({ top: top - Math.max(80, innerHeight - 320), behavior: reduceMotion ? 'auto' : 'smooth' });
+  };
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    clearTimeout(previewTimer);
+    run();
+    revealResult();
+  });
+
+  // Live preview while typing (balancing waits for Balance or Enter).
+  let previewTimer: number | undefined;
+  input.addEventListener('input', () => {
+    clearTimeout(previewTimer);
+    previewTimer = window.setTimeout(() => showPreview(resolveEquationCase(input.value, isElement)), 200);
+  });
+
+  // A formula picked from a dropdown is written into the input (only that one), then balanced.
+  preview.addEventListener('change', (e) => {
+    const select = (e.target as HTMLElement).closest<HTMLSelectElement>('[data-eb-choose]');
+    if (!select || !select.value || !resolution.ok) return;
+    const formulas: (string | undefined)[] = resolution.terms.map((t) => (t.status === 'corrected' ? t.typed : undefined));
+    formulas[Number(select.dataset.ebChoose)] = select.value;
+    input.value = equationFromTerms(resolution.terms, formulas);
+    run();
+    preview.querySelector<HTMLSelectElement>('[data-eb-choose]')?.focus();
+  });
+
+  let exampleIndex = 0;
+  document.querySelector('[data-eb-example]')!.addEventListener('click', () => {
+    // Cycle through the examples, skipping the one already shown.
+    if (examples[exampleIndex % examples.length] === input.value.trim()) exampleIndex++;
+    load(examples[exampleIndex++ % examples.length]);
+    revealResult();
+  });
+  document.querySelector('[data-eb-clear]')!.addEventListener('click', () => {
+    input.value = '';
+    run();
+    input.focus();
+  });
+
+  // Example chips and sidebar quick examples load without a reload.
+  document.querySelectorAll<HTMLAnchorElement>('[data-eb-load]').forEach((a) =>
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      // Chips sit below the result, so bring the input and answer back into view.
+      load(a.dataset.ebLoad!, !a.closest('.eb-input-card'));
+    }),
+  );
+  // Other links to ?eq= on the page (e.g. "See the full matrix solution").
+  document.querySelectorAll<HTMLAnchorElement>('.eb-article a[href*="?eq="]:not([data-eb-load])').forEach((a) =>
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      load(new URL(a.href).searchParams.get('eq') ?? '', true);
+    }),
+  );
+
+  const flash = (msg: string) => {
+    copied.textContent = msg;
+    setTimeout(() => (copied.textContent = ''), 2500);
+  };
+  const copy = async (text: string, done: string, fallback: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      flash(done);
+    } catch {
+      flash(fallback);
+    }
+  };
+  document.querySelector('[data-eb-copy]')!.addEventListener('click', () => {
+    if (!answerText) return flash('Nothing to copy yet');
+    copy(answerText, 'Equation copied', 'Select the equation to copy it');
+  });
+  document.querySelector('[data-eb-link]')!.addEventListener('click', () => copy(location.href, 'Link copied', 'Copy the address bar to share'));
+
+  /* ---------- Practice problems ---------- */
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  document.querySelectorAll<HTMLFormElement>('[data-eb-q]').forEach((q) => {
+    const parsed = parseEquation(q.dataset.ebQ!, isElement);
+    if (!parsed.ok) return;
+    const eq: ParsedEquation = parsed;
+    const inputs = [...q.querySelectorAll<HTMLInputElement>('.eb-q-input')];
+    const feedback = q.querySelector<HTMLElement>('[data-eb-feedback]')!;
+    const hint = q.querySelector<HTMLElement>('[data-eb-hint-text]')!;
+    const answer = q.dataset.answer!.split(',');
+
+    q.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const raw = inputs.map((i) => i.value.trim());
+      if (raw.some((v) => v !== '' && !/^\d+$/.test(v))) {
+        feedback.innerHTML = '<p class="eb-fb-bad">Use whole numbers only.</p>';
+        return;
+      }
+      const coefs = raw.map((v) => BigInt(v || '1'));
+      if (coefs.some((c) => c === 0n)) {
+        feedback.innerHTML = '<p class="eb-fb-bad">A coefficient can’t be 0. Every substance has to take part.</p>';
+        return;
+      }
+      // Recount every atom from the student's coefficients; never compare strings only.
+      const check = verify(eq, coefs);
+      const g = coefs.reduce((a, c) => gcd(a, c), 0n);
+      inputs.forEach((i) => (i.dataset.state = check.balanced && g === 1n ? 'ok' : ''));
+      if (check.balanced && g === 1n) {
+        feedback.innerHTML = `<p class="eb-fb-ok">Correct! Every element balances.</p>`;
+      } else if (check.balanced) {
+        feedback.innerHTML = `<p class="eb-fb-warn">Balanced, but not in lowest terms. Divide every coefficient by ${g}.</p>`;
+      } else {
+        const off = check.rows
+          .filter((r) => !r.ok)
+          .map((r) => `<li><strong translate="no">${esc(r.row)}</strong>: ${r.reactants} on the left, ${r.products} on the right</li>`)
+          .join('');
+        feedback.innerHTML = `<p class="eb-fb-bad">Not balanced yet.</p><ul>${off}</ul>`;
+      }
+    });
+    q.addEventListener('reset', () => {
+      feedback.innerHTML = '';
+      hint.hidden = true;
+      inputs.forEach((i) => (i.dataset.state = ''));
+    });
+    q.querySelector('[data-eb-hint]')!.addEventListener('click', () => (hint.hidden = !hint.hidden));
+    q.querySelector('[data-eb-reveal]')!.addEventListener('click', () => {
+      inputs.forEach((i, k) => (i.value = answer[k] === '1' ? '' : answer[k]));
+      q.requestSubmit();
+      feedback.insertAdjacentHTML('beforeend', '<p>Boxes left empty mean a coefficient of 1.</p>');
+    });
+  });
+</script>
