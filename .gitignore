@@ -28,3 +28,4 @@ pnpm-debug.log*
 
 # compound name suggestions compiled for review (visitor-written)
 review/
+.claude/skills/tailwind-4-docs/
