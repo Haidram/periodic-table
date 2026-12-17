@@ -466,3 +466,33 @@ Cards are rectangles at 12–16px radius; marketing buttons and category tabs ar
 - Don't set body copy in pure black (`#000000`) — the brand's ink is #171717 and body steps to `{colors.body}`.
 - Don't add a second decorative system — the mesh gradient is the only flourish; everything else is ink on white.
 - Don't loosen the display tracking — large Geist headings carry tight negative letter-spacing by design.
+
+<!-- new-site:app-v2 -->
+## Application screens
+
+Use the Vercel direction above for public pages. For signed-in views, use the
+following conventions when the component is present. They do not require
+adding screens or features to the product.
+
+| Role | Light | Dark |
+| --- | --- | --- |
+| Background | #ffffff | #0a0a0a |
+| Panel | #fafafa | #171717 |
+| Text | #171717 | #ededed |
+| Secondary text | #525252 | #a3a3a3 |
+| Divider | #e5e5e5 | #333333 |
+| Focus ring | #005fcc | #70b7ff |
+
+Use system color preference by default. An explicit theme on the root element
+overrides it. Use 6px corners for app buttons (rounded-sm with this project's
+theme). Reserve pill buttons for the public landing page. Keep labels visible,
+give interactive controls a clear focus ring and respect reduced motion.
+
+- Sidebar. Show the active route with a background and a text label. Collapse to a labelled drawer on small screens.
+- Table row. Align numeric columns to the right. Keep row actions reachable by keyboard and provide an empty state.
+- Kanban column. Include a heading, count and empty drop area. Provide a keyboard-accessible move action.
+- Dialog. Give it a title, trap focus, support Escape and return focus to the opener.
+- Toast. Announce updates in a live region. Keep errors visible until dismissed.
+- Popover. Anchor it to its trigger and close on Escape or outside click.
+- Badge. Pair the status color with readable text.
+- Skeleton. Match the final content dimensions and disable animation for reduced motion.
