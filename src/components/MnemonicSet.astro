@@ -6,7 +6,7 @@
  * and links to the neighbouring tricks.
  *
  * The section uses `display: contents`, so its four blocks (.mn-ex, .mn-mapping,
- * .mn-where, .mn-pager) are laid out by the Learn page's workspace grid, next to the
+ * .mn-where, .mn-pager) are laid out by the tricks page's workspace grid, next to the
  * shared lesson sidebar. Works without JS (first element shown, table always
  * visible); the script adds selection and keyboard navigation.
  */
@@ -260,7 +260,7 @@ const pct = (i: number) => `${((i + 1) / total) * 100}%`;
 </section>
 
 <style>
-  /* The Learn page's workspace grid places these blocks; see learn.astro. */
+  /* The tricks page's workspace grid places these blocks; see first-20-elements.astro. */
   .mn {
     display: contents;
   }

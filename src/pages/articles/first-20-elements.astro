@@ -72,7 +72,7 @@ const takeaways = [
 /** Other memory and reference articles (the isotope guides have their own index). */
 const related = [
   ...ARTICLES.filter((a) => a.href !== '/articles/first-20-elements' && a.tag !== 'Isotopes').map((a) => ({ href: url(a.href), title: a.title })),
-  { href: url('/learn'), title: 'More memory tricks on the Learn page' },
+  { href: url('/learn/first-20-elements'), title: 'More memory tricks' },
 ];
 
 const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
@@ -203,7 +203,7 @@ const jsonLd = [
               <p class="f20-place">
                 <span class="sr-only">{i + 1}. </span>{t.place}
               </p>
-              <a href={url(`/learn#${t.id}`)} class="f20-practise">
+              <a href={url(`/learn/first-20-elements#${t.id}`)} class="f20-practise">
                 <Spell text="Practise" /> <span aria-hidden="true">→</span>
               </a>
             </div>
@@ -270,7 +270,7 @@ const jsonLd = [
         <path d="M7.5 15.5h5M8 18h4M10 2.5a5.5 5.5 0 0 0-3.2 10c.5.4.7.9.7 1.5v.5h5V14c0-.6.2-1.1.7-1.5A5.5 5.5 0 0 0 10 2.5Z"></path>
       </svg>
       <p class="f20-practice-title">Learn page</p>
-      <p>Visit the <a href={url('/learn')}>Learn page</a> for more mnemonics and tricks for groups and periods, in English and Hindi.</p>
+      <p>Visit <a href={url('/learn/first-20-elements')}>Learn with Tricks</a> for more mnemonics and tricks for groups and periods, in English and Hindi.</p>
     </li>
     <li>
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
@@ -287,7 +287,7 @@ const jsonLd = [
   <ArticleFAQ id="faq" faqs={faqs}>Common Questions</ArticleFAQ>
 
   <div class="not-prose f20-cta">
-    <a href={url('/learn#first-20-1')} class="inline-flex h-11 items-center rounded-pill bg-ink px-5 font-medium text-on-ink transition-colors hover:bg-ink/85">
+    <a href={url('/learn/first-20-elements#first-20-1')} class="inline-flex h-11 items-center rounded-pill bg-ink px-5 font-medium text-on-ink transition-colors hover:bg-ink/85">
       <Spell text="Practise the trick" />
     </a>
     <a href={url('/#table')} class="inline-flex h-11 items-center rounded-pill border border-hairline bg-canvas px-5 font-medium text-ink transition-colors hover:border-mute">

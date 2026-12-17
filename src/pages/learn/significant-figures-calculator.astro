@@ -20,7 +20,7 @@ import { analyze, calculate, parseNumber, roundToSigFigs, type Analysis } from '
 import { calcHtml, countHtml, highlight, roundHtml } from '../../lib/sigFigsView';
 import { ARTICLES } from '../../data/articles';
 
-const PATH = '/tools/significant-figures-calculator';
+const PATH = '/learn/significant-figures-calculator';
 const titleTag = 'Significant Figures Calculator – Count, Round & Calculate Sig Figs';
 const description =
   'Count significant figures, round to any number of sig figs, and add, subtract, multiply or divide with the correct precision rules. Every digit explained.';
@@ -198,15 +198,15 @@ const quick = [
 ];
 
 const related = [
-  { href: url('/articles/molar-mass-calculator'), title: 'Molar Mass Calculator' },
-  { href: url('/tools/chemical-equation-balancer'), title: 'Chemical Equation Balancer' },
+  { href: url('/learn/molar-mass-calculator'), title: 'Molar Mass Calculator' },
+  { href: url('/learn/chemical-equation-balancer'), title: 'Chemical Equation Balancer' },
   { href: url('/articles/element-charges'), title: 'Charges of the Elements: Ion Charge Chart' },
-  { href: url('/tools'), title: 'All chemistry tools' },
+  { href: url('/learn'), title: 'Learn and tools' },
   { href: url('/#table'), title: 'Interactive periodic table' },
 ];
 
 const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
-const toolsUrl = new URL(url('/tools'), Astro.site).href;
+const toolsUrl = new URL(url('/learn'), Astro.site).href;
 const jsonLd = [
   {
     '@context': 'https://schema.org',
@@ -246,7 +246,7 @@ const jsonLd = [
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.url },
-      { '@type': 'ListItem', position: 2, name: 'Tools', item: toolsUrl },
+      { '@type': 'ListItem', position: 2, name: 'Learn', item: toolsUrl },
       { '@type': 'ListItem', position: 3, name: heading, item: pageUrl },
     ],
   },
@@ -271,7 +271,7 @@ const tabs = [
   titleTag={titleTag}
   description={description}
   jsonLd={jsonLd}
-  crumbs={[{ label: 'Tools', href: url('/tools') }, { label: heading }]}
+  crumbs={[{ label: 'Learn', href: url('/learn') }, { label: heading }]}
   toc={toc}
 >
   <Fragment slot="hero">
@@ -563,8 +563,8 @@ const tabs = [
     exact, with unlimited significant figures. They never limit the answer. For the molar mass of water, 2 × 1.008 + 16.00, the 2
     is exact, so the answer is set by the measured atomic masses: 1.008 + 1.008 + 16.00 =
     {' '}<strong translate="no">{water.formatted.primary} g/mol</strong> (hundredths place, from 16.00). The
-    {' '}<a href={url('/articles/molar-mass-calculator')}>molar mass calculator</a> finds molar masses for any formula, and the
-    {' '}<a href={url('/tools/chemical-equation-balancer')}>equation balancer</a> gives the exact coefficients for
+    {' '}<a href={url('/learn/molar-mass-calculator')}>molar mass calculator</a> finds molar masses for any formula, and the
+    {' '}<a href={url('/learn/chemical-equation-balancer')}>equation balancer</a> gives the exact coefficients for
     stoichiometry.
   </p>
 
@@ -698,7 +698,7 @@ const tabs = [
 
   <div class="not-prose sf-cta">
     <a href="#calculator" class="sf-btn-primary inline-flex h-11 items-center rounded-[10px] px-5 font-medium">Back to the Calculator</a>
-    <a href={url('/articles/molar-mass-calculator')} class="sf-btn-ghost sf-btn-lg">Molar Mass Calculator</a>
+    <a href={url('/learn/molar-mass-calculator')} class="sf-btn-ghost sf-btn-lg">Molar Mass Calculator</a>
   </div>
 
   <Fragment slot="aside">

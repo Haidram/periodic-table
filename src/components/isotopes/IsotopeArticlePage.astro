@@ -192,7 +192,7 @@ const jsonLd = [
   </div>
   <p>
     Weighting each atomic mass by its abundance gives the standard atomic weight of <Spell text={elName} />, {el.mass}. Use it to work out
-    formula masses in the <a href={url('/articles/molar-mass-calculator')}>molar mass calculator</a>, or read more about the element on the
+    formula masses in the <a href={url('/learn/molar-mass-calculator')}>molar mass calculator</a>, or read more about the element on the
     {' '}<a href={elementHref}><Spell text={el.name} /> element page</a>.
   </p>
 
@@ -260,7 +260,7 @@ const jsonLd = [
         {related.map((h) => (
           <li><a href={url(hubPath(h))}><Spell text={`${hubElement(h).name} isotopes`} /> <span aria-hidden="true">→</span></a></li>
         ))}
-        <li><a href={url('/articles/molar-mass-calculator')}>Molar mass calculator <span aria-hidden="true">→</span></a></li>
+        <li><a href={url('/learn/molar-mass-calculator')}>Molar mass calculator <span aria-hidden="true">→</span></a></li>
         <li><a href={url('/')}>Interactive periodic table <span aria-hidden="true">→</span></a></li>
       </ul>
     </section>

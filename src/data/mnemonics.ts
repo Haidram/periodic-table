@@ -5,7 +5,7 @@
  * Each set is one sentence; each cue (a word or a sound from it) recalls one
  * element symbol, in table order. `approx` marks cues that only sound like the
  * symbol instead of spelling it. Add new sets here (lanthanides, actinides,
- * period 7) and they appear on /learn automatically.
+ * period 7) and they appear on /learn/first-20-elements automatically.
  */
 
 export interface Cue {
@@ -17,7 +17,7 @@ export interface Cue {
 }
 
 export interface MnemonicSet {
-  /** URL fragment, e.g. /learn#group-2 */
+  /** URL fragment, e.g. /learn/first-20-elements#group-2 */
   id: string;
   /** Short label for the jump navigation. */
   short: string;

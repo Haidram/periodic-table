@@ -25,7 +25,7 @@ const description =
 const heading = 'Molar Mass Calculator';
 const published = '2026-12-08';
 /** Last content change, from src/data/articles.ts (also the sitemap's lastmod). */
-const updated = ARTICLES.find((a) => a.href === '/articles/molar-mass-calculator')?.updated ?? published;
+const updated = ARTICLES.find((a) => a.href === '/learn/molar-mass-calculator')?.updated ?? published;
 const author = 'Siddiqui Saahab';
 const publishedLabel = new Date(published).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
@@ -39,7 +39,7 @@ const calc = (f: string) => {
   if (!r.ok) throw new Error(`Bad formula in page source: ${f}`);
   return r;
 };
-const calcLink = (f: string) => `${url('/articles/molar-mass-calculator')}?f=${encodeURIComponent(f)}#calculator`;
+const calcLink = (f: string) => `${url('/learn/molar-mass-calculator')}?f=${encodeURIComponent(f)}#calculator`;
 
 const DEFAULT = 'H2SO4';
 const EXAMPLES = ['H2SO4', 'Ca(OH)2', 'C6H12O6', 'Al2(SO4)3', 'CuSO4·5H2O'];
@@ -129,7 +129,7 @@ const quick = [
 ].map((q) => ({ ...q, total: calc(q.f).total }));
 
 const related = [
-  ...ARTICLES.filter((a) => a.href !== '/articles/molar-mass-calculator' && a.tag !== 'Isotopes').map((a) => ({ href: url(a.href), title: a.title })),
+  ...ARTICLES.filter((a) => a.href !== '/learn/molar-mass-calculator' && a.tag !== 'Isotopes').map((a) => ({ href: url(a.href), title: a.title })),
   { href: url('/#table'), title: 'Interactive periodic table' },
 ];
 

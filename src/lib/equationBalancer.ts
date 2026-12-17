@@ -1,5 +1,5 @@
 /**
- * Chemical equation balancer for /tools/chemical-equation-balancer.
+ * Chemical equation balancer for /learn/chemical-equation-balancer.
  *
  * Pure functions, no DOM, so the page script, the server-rendered worked
  * examples and the unit tests (equationBalancer.test.ts) all run the same code.

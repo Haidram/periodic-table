@@ -1,5 +1,5 @@
 /**
- * Significant figures engine for /tools/significant-figures-calculator.
+ * Significant figures engine for /learn/significant-figures-calculator.
  *
  * Every number is kept as the string the student typed (so trailing zeros and
  * the decimal point survive) and as an exact value: a BigInt fraction. Nothing

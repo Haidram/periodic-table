@@ -1,0 +1,58 @@
+---
+import { url } from '../lib/elements';
+
+interface Props {
+  href: string;
+  title: string;
+  tag: string;
+  blurb: string;
+  cta?: string;
+  searchText?: string;
+}
+
+const { href, title, tag, blurb, cta = 'Explore', searchText } = Astro.props;
+---
+
+<li class="tool-card" data-search-text={searchText ?? `${title} ${tag} ${blurb}`.toLowerCase()}>
+  <div class="tool-card-head">
+    <span class="tool-card-tile" aria-hidden="true">✦</span>
+    <span>
+      <a href={url(href)} class="tool-card-title">{title}</a>
+      <span class="tool-card-meta">{tag}</span>
+    </span>
+  </div>
+  <p class="tool-card-blurb">{blurb}</p>
+  <div class="tool-card-foot"><span>Periodic Table</span><span>{cta} <span aria-hidden="true">→</span></span></div>
+</li>
+
+<style>
+  .tool-card {
+    --line: var(--color-hairline-soft);
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--color-canvas);
+    transition: border-color 0.15s;
+  }
+  :global(:root[data-theme='dark']) .tool-card { --line: var(--color-hairline); background: var(--color-elevated); }
+  .tool-card:hover { border-color: color-mix(in srgb, var(--color-ink) 25%, transparent); }
+  .tool-card:has(.tool-card-title:focus-visible) { outline: 2px solid var(--color-link); outline-offset: 2px; }
+  .tool-card-head { display: flex; align-items: center; gap: 12px; }
+  .tool-card-tile {
+    display: grid; width: 54px; height: 60px; flex-shrink: 0; place-items: center;
+    border: 1px solid color-mix(in srgb, #16a34a 30%, transparent); border-radius: 8px;
+    background: color-mix(in srgb, #16a34a 14%, var(--color-canvas)); color: #16803d; font-size: 24px;
+  }
+  .tool-card-title { display: block; color: var(--color-ink); font-size: 16px; line-height: 1.35; font-weight: 600; }
+  .tool-card-title::after { position: absolute; inset: 0; content: ''; border-radius: 12px; }
+  .tool-card:hover .tool-card-title { text-decoration: underline; text-underline-offset: 3px; }
+  .tool-card-meta { display: block; margin-top: 2px; color: var(--color-mute); font-size: 12.5px; }
+  .tool-card-blurb { margin: 14px 0 16px; color: var(--color-body); font-size: 14px; line-height: 1.6; }
+  .tool-card-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 11px; border-top: 1px solid var(--line); color: var(--color-mute); font-size: 12.5px; }
+  .tool-card-foot > span:last-child { color: var(--color-link-deep); font-weight: 500; white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { .tool-card { transition: none; } }
+</style>

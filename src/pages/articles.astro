@@ -15,7 +15,8 @@ const title = 'Articles';
 const description = 'Guides, charts and memory tricks for the periodic table: isotope tables, ion charges, element facts and easy ways to learn the elements.';
 const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
 
-const cards = ARTICLES.map((a) => ({
+const articles = ARTICLES.filter((a) => a.href !== '/learn/molar-mass-calculator');
+const cards = articles.map((a) => ({
   ...a,
   // Both spellings, so "memorize" and "memorise" both find the same card.
   searchText: [a.title, spell(a.title, 'us'), a.tag, a.blurb, spell(a.blurb, 'us')].join(' ').toLowerCase(),
@@ -31,7 +32,7 @@ const jsonLd = [
     isPartOf: { '@type': 'WebSite', name: SITE.name, url: SITE.url },
     mainEntity: {
       '@type': 'ItemList',
-      itemListElement: ARTICLES.map((a, i) => ({
+      itemListElement: articles.map((a, i) => ({
         '@type': 'ListItem',
         position: i + 1,
         name: a.title,

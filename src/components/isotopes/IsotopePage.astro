@@ -186,7 +186,7 @@ const jsonLd = [
     Compare them in detail in the guide to <a href={hubHref}><Spell text={`${elName} isotopes`} /></a>, read
     {' '}<a href={`${hubHref}#${isotopeAnchor(hub, iso)}`}>how <Spell text={lower} /> compares with the other isotopes</a>, or see the
     {' '}<a href={elementHref}><Spell text={el.name} /> element page</a>. To use the standard atomic weight of <Spell text={elName} />
-    {' '}({el.mass}) in a formula, try the <a href={url('/articles/molar-mass-calculator')}>molar mass calculator</a>.
+    {' '}({el.mass}) in a formula, try the <a href={url('/learn/molar-mass-calculator')}>molar mass calculator</a>.
   </p>
 
   <h2 id={S.uses.id}><Spell text={S.uses.h} /></h2>
@@ -250,7 +250,7 @@ const jsonLd = [
         {related.map((h) => (
           <li><a href={url(hubPath(h))}><Spell text={`${hubElement(h).name} isotopes`} /> <span aria-hidden="true">→</span></a></li>
         ))}
-        <li><a href={url('/articles/molar-mass-calculator')}>Molar mass calculator <span aria-hidden="true">→</span></a></li>
+        <li><a href={url('/learn/molar-mass-calculator')}>Molar mass calculator <span aria-hidden="true">→</span></a></li>
         <li><a href={url('/')}>Interactive periodic table <span aria-hidden="true">→</span></a></li>
       </ul>
     </section>

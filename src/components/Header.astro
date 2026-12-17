@@ -17,16 +17,15 @@ import ThemeSwitcher from './ThemeSwitcher.astro';
 import UnitSwitcher from './UnitSwitcher.astro';
 
 const path = Astro.url.pathname;
+const home = url('/');
+const isActive = (href: string) => (href === home ? path.replace(/\/$/, '') === home.replace(/\/$/, '') : path.startsWith(href));
 const links: { href: string; label: string; icon: NavIconName }[] = [
   { href: url('/'), label: 'Table', icon: 'table' },
   { href: url('/elements'), label: 'Elements', icon: 'elements' },
   { href: url('/isotopes'), label: 'Isotopes', icon: 'isotopes' },
   { href: url('/learn'), label: 'Learn', icon: 'learn' },
-  { href: url('/tools'), label: 'Tools', icon: 'tools' },
   { href: url('/articles'), label: 'Articles', icon: 'articles' },
 ];
-const home = url('/');
-const isActive = (href: string) => (href === home ? path.replace(/\/$/, '') === home.replace(/\/$/, '') : path.startsWith(href));
 ---
 
 <header class="site-header sticky top-0 z-40 border-b border-hairline bg-canvas/90 backdrop-blur-md">

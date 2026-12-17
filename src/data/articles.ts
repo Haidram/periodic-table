@@ -147,7 +147,7 @@ export const ARTICLES: Article[] = [
     tile: { small: '39 vs 70', big: 'Y/Yb', color: '#16a34a' },
   },
   {
-    href: '/tools/significant-figures-calculator',
+    href: '/learn/significant-figures-calculator',
     title: 'Significant Figures Calculator',
     blurb: 'Count significant figures, round to any precision, and add, subtract, multiply or divide with the correct sig fig rules, with every digit explained.',
     tag: 'Chemistry calculator',
@@ -156,7 +156,7 @@ export const ARTICLES: Article[] = [
     tile: { small: '0.004500', big: '4 SF', color: '#0070f3' },
   },
   {
-    href: '/tools/chemical-equation-balancer',
+    href: '/learn/chemical-equation-balancer',
     title: 'Chemical Equation Balancer',
     blurb: 'Balance any chemical equation, including ionic and redox equations, with every step of the math and an atom-by-atom check.',
     tag: 'Chemistry calculator',
@@ -165,7 +165,7 @@ export const ARTICLES: Article[] = [
     tile: { small: 'a + b → c', big: '⇌', color: '#16a34a' },
   },
   {
-    href: '/articles/molar-mass-calculator',
+    href: '/learn/molar-mass-calculator',
     title: 'Molar Mass Calculator',
     blurb: 'Type any chemical formula, such as H2SO4 or CuSO4·5H2O, and get its molar mass in g/mol with every step shown.',
     tag: 'Chemistry calculator',
