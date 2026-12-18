@@ -29,3 +29,8 @@ pnpm-debug.log*
 # compound name suggestions compiled for review (visitor-written)
 review/
 .claude/skills/tailwind-4-docs/
+
+# Local Claude settings and SEO review artifacts
+/.claude/settings.local.json
+/seo-review/
+/seo-worker.log
