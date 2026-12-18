@@ -171,7 +171,9 @@ const jsonLd = [
             <div class="sds-entry" id={sectionId(number)}>
               <h4><span>{String(number + 1).padStart(2, '0')}</span>{section.title}</h4>
               {text && <p><Spell text={text} /></p>}
-              {section.text.includes(SUPPLIER_NOTICE) && <p class="sds-supplier">{SUPPLIER_NOTICE}</p>}
+              {section.text.includes(SUPPLIER_NOTICE) && (
+                <p class="sds-supplier">{sheet ? <a href={sheet.url}>{SUPPLIER_NOTICE}</a> : SUPPLIER_NOTICE}</p>
+              )}
             </div>
           );
         })}

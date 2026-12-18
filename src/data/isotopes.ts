@@ -1004,11 +1004,11 @@ const SDS_REVIEW: Record<string, {
   verified: boolean;
   byMass?: Partial<Record<number, boolean>>;
 }> = {
-  Dy: { verified: false, masses: [156, 158, 160, 161, 162, 163, 164] },
-  Sm: { verified: false, masses: [144, 147, 148, 149, 150, 152, 154] },
-  Hf: { verified: false, masses: [174, 176, 177, 178, 179, 180] },
-  Yb: { verified: false, masses: [168, 170, 171, 172, 173, 174, 176] },
-  W: { verified: false, masses: [180, 182, 183, 184, 186] },
+  Dy: { verified: true, masses: [156, 158, 160, 161, 162, 163, 164] },
+  Sm: { verified: true, masses: [144, 147, 148, 149, 150, 152, 154] },
+  Hf: { verified: true, masses: [174, 176, 177, 178, 179, 180] },
+  Yb: { verified: true, masses: [168, 170, 171, 172, 173, 174, 176] },
+  W: { verified: true, masses: [180, 182, 183, 184, 186] },
   Kr: { verified: true, masses: [78, 80, 82, 83, 84, 86] },
 };
 
