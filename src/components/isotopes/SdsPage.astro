@@ -26,6 +26,7 @@ const el = hubElement(hub);
 const elName = el.name.toLowerCase();
 /** Only built for hubs with sdsPages (see sdsPages() in src/lib/isotopes.ts). */
 const sds = hub.sdsPages!;
+const { sheet } = sds;
 const sections = sds.sectionsFor?.(iso) ?? sds.sections;
 const author = 'Siddiqui Saahab';
 const name = isotopeName(hub, iso);
@@ -127,15 +128,25 @@ const jsonLd = [
     </ElementHero>
     <section class="sds-overview" aria-label="Safety at a glance">
       <div class="sds-hazard">
-        <strong>Primary hazards</strong>
+        <strong>{hub.symbol === 'W' ? 'Older EU classification' : 'Primary hazards'}</strong>
         <p>{sds.hazards}.</p>
       </div>
       <dl>
         <div><dt>Physical form</dt><dd>{sds.form}</dd></div>
         <div><dt>Radioactivity</dt><dd>{iso.status === 'radioactive' ? `Primordial radionuclide, half-life ${iso.halfLife}` : 'Stable'}</dd></div>
-        <div><dt>GHS classification</dt><dd>{hub.symbol === 'Kr' ? 'H280 (gas under pressure)' : SUPPLIER_NOTICE}</dd></div>
-        <div><dt>Transport / CAS</dt><dd>{hub.symbol === 'Kr' ? 'UN1056 / 7439-90-9' : SUPPLIER_NOTICE}</dd></div>
+        {sheet ? (
+          <>
+            <div><dt>CAS</dt><dd>{sheet.cas}</dd></div>
+            <div><dt>UN number / transport</dt><dd>{sheet.transport}</dd></div>
+          </>
+        ) : (
+          <>
+            <div><dt>GHS classification</dt><dd>H280 (gas under pressure)</dd></div>
+            <div><dt>Transport / CAS</dt><dd>UN1056 / 7439-90-9</dd></div>
+          </>
+        )}
       </dl>
+      {sheet && <p class="sds-disclaimer">Chemical safety source — <a href={sheet.url}>{sheet.citation}</a></p>}
       <p class="sds-disclaimer">This is a summary, not a supplier's safety data sheet.
         {!verified && ' Supplier verification is pending.'}
         {' '}Follow the {sds.supplierUrl ? <a href={sds.supplierUrl}>supplier SDS</a> : 'supplier SDS'} for your exact product.

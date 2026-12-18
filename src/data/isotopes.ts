@@ -108,6 +108,7 @@ export interface IsotopeHub {
     sectionsFor?: (iso: Isotope) => SdsSection[];
     /** The supplier's official SDS, when you have a link you may use. */
     supplierUrl?: string;
+    sheet?: SupplierSheet;
     /** Four headline facts under the /sds hero, each restating a value from `sections`. */
     facts?: { label: string; value: string; note: string; icon: 'atom' | 'leaf' | 'layers' | 'chart' | 'alert' | 'truck' | 'tag' }[];
   };
@@ -991,11 +992,10 @@ export const ISOTOPE_HUBS: IsotopeHub[] = [
  * NIST and evaluated nuclear-data values; isotope article pages and SDS pages
  * are generated from these same records.
  *
- * Supplier-specific chemical classifications are not assumed for the solids.
  * Review the fields in SDS-REVIEW.md before enabling indexing against
  * a supplier SDS for the exact enriched product and physical form.
  */
-export const SUPPLIER_NOTICE = "See the supplier's safety data sheet for this value.";
+export const SUPPLIER_NOTICE = "See the supplier's safety data sheet";
 
 // Set verified after reviewing the whole element. Individual masses can override
 // either default via byMass, e.g. byMass: { 164: true }.
@@ -1012,49 +1012,126 @@ const SDS_REVIEW: Record<string, {
   Kr: { verified: true, masses: [78, 80, 82, 83, 84, 86] },
 };
 
-const SDS_FORM: Record<string, string> = {
-  Dy: 'dysprosium oxide powder',
-  Sm: 'samarium oxide powder',
-  Hf: 'hafnium metal powder',
-  Yb: 'ytterbium metal',
-  W: 'tungsten metal powder',
-  Kr: 'compressed krypton gas',
+// ISOFLEX values shared by all listed masses of each chemical form.
+interface SupplierSheet {
+  form: string;
+  citation: string;
+  url: string;
+  cas: string;
+  classification: string;
+  precaution?: string;
+  transport: string;
+  fire: string;
+  spill: string;
+  storage: string;
+  incompatibilities: string;
+  limits: string;
+  ppe: string;
+}
+
+const supplierSheets: Partial<Record<string, SupplierSheet>> = {
+  Dy: {
+    form: "dysprosium oxide (Dy2O3) powder",
+    citation: "ISOFLEX \"Dysprosium Oxide, Enriched Dysprosium\", Version 1.3, revised 23 Apr 2024",
+    url: "https://isoflex.com/cn/docman-all-categories/sds/518-dysprosium-oxide-rev-4/file",
+    cas: "1308-87-8 (EC 215-164-0)",
+    classification: "Not classified (no signal word, no H statements)",
+    transport: "None: not hazardous for DOT or IATA transport",
+    fire: "Water spray, CO2, dry chemical powder or appropriate foam. Wear SCBA. Gives off toxic fumes in a fire.",
+    spill: "Avoid raising dust. Sweep up, bag for disposal, ventilate and wash the spill site. Keep out of drains.",
+    storage: "Avoid breathing dust and contact with eyes, skin and clothing. Keep tightly closed in a cool, dry place. Hygroscopic. ISOFLEX recommends storing under nitrogen.",
+    incompatibilities: "Strong acids, strong oxidizing agents. Absorbs CO2 from air.",
+    limits: "None listed",
+    ppe: "Protective gloves, chemical safety goggles; N95 (US) or P1 (EN 143) mask for nuisance dust",
+  },
+  Sm: {
+    form: "samarium oxide (Sm2O3) powder",
+    citation: "ISOFLEX \"Samarium Oxide, Enriched in Samarium\", Version 1.4, revised 18 Oct 2024",
+    url: "https://isoflex.com/cn/docman-all-categories/sds/576-samarium-oxide-rev-3/file",
+    cas: "12060-58-1 (EC 235-043-6)",
+    classification: "No GHS classification or H statements given. Label text: \"Caution: Avoid contact and inhalation.\"",
+    transport: "None: not hazardous for DOT or IATA transport",
+    fire: "Noncombustible. Use extinguishing media suited to the surrounding fire. Wear SCBA. Gives off toxic fumes in a fire.",
+    spill: "Avoid raising dust. Sweep up, bag for disposal, ventilate and wash the spill site. Keep out of drains.",
+    storage: "Avoid breathing dust and contact with eyes, skin and clothing; avoid prolonged or repeated exposure. Keep tightly closed in a cool, dry place. Hygroscopic.",
+    incompatibilities: "Strong oxidizing agents. Absorbs CO2 from air.",
+    limits: "None listed",
+    ppe: "Gloves, chemical safety goggles, impervious clothing; N95 or P1 mask for nuisance dust; mechanical exhaust",
+  },
+  Hf: {
+    form: "hafnium oxide (HfO2)",
+    citation: "ISOFLEX \"Hafnium Oxide, Enriched Hafnium\", Version 1.3, revised 10 May 2024",
+    url: "https://isoflex.com/cn/docman-all-categories/sds/532-hafnium-oxide-rev-4/file",
+    cas: "12055-23-1",
+    classification: "Not a dangerous substance under GHS",
+    transport: "None: not classified by DOT or IATA",
+    fire: "Use an extinguishing agent suited to the surrounding fire. Firefighters need SCBA and full protective gear. Contain runoff.",
+    spill: "Avoid dust formation. Vacuum or wet-sweep into closed containers. Keep out of drains.",
+    storage: "Avoid breathing dust; use exhaust ventilation where dust forms. Store closed in a cool, dry, well-ventilated area with low fire risk.",
+    incompatibilities: "None specified",
+    limits: "None listed on the ISOFLEX sheet",
+    ppe: "NIOSH-approved dust respirator, rubber gloves, chemical goggles, protective clothing; eye wash and safety shower",
+  },
+  W: {
+    form: "tungsten oxide (WO3)",
+    citation: "ISOFLEX \"Tungsten Oxide, Enriched Tungsten\", Version 1.4, revised 19 Oct 2024",
+    url: "https://isoflex.com/cn/docman-all-categories/sds/619-tungsten-oxide-rev-3/file",
+    cas: "1314-35-8",
+    classification: "Xn (Harmful). Harmful if swallowed. Irritating to eyes, respiratory system and skin.",
+    transport: "None: not hazardous for DOT or IATA transport",
+    fire: "Water spray, CO2, dry chemical powder or appropriate foam. Gives off toxic fumes in a fire.",
+    spill: "Sweep up, bag for disposal, avoid raising dust. Ventilate and wash the spill site.",
+    storage: "Avoid breathing dust and contact with eyes, skin and clothing; avoid prolonged or repeated exposure; exhaust ventilation where dust forms. Store tightly closed in a dry, well-ventilated place.",
+    incompatibilities: "Strong acids",
+    limits: "ACGIH TWA 5 mg/m3, STEL 10 mg/m3; NIOSH TWA 5 mg/m3, STEL 10 mg/m3; MSHA TWA 5 mg/m3",
+    ppe: "NIOSH/CEN-approved respirator (N95 or P1), chemical-resistant gloves, chemical safety goggles",
+  },
+  Yb: {
+    form: "ytterbium metal",
+    citation: "ISOFLEX \"Ytterbium Metal\", Version 1.3, revised 19 Oct 2024",
+    url: "https://isoflex.com/cn/docman-all-categories/sds/625-ytterbium-metal-rev-3/file",
+    cas: "7440-64-4 (EC 231-173-2)",
+    classification: "Flammable solid (H228); in contact with water releases flammable gas (H261).",
+    precaution: "P210, P223, P231+P232, P280, P335+P334, P370+P378, P402+P404, P501",
+    transport: "ISOFLEX lists the metal as not hazardous for DOT, IATA or IMDG.",
+    fire: "Class D dry powder. Do not use water.",
+    spill: "Avoid dust formation. Sweep or scoop into a closed container with nonsparking tools. Keep out of drains and the environment.",
+    storage: "Handle under dry protective gas such as argon where possible. Store in tightly closed containers under argon or mineral oil, in a cool, dry area away from moisture.",
+    incompatibilities: "Acids, acid chlorides, oxidizing agents, halogens, water/moisture, air",
+    limits: "None listed",
+    ppe: "NIOSH-approved respirator if limits are exceeded, impermeable gloves, chemical safety goggles, protective clothing",
+  },
 };
 
-const SDS_HAZARDS: Record<string, string> = {
-  Dy: 'Airborne dysprosium oxide dust can expose the eyes and respiratory tract',
-  Sm: 'Avoid breathing samarium oxide dust or getting powder in the eyes',
-  Hf: 'Fine hafnium powder can ignite and poses a metal fire risk',
-  Yb: 'Ytterbium metal may be harmful if swallowed, inhaled as dust or handled without skin protection',
-  W: 'Airborne tungsten powder can form combustible dust clouds',
-  Kr: 'Heated cylinders can rupture and leaking gas can displace oxygen',
-};
-
-const sdsSections = (hub: IsotopeHub, iso: Isotope, form: string): SdsSection[] => {
+const sdsSections = (hub: IsotopeHub, iso: Isotope, sheet: SupplierSheet): SdsSection[] => {
   const name = `${hub.symbol === 'Dy' ? 'Dysprosium' : hub.symbol === 'Sm' ? 'Samarium' : hub.symbol === 'Hf' ? 'Hafnium' : hub.symbol === 'Yb' ? 'Ytterbium' : hub.symbol === 'W' ? 'Tungsten' : 'Krypton'}-${iso.mass}`;
   const enriched = `${hub.symbol} enriched in isotope ${iso.mass}`;
   const radioactive = iso.status === 'radioactive'
     ? `${name} is radioactive (half-life ${iso.halfLife}); this is a naturally occurring, very long-lived radionuclide that has persisted since Earth's formation. Apply radiological controls appropriate to the actual quantity, activity and product.`
     : `${name} is stable (no radioactive decay has been observed).`;
-  const powder = form.includes('powder');
-  const chemicalHazard = `${SDS_HAZARDS[hub.symbol]}. ${SUPPLIER_NOTICE}`;
+  const { form, cas, classification, precaution } = sheet;
+  const hazard = hub.symbol === 'W'
+    ? `Older EU classification: ${classification} GHS classification: ${SUPPLIER_NOTICE}`
+    : classification;
   return [
-    { title: 'Identification', text: `${name}, ${enriched}, supplied in the form of ${form}. Product identity, composition, enrichment and particle size are supplier-specific. ${SUPPLIER_NOTICE}` },
-    { title: 'Hazard identification', text: chemicalHazard },
-    { title: 'Composition', text: `${enriched}. Natural abundance is ${iso.abundance ?? 'not established'}% in natural ${hub.symbol}; atomic mass ${iso.atomicMass} u. Enrichment and chemical purity are product-specific and must be stated by the supplier. ${SUPPLIER_NOTICE}` },
-    { title: 'First aid', text: 'If inhaled, move to fresh air and seek medical advice if symptoms occur. For eye or skin contact, rinse cautiously with clean water and remove contaminated clothing. If irritation persists or material is swallowed, obtain medical advice and show the product label.' },
-    { title: 'Fire-fighting', text: `Evacuate and alert emergency responders to the exact material involved. Metal fires may require specialised extinguishing agents. ${SUPPLIER_NOTICE}` },
-    { title: 'Accidental release', text: `Restrict access, avoid unnecessary contact${powder ? ' and avoid generating or breathing dust' : ''}, and prevent material entering drains. Collect using methods compatible with ${form}${powder ? ' without dispersing dust' : ''}. ${SUPPLIER_NOTICE}` },
-    { title: 'Handling and storage', text: `Keep the enriched ${form} in its labelled, closed container in a dry, secure area. ${powder ? 'Avoid dust generation. ' : ''}Use the supplier's specified storage conditions. ${SUPPLIER_NOTICE}` },
-    { title: 'Exposure controls/PPE', text: `Use the supplier's exposure controls for ${form}; ${powder ? 'minimise dust and provide suitable ventilation where particles may become airborne' : 'avoid unnecessary exposure and use suitable ventilation for the task'}. Select eye, skin and respiratory protection from the product SDS and a task-specific assessment. ${SUPPLIER_NOTICE}` },
-    { title: 'Physical and chemical properties', text: `Physical form listed for this summary: ${form}. Appearance, particle size, density, solubility and other measurements depend on the actual product. ${SUPPLIER_NOTICE}` },
-    { title: 'Stability and reactivity', text: `${SUPPLIER_NOTICE} ${radioactive}` },
-    { title: 'Toxicology', text: `${SUPPLIER_NOTICE} Avoid inhalation, ingestion and unnecessary contact; isotope-specific radiological assessment is separate from chemical toxicity.` },
-    { title: 'Ecology', text: `${SUPPLIER_NOTICE} Prevent uncontrolled release to the environment.` },
-    { title: 'Disposal', text: `Dispose of enriched ${form} and its container under applicable local rules and supplier instructions. Radioactive material requires the controls applicable to its measured activity. ${SUPPLIER_NOTICE}` },
-    { title: 'Transport', text: SUPPLIER_NOTICE },
-    { title: 'Regulatory', text: `Check the CAS number for the exact chemical form and the regulations in your jurisdiction. ${SUPPLIER_NOTICE}` },
-    { title: 'Other information', text: `This is an educational summary, not a supplier's safety data sheet. ${radioactive} ${SUPPLIER_NOTICE}` },
+    { title: 'Identification', text: `${name}, supplied as ${form}. CAS ${cas}. Product ID and emergency contact: ${SUPPLIER_NOTICE}` },
+    { title: 'Hazard identification', text: precaution
+      ? `${hazard} Precautionary statements: ${precaution}. Signal word: ${SUPPLIER_NOTICE}`
+      : hazard },
+    { title: 'Composition', text: `${enriched}. Natural abundance is ${iso.abundance ?? 'not established'}% in natural ${hub.symbol}; atomic mass ${iso.atomicMass} u. Product enrichment and purity: ${SUPPLIER_NOTICE}` },
+    { title: 'First aid', text: SUPPLIER_NOTICE },
+    { title: 'Fire-fighting', text: sheet.fire },
+    { title: 'Accidental release', text: sheet.spill },
+    { title: 'Handling and storage', text: sheet.storage },
+    { title: 'Exposure controls/PPE', text: `Exposure limits${hub.symbol === 'W' ? ' (as W)' : ''}: ${sheet.limits}. PPE: ${sheet.ppe}.` },
+    { title: 'Physical and chemical properties', text: `Physical form: ${form}. Appearance, particle size, density and solubility: ${SUPPLIER_NOTICE}` },
+    { title: 'Stability and reactivity', text: `Incompatibilities: ${sheet.incompatibilities.replace(/\.$/, '')}. ${radioactive}` },
+    { title: 'Toxicology', text: SUPPLIER_NOTICE },
+    { title: 'Ecology', text: SUPPLIER_NOTICE },
+    { title: 'Disposal', text: SUPPLIER_NOTICE },
+    { title: 'Transport', text: sheet.transport },
+    { title: 'Regulatory', text: SUPPLIER_NOTICE },
+    { title: 'Other information', text: `Radioactivity is reported separately from the supplier's chemical safety information. ${radioactive}` },
   ];
 };
 
@@ -1062,7 +1139,8 @@ for (const hub of ISOTOPE_HUBS) {
   const review = SDS_REVIEW[hub.symbol];
   if (!review) continue;
   const { masses } = review;
-  const form = SDS_FORM[hub.symbol];
+  const sheet = supplierSheets[hub.symbol];
+  const form = sheet?.form ?? 'compressed krypton gas';
   for (const mass of masses) {
     const iso = hub.natural.find((item) => item.mass === mass);
     if (!iso) throw new Error(`Missing ${hub.symbol}-${mass} isotope data for its SDS page.`);
@@ -1086,7 +1164,8 @@ for (const hub of ISOTOPE_HUBS) {
     masses,
     verified: (mass) => review.byMass?.[mass] ?? review.verified,
     form,
-    hazards: SDS_HAZARDS[hub.symbol],
+    sheet,
+    hazards: sheet?.classification.replace(/\.$/, '') ?? 'Heated cylinders can rupture and leaking gas can displace oxygen',
     lead: '{isotope} accounts for {abundance} of the atoms in natural samples. This summary covers {form} enriched in this isotope. The supplier certificate gives the actual enrichment. {radioactivity} {application}',
     sections: [],
     sectionsFor: (iso) => gasSections
@@ -1094,7 +1173,7 @@ for (const hub of ISOTOPE_HUBS) {
           title,
           text: text.replace(/krypton-84/gi, `Krypton-${iso.mass}`),
         }))
-      : sdsSections(hub, iso, form),
+      : sdsSections(hub, iso, sheet!),
   };
 }
 

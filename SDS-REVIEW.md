@@ -62,7 +62,7 @@ Supplier / product / revision / source / reviewer / date ____________________
 - [ ] 15. National and regional chemical regulations and any applicable radiation requirements
 - [ ] 16. Check the SDS revision and cross-check all emergency, composition, hazard and regulatory details against the published summary and quick facts
 
-## Hafnium metal powder
+## Hafnium oxide (HfO2)
 
 Hf-174, Hf-176, Hf-177, Hf-178, Hf-179, Hf-180
 
@@ -120,7 +120,7 @@ Supplier / product / revision / source / reviewer / date ____________________
 - [ ] 15. National and regional chemical regulations and any applicable radiation requirements
 - [ ] 16. Check the SDS revision and cross-check all emergency, composition, hazard and regulatory details against the published summary and quick facts
 
-## Tungsten metal powder
+## Tungsten oxide (WO3)
 
 W-180, W-182, W-183, W-184, W-186
 
