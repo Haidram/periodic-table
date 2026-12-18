@@ -48,7 +48,9 @@ export const isotopePages = () => ISOTOPE_HUBS.flatMap((hub) => hub.natural.filt
 
 /** Isotope records with an explicitly listed /sds summary (including articles such as W-184). */
 export const sdsPages = () => ISOTOPE_HUBS.flatMap((hub) =>
-  hub.natural.filter((iso) => hasSdsPage(hub, iso)).map((iso) => ({ hub, iso })),
+  hub.natural.filter((iso) => hasSdsPage(hub, iso)).map((iso) => ({
+    hub, iso, verified: hub.sdsPages?.verified?.(iso.mass) ?? false,
+  })),
 );
 export const hasSdsPage = (hub: IsotopeHub, iso: Isotope) =>
   Boolean(hub.sdsPages?.masses?.includes(iso.mass) && (iso.page || articleFor(hub.symbol, iso.mass)));

@@ -1,16 +1,14 @@
 ---
 /**
- * /isotopes/{element}-{mass}/sds: safety data summary, built only for hubs with
- * verified `sdsPages` data (no thin SDS pages). Data: src/data/isotopes.ts.
+ * /isotopes/{element}-{mass}/sds: safety data summary, build every listed summary.
+ * Only verified pages are indexable and included in the sitemap.
  */
 import type { GetStaticPaths } from 'astro';
 import SdsPage from '../../../components/isotopes/SdsPage.astro';
 import { isotopePath, sdsPages } from '../../../lib/isotopes';
 
 export const getStaticPaths = (() =>
-  sdsPages().map(({ hub, iso }) => ({ params: { slug: isotopePath(hub, iso).replace('/isotopes/', '') }, props: { hub, iso } }))) satisfies GetStaticPaths;
-
-const { hub, iso } = Astro.props;
+  sdsPages().map(({ hub, iso, verified }) => ({ params: { slug: isotopePath(hub, iso).replace('/isotopes/', '') }, props: { hub, iso, verified } }))) satisfies GetStaticPaths;
 ---
 
-<SdsPage hub={hub} iso={iso} />
+<SdsPage {...Astro.props} />

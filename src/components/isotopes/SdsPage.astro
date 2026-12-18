@@ -6,7 +6,7 @@
  */
 import IsotopeArticleLayout from './article/IsotopeArticleLayout.astro';
 import ElementHero from './article/ElementHero.astro';
-import IsotopeQuickFacts from './article/IsotopeQuickFacts.astro';
+import { SUPPLIER_NOTICE } from '../../data/isotopes';
 import ElementAtAGlance from './article/ElementAtAGlance.astro';
 import RelatedIsotopes from './article/RelatedIsotopes.astro';
 import RelatedLinks from './article/RelatedLinks.astro';
@@ -19,8 +19,9 @@ import type { Isotope, IsotopeHub } from '../../data/isotopes';
 interface Props {
   hub: IsotopeHub;
   iso: Isotope;
+  verified: boolean;
 }
-const { hub, iso } = Astro.props;
+const { hub, iso, verified } = Astro.props;
 const el = hubElement(hub);
 const elName = el.name.toLowerCase();
 /** Only built for hubs with sdsPages (see sdsPages() in src/lib/isotopes.ts). */
@@ -39,25 +40,33 @@ const elementHref = url(`/elements/${slugOf(el)}`);
 const related = relatedHubs(hub);
 const references = referencesFor(hub);
 const modified = hubModified(hub);
-const subtitle = `Isotope-specific radioactivity and the hazards, first aid, handling, storage and transport considerations for ${name.toLowerCase()} (${symbol}), in the 16 standard sections.`;
+const subtitle = `${symbol} / ${sds.form}`;
 const radioactivity = iso.status === 'radioactive'
   ? `Radioactive; half-life ${iso.halfLife}. This very long-lived radionuclide occurs naturally and has persisted since Earth's formation.`
   : 'Stable; no radioactive decay has been observed.';
-const facts = [
-  { label: 'Radioactivity', value: iso.status === 'radioactive' ? 'Radioactive' : 'Stable', note: iso.status === 'radioactive' ? `half-life ${iso.halfLife}` : 'no decay observed', icon: 'atom' as const },
-  { label: 'Physical form', value: sds.form ?? 'Supplier-specific', note: 'verify product identity and form', icon: 'layers' as const },
-  { label: 'GHS classification', value: hub.symbol === 'Kr' ? 'H280' : 'TODO', note: hub.symbol === 'Kr' ? 'gas under pressure' : 'check supplier SDS', icon: 'alert' as const },
-  { label: 'Transport / CAS', value: hub.symbol === 'Kr' ? 'UN1056 / 7439-90-9' : 'TODO', note: hub.symbol === 'Kr' ? 'verify cylinder documentation' : 'check supplier SDS', icon: 'truck' as const },
+const groups = [
+  { id: 'identity', start: 0, end: 3, title: 'Identity and hazards' },
+  { id: 'emergency', start: 3, end: 6, title: 'Emergency response' },
+  { id: 'handling', start: 6, end: 10, title: 'Handling and physical properties' },
+  { id: 'health', start: 10, end: 13, title: 'Health, environment and disposal' },
+  { id: 'transport', start: 13, end: 16, title: 'Transport and regulations' },
 ];
 
-/** The SDS sections people look for first, as shortcuts in the table of contents. */
+/** Quick links target individual entries. The contents menu follows the article headings. */
 const KEY_SECTIONS = ['Hazard identification', 'First aid', 'Handling and storage', 'Transport'];
 const sectionId = (i: number) => `section-${i + 1}`;
+const shortcuts = sections.flatMap((section, i) =>
+  KEY_SECTIONS.includes(section.title) ? [{ id: sectionId(i), label: section.title }] : [],
+);
 const toc = [
   { id: 'overview', label: 'Overview' },
-  { id: 'sections', label: 'The 16 SDS sections' },
-  ...sections.flatMap((s, i) => (KEY_SECTIONS.includes(s.title) ? [{ id: sectionId(i), label: `${i + 1}. ${s.title}` }] : [])),
+  {
+    id: 'sections',
+    label: 'The 16 SDS sections',
+    children: groups.map(({ id, title }) => ({ id, label: title })),
+  },
   { id: 'more', label: `More about ${name.toLowerCase()}` },
+  { id: 'sources', label: 'Nuclear data sources' },
 ];
 
 const jsonLd = [
@@ -94,6 +103,7 @@ const jsonLd = [
 <IsotopeArticleLayout
   title={h1}
   titleTag={titleTag}
+  noindex={!verified}
   description={description}
   jsonLd={jsonLd}
   crumbs={[
@@ -115,37 +125,47 @@ const jsonLd = [
         .replace('{radioactivity}', radioactivity)
         .replace('{application}', iso.about)} />
     </ElementHero>
-    <IsotopeQuickFacts hub={hub} label={`${name} safety data at a glance`} facts={facts} />
+    <section class="sds-overview" aria-label="Safety at a glance">
+      <div class="sds-hazard">
+        <strong>Primary hazards</strong>
+        <p>{sds.hazards}.</p>
+      </div>
+      <dl>
+        <div><dt>Physical form</dt><dd>{sds.form}</dd></div>
+        <div><dt>Radioactivity</dt><dd>{iso.status === 'radioactive' ? `Primordial radionuclide, half-life ${iso.halfLife}` : 'Stable'}</dd></div>
+        <div><dt>GHS classification</dt><dd>{hub.symbol === 'Kr' ? 'H280 (gas under pressure)' : SUPPLIER_NOTICE}</dd></div>
+        <div><dt>Transport / CAS</dt><dd>{hub.symbol === 'Kr' ? 'UN1056 / 7439-90-9' : SUPPLIER_NOTICE}</dd></div>
+      </dl>
+      <p class="sds-disclaimer">This is a summary, not a supplier's safety data sheet.
+        {!verified && ' Supplier verification is pending.'}
+        {' '}Follow the {sds.supplierUrl ? <a href={sds.supplierUrl}>supplier SDS</a> : 'supplier SDS'} for your exact product.
+      </p>
+    </section>
+    <nav class="sds-shortcuts" aria-label="Quick links to safety sections">
+      {shortcuts.map(({ id, label }) => (
+        <a href={`#${id}`}>{label}</a>
+      ))}
+    </nav>
   </Fragment>
 
-  <div class="iso-note not-prose" role="note">
-    <p class="font-medium text-ink">This is a summary, not a supplier's safety data sheet.</p>
-    <p>{sds.hazards}.</p>
-    <p class="mt-1">
-      It explains the hazards in plain language for students and teachers. If you handle this material, follow the full
-      supplier SDS for the exact product and physical form{sds.supplierUrl ? <>, also available from the <a href={sds.supplierUrl} rel="noopener">supplier</a></> : ''}.
-    </p>
-  </div>
-
   <h2 id="sections">The 16 SDS sections</h2>
-  <div class="iso-table-wrap" tabindex="0" role="region" aria-label={`Safety data summary for ${name} (scrolls sideways)`}>
-    <table class="data-table iso-table iso-sds-table">
-      <caption class="sr-only">Safety data summary for {name} in the 16 standard SDS sections</caption>
-      <thead>
-        <tr><th scope="col" class="w-12">No.</th><th scope="col" class="w-[30%]">Section</th><th scope="col">Summary</th></tr>
-      </thead>
-      <tbody>
-        {
-          sections.map((s, i) => (
-            <tr id={sectionId(i)}>
-              <td class="font-mono tabular-nums text-mute">{i + 1}</td>
-              <th scope="row" class="font-medium">{s.title}</th>
-              <td class="text-pretty"><Spell text={s.text} /></td>
-            </tr>
-          ))
-        }
-      </tbody>
-    </table>
+  <div class="sds-guide not-prose">
+    {groups.map(({ id, start, end, title }) => (
+      <section class="sds-group">
+        <h3 id={id}>{title}</h3>
+        {sections.slice(start, end).map((section, offset) => {
+          const number = start + offset;
+          const text = section.text.replace(SUPPLIER_NOTICE, '').trim();
+          return (
+            <div class="sds-entry" id={sectionId(number)}>
+              <h4><span>{String(number + 1).padStart(2, '0')}</span>{section.title}</h4>
+              {text && <p><Spell text={text} /></p>}
+              {section.text.includes(SUPPLIER_NOTICE) && <p class="sds-supplier">{SUPPLIER_NOTICE}</p>}
+            </div>
+          );
+        })}
+      </section>
+    ))}
   </div>
 
   <h2 id="more">More about <Spell text={name.toLowerCase()} /></h2>
@@ -190,3 +210,80 @@ const jsonLd = [
     />
   </Fragment>
 </IsotopeArticleLayout>
+
+<style>
+  .sds-overview {
+    margin-top: 1.5rem;
+    border: 1px solid var(--iso-card-border);
+    border-radius: 1rem;
+    overflow: hidden;
+    background: var(--iso-card-bg);
+  }
+  .sds-hazard {
+    padding: 1rem 1.25rem;
+    background: var(--iso-radio-bg);
+    color: var(--iso-radio-fg);
+  }
+  .sds-hazard strong, .sds-overview dt {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .sds-hazard p { margin-top: .25rem; font-weight: 550; }
+  .sds-overview dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 1px;
+    background: var(--iso-card-border);
+  }
+  .sds-overview dl div { background: var(--iso-card-bg); padding: 1rem 1.25rem; }
+  .sds-overview dt, .sds-disclaimer { color: var(--color-mute); }
+  .sds-overview dd { margin-top: .3rem; font-size: .925rem; color: var(--color-ink); }
+  .sds-disclaimer {
+    border-top: 1px solid var(--iso-card-border);
+    font-size: .875rem;
+    padding: .875rem 1.25rem;
+    background: var(--iso-surface);
+  }
+  .sds-shortcuts { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+  .sds-shortcuts a {
+    background: var(--iso-accent-soft);
+    color: var(--iso-accent-fg);
+    border-radius: .5rem;
+    padding: .625rem .875rem;
+    font-size: .875rem;
+    font-weight: 550;
+  }
+  .sds-shortcuts a:hover { text-decoration: underline; }
+  .sds-group { margin-block: 1.5rem; }
+  .sds-group h3 {
+    scroll-margin-top: 6rem;
+    background: var(--iso-surface);
+    border-block: 1px solid var(--iso-card-border);
+    padding: .75rem 1rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .sds-entry { padding: 1.125rem .25rem 1.125rem 2.75rem; scroll-margin-top: 6rem; }
+  .sds-entry + .sds-entry { border-top: 1px solid var(--iso-card-border); }
+  .sds-entry h4 { position: relative; color: var(--color-ink); font-size: 1rem; font-weight: 600; }
+  .sds-entry span {
+    position: absolute;
+    left: -2.75rem;
+    width: 2rem;
+    text-align: center;
+    border-radius: .4rem;
+    background: var(--iso-accent-soft);
+    color: var(--iso-accent-fg);
+    font: 500 .8125rem/1.75rem var(--font-geist-mono, monospace);
+  }
+  .sds-entry p { margin-top: .5rem; font-size: .95rem; line-height: 1.65; }
+  .sds-entry .sds-supplier { color: var(--color-mute); font-size: .875rem; }
+  .sds-entry:target { background: var(--iso-surface); }
+  @media print {
+    .sds-entry { break-inside: avoid; }
+    .sds-shortcuts { display: none; }
+  }
+</style>

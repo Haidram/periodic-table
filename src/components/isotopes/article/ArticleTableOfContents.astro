@@ -6,11 +6,12 @@
  * Links are plain anchors, so it works without JavaScript; the script only adds the
  * highlight. Smooth scrolling comes from global.css (off for reduced motion).
  */
-import Spell from '../../Spell.astro';
+import ArticleTocList from './ArticleTocList.astro';
 
 export interface TocItem {
   id: string;
   label: string;
+  children?: { id: string; label: string }[];
 }
 interface Props {
   items: TocItem[];
@@ -23,15 +24,7 @@ const { items, variant } = Astro.props;
   variant === 'sidebar' ? (
     <nav class="iso-toc" aria-labelledby="toc-sidebar-title" data-toc>
       <p id="toc-sidebar-title" class="iso-toc-title">On this page</p>
-      <ol>
-        {items.map((t) => (
-          <li>
-            <a href={`#${t.id}`} data-toc-link={t.id}>
-              <Spell text={t.label} />
-            </a>
-          </li>
-        ))}
-      </ol>
+      <ArticleTocList items={items} />
     </nav>
   ) : (
     <details class="iso-toc-details" data-toc-details>
@@ -42,15 +35,7 @@ const { items, variant } = Astro.props;
         </svg>
       </summary>
       <nav aria-label="On this page" data-toc>
-        <ol>
-          {items.map((t) => (
-            <li>
-              <a href={`#${t.id}`} data-toc-link={t.id}>
-                <Spell text={t.label} />
-              </a>
-            </li>
-          ))}
-        </ol>
+        <ArticleTocList items={items} />
       </nav>
     </details>
   )

@@ -16,6 +16,7 @@ import '../../../styles/isotope-article.css';
 interface Props {
   title: string;
   titleTag?: string;
+  noindex?: boolean;
   description: string;
   jsonLd: Record<string, unknown>[];
   crumbs: Crumb[];
@@ -25,10 +26,10 @@ interface Props {
   /** Social share image (defaults to the site-wide card). */
   image?: { src: string; width: number; height: number; alt: string; type?: string };
 }
-const { title, titleTag, description, jsonLd, crumbs, toc, class: className, image } = Astro.props;
+const { title, titleTag, noindex, description, jsonLd, crumbs, toc, class: className, image } = Astro.props;
 ---
 
-<Layout title={title} titleTag={titleTag} description={description} jsonLd={jsonLd} image={image} ogType="article">
+<Layout noindex={noindex} title={title} titleTag={titleTag} description={description} jsonLd={jsonLd} image={image} ogType="article">
   <div class:list={['iso-article', className]}>
     <div class="iso-article-shell">
       <Breadcrumbs crumbs={crumbs} />

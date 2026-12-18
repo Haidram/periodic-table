@@ -1,0 +1,21 @@
+---
+import Spell from '../../Spell.astro';
+import type { TocItem } from './ArticleTableOfContents.astro';
+
+interface Props {
+  items: TocItem[];
+}
+const { items } = Astro.props;
+---
+<ol class:list={{ 'iso-toc-grouped': items.some((item) => item.children?.length) }}>
+  {items.map((item) => (
+    <li>
+      <a href={`#${item.id}`} data-toc-link={item.id}><Spell text={item.label} /></a>
+      {item.children && item.children.length > 0 && (
+        <ol class="iso-toc-sublist">
+          {item.children.map((child) => <li><a href={`#${child.id}`} data-toc-link={child.id}><Spell text={child.label} /></a></li>)}
+        </ol>
+      )}
+    </li>
+  ))}
+</ol>

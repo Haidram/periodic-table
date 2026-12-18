@@ -14,7 +14,7 @@
  *
  * Safety text is educational and is not a supplier's SDS. Supplier-specific
  * classifications and values that have not been checked against a real product
- * SDS are marked TODO; never infer CAS numbers, GHS codes or UN numbers.
+ * SDS are tracked in SDS-REVIEW.md; never infer CAS numbers, GHS codes or UN numbers.
  */
 
 /** The nuclear data of one natural isotope (shared by hubs and single-isotope pages). */
@@ -92,11 +92,12 @@ export interface IsotopeHub {
   };
   /**
    * 16-section educational summaries for isotope masses explicitly listed here.
-   * Supplier-dependent fields that are not verified are marked TODO in the page.
+   * Supplier-dependent fields that are not verified are tracked in SDS-REVIEW.md.
    */
   sdsPages?: {
     /** Mass numbers with a dedicated SDS summary. */
     masses?: number[];
+    verified?: (mass: number) => boolean;
     /** Physical form used for this element's general summary pages. */
     form?: string;
     hazards?: string;
@@ -991,16 +992,24 @@ export const ISOTOPE_HUBS: IsotopeHub[] = [
  * are generated from these same records.
  *
  * Supplier-specific chemical classifications are not assumed for the solids.
- * Those fields are explicitly marked TODO on each summary until checked against
+ * Review the fields in SDS-REVIEW.md before enabling indexing against
  * a supplier SDS for the exact enriched product and physical form.
  */
-const SDS_MASSES: Record<string, number[]> = {
-  Dy: [156, 158, 160, 161, 162, 163, 164],
-  Sm: [144, 147, 148, 149, 150, 152, 154],
-  Hf: [174, 176, 177, 178, 179, 180],
-  Yb: [168, 170, 171, 172, 173, 174, 176],
-  W: [180, 182, 183, 184, 186],
-  Kr: [78, 80, 82, 83, 84, 86],
+export const SUPPLIER_NOTICE = "See the supplier's safety data sheet for this value.";
+
+// Set verified after reviewing the whole element. Individual masses can override
+// either default via byMass, e.g. byMass: { 164: true }.
+const SDS_REVIEW: Record<string, {
+  masses: number[];
+  verified: boolean;
+  byMass?: Partial<Record<number, boolean>>;
+}> = {
+  Dy: { verified: false, masses: [156, 158, 160, 161, 162, 163, 164] },
+  Sm: { verified: false, masses: [144, 147, 148, 149, 150, 152, 154] },
+  Hf: { verified: false, masses: [174, 176, 177, 178, 179, 180] },
+  Yb: { verified: false, masses: [168, 170, 171, 172, 173, 174, 176] },
+  W: { verified: false, masses: [180, 182, 183, 184, 186] },
+  Kr: { verified: true, masses: [78, 80, 82, 83, 84, 86] },
 };
 
 const SDS_FORM: Record<string, string> = {
@@ -1028,32 +1037,31 @@ const sdsSections = (hub: IsotopeHub, iso: Isotope, form: string): SdsSection[] 
     ? `${name} is radioactive (half-life ${iso.halfLife}); this is a naturally occurring, very long-lived radionuclide that has persisted since Earth's formation. Apply radiological controls appropriate to the actual quantity, activity and product.`
     : `${name} is stable (no radioactive decay has been observed).`;
   const powder = form.includes('powder');
-  const chemicalHazard = `${SDS_HAZARDS[hub.symbol]}. TODO: verify GHS classification, signal word, hazard statements and precautions against the supplier SDS for ${form}.`;
-  const transport = 'TODO: verify the UN number, proper shipping name, transport class and packing group with the supplier.';
-  const cas = 'TODO: verify the CAS number for the exact chemical form with the supplier.';
+  const chemicalHazard = `${SDS_HAZARDS[hub.symbol]}. ${SUPPLIER_NOTICE}`;
   return [
-    { title: 'Identification', text: `${name}, ${enriched}, supplied in the form of ${form}. Exact composition, enrichment, particle size and product identity: verify with the supplier.` },
+    { title: 'Identification', text: `${name}, ${enriched}, supplied in the form of ${form}. Product identity, composition, enrichment and particle size are supplier-specific. ${SUPPLIER_NOTICE}` },
     { title: 'Hazard identification', text: chemicalHazard },
-    { title: 'Composition', text: `${enriched}. Natural abundance is ${iso.abundance ?? 'not established'}% in natural ${hub.symbol}; atomic mass ${iso.atomicMass} u. Enrichment and chemical purity are product-specific and must be stated by the supplier.` },
+    { title: 'Composition', text: `${enriched}. Natural abundance is ${iso.abundance ?? 'not established'}% in natural ${hub.symbol}; atomic mass ${iso.atomicMass} u. Enrichment and chemical purity are product-specific and must be stated by the supplier. ${SUPPLIER_NOTICE}` },
     { title: 'First aid', text: 'If inhaled, move to fresh air and seek medical advice if symptoms occur. For eye or skin contact, rinse cautiously with clean water and remove contaminated clothing. If irritation persists or material is swallowed, obtain medical advice and show the product label.' },
-    { title: 'Fire-fighting', text: `Evacuate and alert emergency responders to the exact material involved. Metal fires may require specialised extinguishing agents. TODO: verify product-specific fire response with supplier.` },
-    { title: 'Accidental release', text: `Restrict access, avoid unnecessary contact${powder ? ' and avoid generating or breathing dust' : ''}, and prevent material entering drains. Collect using methods compatible with ${form}${powder ? ' without dispersing dust' : ''}. TODO: confirm spill procedure and waste classification with supplier.` },
-    { title: 'Handling and storage', text: `Keep the enriched ${form} in its labelled, closed container in a dry, secure area. ${powder ? 'Avoid dust generation. ' : ''}Use the supplier's specified storage conditions. TODO: verify incompatibilities and storage limits on the product SDS.` },
-    { title: 'Exposure controls/PPE', text: `Use the supplier's exposure controls for ${form}; ${powder ? 'minimise dust and provide suitable ventilation where particles may become airborne' : 'avoid unnecessary exposure and use suitable ventilation for the task'}. Select eye, skin and respiratory protection from the product SDS and a task-specific assessment. TODO: confirm occupational limits, if any.` },
-    { title: 'Physical and chemical properties', text: `Physical form listed for this summary: ${form}. Appearance, particle size, density, solubility and other measurements depend on the actual product. TODO: verify the supplier's product-specific values.` },
-    { title: 'Stability and reactivity', text: `TODO: confirm stability, hazardous reactions and incompatible materials for the exact ${form} product from the supplier SDS. ${radioactive}` },
-    { title: 'Toxicology', text: `TODO: verify acute and chronic toxicological information for ${form} against the supplier SDS. Avoid inhalation, ingestion and unnecessary contact; isotope-specific radiological assessment is separate from chemical toxicity.` },
-    { title: 'Ecology', text: `TODO: verify aquatic and environmental hazard data for the exact chemical form with the supplier. Prevent uncontrolled release to the environment.` },
-    { title: 'Disposal', text: `Dispose of enriched ${form} and its container under applicable local rules and supplier instructions. Radioactive material requires the controls applicable to its measured activity. TODO: verify waste classification and disposal route with supplier.` },
-    { title: 'Transport', text: transport },
-    { title: 'Regulatory', text: `${cas} TODO: verify applicable national and regional chemical and, where relevant, radiation regulations for the product and jurisdiction.` },
-    { title: 'Other information', text: `This is an educational summary, not a supplier's safety data sheet. ${radioactive} TODO: compare all product-specific hazard, composition, emergency and regulatory details with the current supplier SDS before handling.` },
+    { title: 'Fire-fighting', text: `Evacuate and alert emergency responders to the exact material involved. Metal fires may require specialised extinguishing agents. ${SUPPLIER_NOTICE}` },
+    { title: 'Accidental release', text: `Restrict access, avoid unnecessary contact${powder ? ' and avoid generating or breathing dust' : ''}, and prevent material entering drains. Collect using methods compatible with ${form}${powder ? ' without dispersing dust' : ''}. ${SUPPLIER_NOTICE}` },
+    { title: 'Handling and storage', text: `Keep the enriched ${form} in its labelled, closed container in a dry, secure area. ${powder ? 'Avoid dust generation. ' : ''}Use the supplier's specified storage conditions. ${SUPPLIER_NOTICE}` },
+    { title: 'Exposure controls/PPE', text: `Use the supplier's exposure controls for ${form}; ${powder ? 'minimise dust and provide suitable ventilation where particles may become airborne' : 'avoid unnecessary exposure and use suitable ventilation for the task'}. Select eye, skin and respiratory protection from the product SDS and a task-specific assessment. ${SUPPLIER_NOTICE}` },
+    { title: 'Physical and chemical properties', text: `Physical form listed for this summary: ${form}. Appearance, particle size, density, solubility and other measurements depend on the actual product. ${SUPPLIER_NOTICE}` },
+    { title: 'Stability and reactivity', text: `${SUPPLIER_NOTICE} ${radioactive}` },
+    { title: 'Toxicology', text: `${SUPPLIER_NOTICE} Avoid inhalation, ingestion and unnecessary contact; isotope-specific radiological assessment is separate from chemical toxicity.` },
+    { title: 'Ecology', text: `${SUPPLIER_NOTICE} Prevent uncontrolled release to the environment.` },
+    { title: 'Disposal', text: `Dispose of enriched ${form} and its container under applicable local rules and supplier instructions. Radioactive material requires the controls applicable to its measured activity. ${SUPPLIER_NOTICE}` },
+    { title: 'Transport', text: SUPPLIER_NOTICE },
+    { title: 'Regulatory', text: `Check the CAS number for the exact chemical form and the regulations in your jurisdiction. ${SUPPLIER_NOTICE}` },
+    { title: 'Other information', text: `This is an educational summary, not a supplier's safety data sheet. ${radioactive} ${SUPPLIER_NOTICE}` },
   ];
 };
 
 for (const hub of ISOTOPE_HUBS) {
-  const masses = SDS_MASSES[hub.symbol];
-  if (!masses) continue;
+  const review = SDS_REVIEW[hub.symbol];
+  if (!review) continue;
+  const { masses } = review;
   const form = SDS_FORM[hub.symbol];
   for (const mass of masses) {
     const iso = hub.natural.find((item) => item.mass === mass);
@@ -1076,6 +1084,7 @@ for (const hub of ISOTOPE_HUBS) {
   const gasSections = hub.symbol === 'Kr' ? hub.sdsPages?.sections : undefined;
   hub.sdsPages = {
     masses,
+    verified: (mass) => review.byMass?.[mass] ?? review.verified,
     form,
     hazards: SDS_HAZARDS[hub.symbol],
     lead: '{isotope} accounts for {abundance} of the atoms in natural samples. This summary covers {form} enriched in this isotope. The supplier certificate gives the actual enrichment. {radioactivity} {application}',

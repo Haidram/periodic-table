@@ -230,10 +230,26 @@
   border-left: 1px solid var(--iso-card-border);
 }
 @media (min-width: 640px) {
-  .iso-toc-details ol {
+  .iso-toc-details nav > ol:not(.iso-toc-grouped) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     border-left: 0;
   }
+}
+
+/* Keep subsections attached to their parent at every width. */
+.iso-toc-grouped > li > a {
+  font-weight: 550;
+}
+.iso-toc-grouped .iso-toc-sublist {
+  margin: 2px 0 6px 18px;
+  border-left: 1px solid var(--color-hairline);
+}
+.iso-toc-sublist a {
+  padding-left: 14px;
+  font-size: 13px;
+}
+.iso-toc-sublist a:not(:hover, [aria-current]) {
+  color: var(--color-mute);
 }
 
 /* ---------- Hero ---------- */

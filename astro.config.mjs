@@ -30,6 +30,10 @@ const lastmodByPath = new Map([
   ['/terms', LEGAL_UPDATED],
 ]);
 
+const unverifiedSds = new Set(
+  sdsPages().filter(({ verified }) => !verified).map(({ hub, iso }) => sdsPath(hub, iso)),
+);
+
 for (const [path, date] of lastmodByPath) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? '')) throw new Error(`Sitemap lastmod for ${path} must be YYYY-MM-DD, got ${date}`);
 }
@@ -70,7 +74,7 @@ export default defineConfig({
       filter(page) {
         const base = (process.env.BASE_PATH ?? '/').replace(/\/$/, '');
         const path = new URL(page).pathname.slice(base.length).replace(/\/$/, '');
-        return !['/contact/thanks', '/404', '/500', '/articles/molar-mass-calculator', '/molar-mass-calculator'].includes(path);
+        return !unverifiedSds.has(path) && !['/contact/thanks', '/404', '/500', '/articles/molar-mass-calculator', '/molar-mass-calculator'].includes(path);
       },
       serialize(item) {
         const path = new URL(item.url).pathname.slice((process.env.BASE_PATH ?? '/').replace(/\/$/, '').length).replace(/\/$/, '') || '/';
