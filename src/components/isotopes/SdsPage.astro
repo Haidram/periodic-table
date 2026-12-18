@@ -13,7 +13,7 @@ import RelatedLinks from './article/RelatedLinks.astro';
 import Spell from '../Spell.astro';
 import { SITE, slugOf, url } from '../../lib/elements';
 import { spell } from '../../lib/units';
-import { absUrl, hubElement, hubModified, hubPath, isotopeName, isotopePath, isotopeSymbol, relatedHubs, sdsPath } from '../../lib/isotopes';
+import { absUrl, hubElement, hubModified, hubPath, isotopeAnchor, isotopeName, isotopePath, isotopeSymbol, referencesFor, relatedHubs, sdsPath } from '../../lib/isotopes';
 import type { Isotope, IsotopeHub } from '../../data/isotopes';
 
 interface Props {
@@ -25,19 +25,30 @@ const el = hubElement(hub);
 const elName = el.name.toLowerCase();
 /** Only built for hubs with sdsPages (see sdsPages() in src/lib/isotopes.ts). */
 const sds = hub.sdsPages!;
+const sections = sds.sectionsFor?.(iso) ?? sds.sections;
 const author = 'Siddiqui Saahab';
 const name = isotopeName(hub, iso);
 const symbol = isotopeSymbol(hub, iso);
 const h1 = `${name} Safety Data Sheet (SDS) Summary`;
 const titleTag = `${name} SDS: Safety Data Summary (16 Sections)`;
-const description = `Safety data for ${name.toLowerCase()} (${symbol}) gas in the 16 standard SDS sections: hazards (H280), first aid, handling, storage and transport.`;
+const description = `${name} (${symbol}) SDS summary for ${sds.form}. ${sds.hazards}. See all 16 safety sections.`;
 const pageUrl = absUrl(sdsPath(hub, iso), Astro.site);
 const isoHref = url(isotopePath(hub, iso));
 const hubHref = url(hubPath(hub));
 const elementHref = url(`/elements/${slugOf(el)}`);
 const related = relatedHubs(hub);
+const references = referencesFor(hub);
 const modified = hubModified(hub);
-const subtitle = `Hazards, first aid, handling, storage and transport for ${name.toLowerCase()} (${symbol}), in the 16 standard SDS sections.`;
+const subtitle = `Isotope-specific radioactivity and the hazards, first aid, handling, storage and transport considerations for ${name.toLowerCase()} (${symbol}), in the 16 standard sections.`;
+const radioactivity = iso.status === 'radioactive'
+  ? `Radioactive; half-life ${iso.halfLife}. This very long-lived radionuclide occurs naturally and has persisted since Earth's formation.`
+  : 'Stable; no radioactive decay has been observed.';
+const facts = [
+  { label: 'Radioactivity', value: iso.status === 'radioactive' ? 'Radioactive' : 'Stable', note: iso.status === 'radioactive' ? `half-life ${iso.halfLife}` : 'no decay observed', icon: 'atom' as const },
+  { label: 'Physical form', value: sds.form ?? 'Supplier-specific', note: 'verify product identity and form', icon: 'layers' as const },
+  { label: 'GHS classification', value: hub.symbol === 'Kr' ? 'H280' : 'TODO', note: hub.symbol === 'Kr' ? 'gas under pressure' : 'check supplier SDS', icon: 'alert' as const },
+  { label: 'Transport / CAS', value: hub.symbol === 'Kr' ? 'UN1056 / 7439-90-9' : 'TODO', note: hub.symbol === 'Kr' ? 'verify cylinder documentation' : 'check supplier SDS', icon: 'truck' as const },
+];
 
 /** The SDS sections people look for first, as shortcuts in the table of contents. */
 const KEY_SECTIONS = ['Hazard identification', 'First aid', 'Handling and storage', 'Transport'];
@@ -45,7 +56,7 @@ const sectionId = (i: number) => `section-${i + 1}`;
 const toc = [
   { id: 'overview', label: 'Overview' },
   { id: 'sections', label: 'The 16 SDS sections' },
-  ...sds.sections.flatMap((s, i) => (KEY_SECTIONS.includes(s.title) ? [{ id: sectionId(i), label: `${i + 1}. ${s.title}` }] : [])),
+  ...sections.flatMap((s, i) => (KEY_SECTIONS.includes(s.title) ? [{ id: sectionId(i), label: `${i + 1}. ${s.title}` }] : [])),
   { id: 'more', label: `More about ${name.toLowerCase()}` },
 ];
 
@@ -63,6 +74,7 @@ const jsonLd = [
     image: absUrl('/og-image.png', Astro.site),
     about: { '@type': 'Thing', name: spell(name, 'us') },
     isPartOf: { '@type': 'WebSite', name: SITE.name, url: SITE.url },
+    citation: references.map((r) => r.href),
     inLanguage: 'en',
   },
   {
@@ -96,16 +108,22 @@ const jsonLd = [
     <ElementHero el={el} published={hub.published} updated={hub.updated} author={author}>
       <Fragment slot="title"><Spell text={h1} /></Fragment>
       <Fragment slot="subtitle"><Spell text={subtitle} /></Fragment>
-      <Spell text={sds.lead.replace('{isotope}', name)} />
+      <Spell text={sds.lead
+        .replace('{isotope}', name)
+        .replace('{form}', sds.form ?? 'the supplier-stated form')
+        .replace('{abundance}', iso.abundance === null ? 'not measured' : `${iso.abundance}%`)
+        .replace('{radioactivity}', radioactivity)
+        .replace('{application}', iso.about)} />
     </ElementHero>
-    {sds.facts && <IsotopeQuickFacts hub={hub} label={`${name} safety data at a glance`} facts={sds.facts} />}
+    <IsotopeQuickFacts hub={hub} label={`${name} safety data at a glance`} facts={facts} />
   </Fragment>
 
   <div class="iso-note not-prose" role="note">
-    <p class="font-medium text-ink">This is a summary, not a supplier’s safety data sheet.</p>
+    <p class="font-medium text-ink">This is a summary, not a supplier's safety data sheet.</p>
+    <p>{sds.hazards}.</p>
     <p class="mt-1">
-      It explains the hazards in plain language for students and teachers. If you handle the gas, follow the full SDS that
-      comes with your cylinder{sds.supplierUrl ? <>, also available from the <a href={sds.supplierUrl} rel="noopener">supplier</a></> : ''}.
+      It explains the hazards in plain language for students and teachers. If you handle this material, follow the full
+      supplier SDS for the exact product and physical form{sds.supplierUrl ? <>, also available from the <a href={sds.supplierUrl} rel="noopener">supplier</a></> : ''}.
     </p>
   </div>
 
@@ -118,7 +136,7 @@ const jsonLd = [
       </thead>
       <tbody>
         {
-          sds.sections.map((s, i) => (
+          sections.map((s, i) => (
             <tr id={sectionId(i)}>
               <td class="font-mono tabular-nums text-mute">{i + 1}</td>
               <th scope="row" class="font-medium">{s.title}</th>
@@ -133,9 +151,16 @@ const jsonLd = [
   <h2 id="more">More about <Spell text={name.toLowerCase()} /></h2>
   <p>
     See the <a href={isoHref}><Spell text={name} /> isotope page</a> for its properties, the
-    {' '}<a href={hubHref}>table of all <Spell text={elName} /> isotopes</a> for all natural isotopes, or the
+    {' '}<a href={`${hubHref}#row-${isotopeAnchor(hub, iso)}`}>row for <Spell text={name} /> in the <Spell text={elName} /> isotope table</a>, the
+    {' '}<a href={hubHref}>full table of <Spell text={elName} /> isotopes</a>, or the
     {' '}<a href={elementHref}><Spell text={el.name} /> element page</a>.
   </p>
+
+  <h2 id="sources">Nuclear data sources</h2>
+  <p>Atomic masses and natural abundances reuse the site's values from IUPAC CIAAW and NIST. Stability and half-life data use evaluated nuclear data.</p>
+  <ul>
+    {references.map((reference) => <li><a href={reference.href} rel="noopener">{reference.publisher}: {reference.title}</a> — {reference.note}.</li>)}
+  </ul>
 
   <Fragment slot="aside">
     <ElementAtAGlance el={el} />
@@ -143,7 +168,7 @@ const jsonLd = [
       <h2 id="sds-iso-title" class="iso-side-title"><Spell text={name} /></h2>
       <p class="iso-side-text">
         Atomic mass {iso.atomicMass} u{iso.abundance !== null && <>, {iso.abundance}% of natural <Spell text={elName} /></>}.
-        {iso.status === 'stable' ? ' Stable: it does not decay.' : ` Radioactive, half-life ${iso.halfLife}.`}
+        {iso.status === 'stable' ? ' Stable: decay has not been observed.' : ` Radioactive, half-life ${iso.halfLife}.`}
       </p>
       <a class="iso-side-link" href={isoHref}><Spell text={name} /> properties and uses <span aria-hidden="true">→</span></a>
     </section>

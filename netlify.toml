@@ -28,27 +28,32 @@
   status = 301
 
 [[redirects]]
-  from = "/learn/first-20-elements"
-  to = "/articles/first-20-elements"
-  status = 301
-
-[[redirects]]
   from = "/element-charges/"
   to = "/articles/element-charges"
   status = 301
 
+# The calculator moved from /articles to /learn (Dec 2026). Send every path
+# variant directly to its canonical apex-domain URL.
 [[redirects]]
-  from = "/learn/first-20-elements/"
-  to = "/articles/first-20-elements"
+  from = "/articles/molar-mass-calculator"
+  to = "https://periodictablefree.com/learn/molar-mass-calculator"
   status = 301
+  force = true
 
-# SEO pack's suggested URL for the molar mass calculator -> the site's /articles pattern.
+[[redirects]]
+  from = "/articles/molar-mass-calculator/"
+  to = "https://periodictablefree.com/learn/molar-mass-calculator"
+  status = 301
+  force = true
+
 [[redirects]]
   from = "/molar-mass-calculator"
-  to = "/articles/molar-mass-calculator"
+  to = "https://periodictablefree.com/learn/molar-mass-calculator"
   status = 301
+  force = true
 
 [[redirects]]
   from = "/molar-mass-calculator/"
-  to = "/articles/molar-mass-calculator"
+  to = "https://periodictablefree.com/learn/molar-mass-calculator"
   status = 301
+  force = true

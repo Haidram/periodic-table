@@ -1,7 +1,7 @@
 /**
  * Isotope hubs: one hub per element at /isotopes/{element}, a page per searched
- * isotope at /isotopes/{element}-{mass} (when `page` is set), and, only for hubs
- * with verified safety data, a safety summary at /isotopes/{element}-{mass}/sds.
+ * isotope at /isotopes/{element}-{mass} (when `page` is set), and SDS summaries
+ * for the explicit isotope-mass allowlist at /isotopes/{element}-{mass}/sds.
  *
  * Add an element by adding an entry to ISOTOPE_HUBS; its hub, sitemap entry,
  * /isotopes card and element-page link are all built from this data.
@@ -12,9 +12,9 @@
  * - Nuclear spin, half-lives and decay modes: IAEA LiveChart of Nuclides (ENSDF),
  *   checked 2026-12-09.
  *
- * Safety text is our own general summary of the hazards. It is not a supplier's
- * SDS: never copy one, and never add CAS numbers, GHS codes or emergency
- * procedures that have not been checked against a real product SDS.
+ * Safety text is educational and is not a supplier's SDS. Supplier-specific
+ * classifications and values that have not been checked against a real product
+ * SDS are marked TODO; never infer CAS numbers, GHS codes or UN numbers.
  */
 
 /** The nuclear data of one natural isotope (shared by hubs and single-isotope pages). */
@@ -91,13 +91,20 @@ export interface IsotopeHub {
     points: { label: string; text: string }[];
   };
   /**
-   * 16-section safety summary pages for the isotopes with a `page`. Only for
-   * hubs whose hazard data has been checked against real product SDSs.
+   * 16-section educational summaries for isotope masses explicitly listed here.
+   * Supplier-dependent fields that are not verified are marked TODO in the page.
    */
   sdsPages?: {
+    /** Mass numbers with a dedicated SDS summary. */
+    masses?: number[];
+    /** Physical form used for this element's general summary pages. */
+    form?: string;
+    hazards?: string;
     /** Opening of each /sds page; {isotope} becomes the isotope's name. */
     lead: string;
     sections: SdsSection[];
+    /** Builds section text from the isotope's existing nuclear data. */
+    sectionsFor?: (iso: Isotope) => SdsSection[];
     /** The supplier's official SDS, when you have a link you may use. */
     supplierUrl?: string;
     /** Four headline facts under the /sds hero, each restating a value from `sections`. */
@@ -109,12 +116,13 @@ export interface IsotopeHub {
 export const ISOTOPE_HUBS: IsotopeHub[] = [
   {
     symbol: 'Kr',
-    titleTag: 'Krypton Isotopes: Kr-78, Kr-84, Kr-86 – Mass, Abundance & SDS',
+    titleTag: 'Krypton Isotopes: Mass, Abundance & SDS',
     description:
       'Krypton isotopes Kr-78, Kr-84 and Kr-86, plus Kr-80, Kr-82 and Kr-83: atomic mass, natural abundance, half-lives, uses and SDS safety data.',
     h1: 'Krypton Isotopes – Natural Abundance, Half-Life, Properties and Uses',
     blurb: 'All six natural krypton isotopes with mass, abundance and neutrons, krypton-81 and krypton-85 dating, and safety information.',
     published: '2026-12-09',
+    updated: '2026-12-19',
     intro:
       'Krypton (Kr, atomic number 36) is a colourless, odourless noble gas found in trace amounts in Earth’s atmosphere. Six krypton isotopes occur in nature. Every krypton atom has 36 protons; the isotopes differ only in their number of neutrons. Krypton-84 is the most common, making up about 57% of natural krypton. Krypton isotopes are used to date ancient groundwater and ice, in precision measurement and in lung imaging.',
     tableNote:
@@ -245,11 +253,11 @@ export const ISOTOPE_HUBS: IsotopeHub[] = [
         { title: 'Composition', text: 'Krypton enriched in krypton-84. The exact enrichment is stated on the supplier’s certificate.' },
         { title: 'First aid', text: 'Inhalation: move the person to fresh air and keep them warm and at rest; give oxygen or start rescue breathing if needed, and get medical help. No skin or eye effects from the gas.' },
         { title: 'Fire-fighting', text: 'Krypton does not burn. Cool cylinders exposed to fire with water spray from a safe distance, as they may burst when heated.' },
-        { title: 'Accidental release', text: 'Leave the area and ventilate it. Stop the leak if it is safe to do so, and check the oxygen level before going back in.' },
+        { title: 'Accidental release', text: 'Evacuate the area. Only trained responders with appropriate protection should enter an oxygen-deficient space.' },
         { title: 'Handling and storage', text: 'Use a suitable pressure regulator. Store cylinders upright, secured, in a cool, well-ventilated place below 50 °C, away from heat.' },
         { title: 'Exposure controls/PPE', text: 'No occupational exposure limit; it is a simple asphyxiant. Use good ventilation or an oxygen monitor, safety glasses, and gloves for handling cylinders.' },
         { title: 'Physical and chemical properties', text: 'Colourless, odourless gas. Boiling point −153.2 °C, density 3.749 g/L at 0 °C and 1 atm (about 2.9 times as dense as air).' },
-        { title: 'Stability and reactivity', text: 'Chemically inert and stable under normal conditions. The only hazard is the pressure in the cylinder.' },
+        { title: 'Stability and reactivity', text: 'Chemically inert and stable under normal conditions. Released gas can displace oxygen.' },
         { title: 'Toxicology', text: 'Not toxic. At high concentrations it causes harm only by lowering the oxygen level.' },
         { title: 'Ecology', text: 'No known effects on the environment. Krypton is a natural part of air.' },
         { title: 'Disposal', text: 'Return cylinders to the supplier. Do not vent large amounts in enclosed spaces.' },
@@ -278,12 +286,13 @@ export const ISOTOPE_HUBS: IsotopeHub[] = [
   },
   {
     symbol: 'Sm',
-    titleTag: 'Samarium Isotopes: Sm-144, Sm-147, Sm-149 – Mass, Abundance & SDS',
+    titleTag: 'Samarium Isotopes: Mass, Abundance & SDS',
     description:
       'Samarium isotopes Sm-144, Sm-147 and Sm-149, plus Sm-148, Sm-150, Sm-152 and Sm-154: atomic mass, natural abundance, half-lives, uses and safety.',
     h1: 'Samarium Isotopes – Natural Abundance, Half-Life, Properties and Uses',
     blurb: 'The seven natural samarium isotopes, from samarium-144 to samarium-154: abundance, half-lives, Sm–Nd dating and samarium-153 in medicine.',
     published: '2026-12-09',
+    updated: '2026-12-19',
     intro:
       'Samarium (Sm, atomic number 62) is a rare-earth metal in the lanthanide series with seven naturally occurring isotopes. Two of them, samarium-147 and samarium-148, are radioactive but decay so slowly that they have survived since Earth formed; the other five have never been seen to decay. Samarium-152 is the most abundant, at 26.74% of natural samarium. Samarium isotopes are important in rock dating, nuclear reactors and nuclear medicine.',
     tableNote:
@@ -423,12 +432,13 @@ export const ISOTOPE_HUBS: IsotopeHub[] = [
   },
   {
     symbol: 'Dy',
-    titleTag: 'Dysprosium Isotopes: Dy-160, Dy-163, Dy-164 – Mass, Abundance & SDS',
+    titleTag: 'Dysprosium Isotopes: Mass, Abundance & SDS',
     description:
       'Dysprosium isotopes Dy-160, Dy-163 and Dy-164, plus Dy-156, Dy-158, Dy-161 and Dy-162: atomic mass, natural abundance, stability, uses and safety.',
     h1: 'Dysprosium Isotopes – Natural Abundance, Stability, Properties and Uses',
     blurb: 'All seven stable dysprosium isotopes with abundance, neutrons and nuclear spin, and why dysprosium matters in quantum physics.',
     published: '2026-12-09',
+    updated: '2026-12-19',
     intro:
       'Dysprosium (Dy, atomic number 66) is a lanthanide rare-earth metal with seven naturally occurring isotopes, from dysprosium-156 to dysprosium-164. None has ever been observed to decay, so all seven are treated as stable. Dysprosium-164 is the most abundant, at 28.260% of natural dysprosium. Dysprosium isotopes are used in quantum-gas physics, neutron absorption and detection, and nuclear research.',
     tableNote:
@@ -557,12 +567,13 @@ export const ISOTOPE_HUBS: IsotopeHub[] = [
   },
   {
     symbol: 'Yb',
-    titleTag: 'Ytterbium Isotopes: Yb-171, Yb-173, Yb-174 – Mass, Abundance & SDS',
+    titleTag: 'Ytterbium Isotopes: Mass, Abundance & SDS',
     description:
       'Ytterbium isotopes Yb-171, Yb-173 and Yb-174, plus Yb-168, Yb-170, Yb-172 and Yb-176: atomic mass, natural abundance, nuclear spin, uses and safety.',
     h1: 'Ytterbium Isotopes – Natural Abundance, Nuclear Spin and Applications',
     blurb: 'Ytterbium-171, ytterbium-173 and the other natural ytterbium isotopes: abundance, nuclear spin, atomic clocks and quantum computing.',
     published: '2026-12-09',
+    updated: '2026-12-19',
     intro:
       'Ytterbium (Yb, atomic number 70) is a lanthanide with seven naturally occurring isotopes, ytterbium-168 to ytterbium-176, none of which has ever been seen to decay. Ytterbium-174 is the most abundant, at 31.896% of natural ytterbium. Ytterbium isotopes are central to optical atomic clocks, quantum computing and quantum simulation, and enriched ytterbium-176 is a starting material for the cancer-therapy isotope lutetium-177.',
     tableNote:
@@ -696,12 +707,13 @@ export const ISOTOPE_HUBS: IsotopeHub[] = [
   },
   {
     symbol: 'Hf',
-    titleTag: 'Hafnium Isotopes: Hf-176, Hf-178, Hf-180 – Mass, Abundance & SDS',
+    titleTag: 'Hafnium Isotopes: Mass, Abundance & SDS',
     description:
       'Hafnium isotopes Hf-176, Hf-178 and Hf-180, plus Hf-174, Hf-177 and Hf-179: atomic mass, natural abundance, half-lives, uses and safety.',
     h1: 'Hafnium Isotopes – Natural Abundance, Half-Life, Properties and Uses',
     blurb: 'The six natural hafnium isotopes, including radioactive hafnium-174: abundance, half-lives, Lu–Hf and Hf–W dating, and safety.',
     published: '2026-12-09',
+    updated: '2026-12-19',
     intro:
       'Hafnium (Hf, atomic number 72) is a transition metal in group 4 and period 6, directly below zirconium. It has six naturally occurring isotopes: five stable ones and hafnium-174, which is radioactive but decays so slowly that it has survived since Earth formed. Hafnium-180 is the most abundant, at 35.12%. Hafnium isotopes are key tools in geochronology and planetary science, and hafnium itself is used in nuclear reactor control rods.',
     tableNote:
@@ -838,12 +850,13 @@ export const ISOTOPE_HUBS: IsotopeHub[] = [
   },
   {
     symbol: 'W',
-    titleTag: 'Tungsten Isotopes: W-182, W-184, W-186 – Mass, Abundance & SDS',
+    titleTag: 'Tungsten Isotopes: Mass, Abundance & SDS',
     description:
       'Tungsten isotopes W-182, W-184 and W-186, plus W-180 and W-183: atomic mass, natural abundance, stability, uses and safety information.',
     h1: 'Tungsten Isotopes – Natural Abundance, Half-Life, Properties and Uses',
     blurb: 'All five natural tungsten isotopes, including tungsten-184 and radioactive tungsten-180: abundance, half-lives, Hf–W dating, W-188 generators and safety.',
     published: '2026-12-10',
+    updated: '2026-12-19',
     intro:
       'Tungsten (W), also known as wolfram, is a transition metal with atomic number 74, in group 6 and period 6 of the periodic table. It has five naturally occurring isotopes: four are observationally stable and one, tungsten-180, is radioactive but extremely long-lived. Tungsten-184 is the most abundant, at 30.64%. Tungsten isotopes are important in planetary science, geological research, nuclear physics and medical isotope production.',
     tableNote:
@@ -971,6 +984,110 @@ export const ISOTOPE_HUBS: IsotopeHub[] = [
     ],
   },
 ];
+
+/**
+ * Search Console SDS routes. The isotope values below remain the site's CIAAW,
+ * NIST and evaluated nuclear-data values; isotope article pages and SDS pages
+ * are generated from these same records.
+ *
+ * Supplier-specific chemical classifications are not assumed for the solids.
+ * Those fields are explicitly marked TODO on each summary until checked against
+ * a supplier SDS for the exact enriched product and physical form.
+ */
+const SDS_MASSES: Record<string, number[]> = {
+  Dy: [156, 158, 160, 161, 162, 163, 164],
+  Sm: [144, 147, 148, 149, 150, 152, 154],
+  Hf: [174, 176, 177, 178, 179, 180],
+  Yb: [168, 170, 171, 172, 173, 174, 176],
+  W: [180, 182, 183, 184, 186],
+  Kr: [78, 80, 82, 83, 84, 86],
+};
+
+const SDS_FORM: Record<string, string> = {
+  Dy: 'dysprosium oxide powder',
+  Sm: 'samarium oxide powder',
+  Hf: 'hafnium metal powder',
+  Yb: 'ytterbium metal',
+  W: 'tungsten metal powder',
+  Kr: 'compressed krypton gas',
+};
+
+const SDS_HAZARDS: Record<string, string> = {
+  Dy: 'Airborne dysprosium oxide dust can expose the eyes and respiratory tract',
+  Sm: 'Avoid breathing samarium oxide dust or getting powder in the eyes',
+  Hf: 'Fine hafnium powder can ignite and poses a metal fire risk',
+  Yb: 'Ytterbium metal may be harmful if swallowed, inhaled as dust or handled without skin protection',
+  W: 'Airborne tungsten powder can form combustible dust clouds',
+  Kr: 'Heated cylinders can rupture and leaking gas can displace oxygen',
+};
+
+const sdsSections = (hub: IsotopeHub, iso: Isotope, form: string): SdsSection[] => {
+  const name = `${hub.symbol === 'Dy' ? 'Dysprosium' : hub.symbol === 'Sm' ? 'Samarium' : hub.symbol === 'Hf' ? 'Hafnium' : hub.symbol === 'Yb' ? 'Ytterbium' : hub.symbol === 'W' ? 'Tungsten' : 'Krypton'}-${iso.mass}`;
+  const enriched = `${hub.symbol} enriched in isotope ${iso.mass}`;
+  const radioactive = iso.status === 'radioactive'
+    ? `${name} is radioactive (half-life ${iso.halfLife}); this is a naturally occurring, very long-lived radionuclide that has persisted since Earth's formation. Apply radiological controls appropriate to the actual quantity, activity and product.`
+    : `${name} is stable (no radioactive decay has been observed).`;
+  const powder = form.includes('powder');
+  const chemicalHazard = `${SDS_HAZARDS[hub.symbol]}. TODO: verify GHS classification, signal word, hazard statements and precautions against the supplier SDS for ${form}.`;
+  const transport = 'TODO: verify the UN number, proper shipping name, transport class and packing group with the supplier.';
+  const cas = 'TODO: verify the CAS number for the exact chemical form with the supplier.';
+  return [
+    { title: 'Identification', text: `${name}, ${enriched}, supplied in the form of ${form}. Exact composition, enrichment, particle size and product identity: verify with the supplier.` },
+    { title: 'Hazard identification', text: chemicalHazard },
+    { title: 'Composition', text: `${enriched}. Natural abundance is ${iso.abundance ?? 'not established'}% in natural ${hub.symbol}; atomic mass ${iso.atomicMass} u. Enrichment and chemical purity are product-specific and must be stated by the supplier.` },
+    { title: 'First aid', text: 'If inhaled, move to fresh air and seek medical advice if symptoms occur. For eye or skin contact, rinse cautiously with clean water and remove contaminated clothing. If irritation persists or material is swallowed, obtain medical advice and show the product label.' },
+    { title: 'Fire-fighting', text: `Evacuate and alert emergency responders to the exact material involved. Metal fires may require specialised extinguishing agents. TODO: verify product-specific fire response with supplier.` },
+    { title: 'Accidental release', text: `Restrict access, avoid unnecessary contact${powder ? ' and avoid generating or breathing dust' : ''}, and prevent material entering drains. Collect using methods compatible with ${form}${powder ? ' without dispersing dust' : ''}. TODO: confirm spill procedure and waste classification with supplier.` },
+    { title: 'Handling and storage', text: `Keep the enriched ${form} in its labelled, closed container in a dry, secure area. ${powder ? 'Avoid dust generation. ' : ''}Use the supplier's specified storage conditions. TODO: verify incompatibilities and storage limits on the product SDS.` },
+    { title: 'Exposure controls/PPE', text: `Use the supplier's exposure controls for ${form}; ${powder ? 'minimise dust and provide suitable ventilation where particles may become airborne' : 'avoid unnecessary exposure and use suitable ventilation for the task'}. Select eye, skin and respiratory protection from the product SDS and a task-specific assessment. TODO: confirm occupational limits, if any.` },
+    { title: 'Physical and chemical properties', text: `Physical form listed for this summary: ${form}. Appearance, particle size, density, solubility and other measurements depend on the actual product. TODO: verify the supplier's product-specific values.` },
+    { title: 'Stability and reactivity', text: `TODO: confirm stability, hazardous reactions and incompatible materials for the exact ${form} product from the supplier SDS. ${radioactive}` },
+    { title: 'Toxicology', text: `TODO: verify acute and chronic toxicological information for ${form} against the supplier SDS. Avoid inhalation, ingestion and unnecessary contact; isotope-specific radiological assessment is separate from chemical toxicity.` },
+    { title: 'Ecology', text: `TODO: verify aquatic and environmental hazard data for the exact chemical form with the supplier. Prevent uncontrolled release to the environment.` },
+    { title: 'Disposal', text: `Dispose of enriched ${form} and its container under applicable local rules and supplier instructions. Radioactive material requires the controls applicable to its measured activity. TODO: verify waste classification and disposal route with supplier.` },
+    { title: 'Transport', text: transport },
+    { title: 'Regulatory', text: `${cas} TODO: verify applicable national and regional chemical and, where relevant, radiation regulations for the product and jurisdiction.` },
+    { title: 'Other information', text: `This is an educational summary, not a supplier's safety data sheet. ${radioactive} TODO: compare all product-specific hazard, composition, emergency and regulatory details with the current supplier SDS before handling.` },
+  ];
+};
+
+for (const hub of ISOTOPE_HUBS) {
+  const masses = SDS_MASSES[hub.symbol];
+  if (!masses) continue;
+  const form = SDS_FORM[hub.symbol];
+  for (const mass of masses) {
+    const iso = hub.natural.find((item) => item.mass === mass);
+    if (!iso) throw new Error(`Missing ${hub.symbol}-${mass} isotope data for its SDS page.`);
+    // W-184 already has a richer standalone article in ISOTOPE_ARTICLES; keep
+    // that as its one canonical isotope URL while still giving it an SDS route.
+    if (!iso.page && !(hub.symbol === 'W' && mass === 184)) {
+      const natural = iso.abundance === null ? 'not detected in natural samples' : `${iso.abundance}% of natural ${hub.symbol}`;
+      const radioactivity = iso.status === 'radioactive'
+        ? `It is radioactive, with a half-life of ${iso.halfLife}; this extremely long-lived primordial radionuclide has survived since Earth formed.`
+        : 'It is treated as stable because radioactive decay has not been observed.';
+      iso.page = {
+        titleTag: `${hub.symbol}-${mass}: Properties, Abundance, Uses & SDS`,
+        description: `${hub.symbol}-${mass} (${mass}${hub.symbol}): atomic mass ${iso.atomicMass} u, ${natural}. ${radioactivity} See isotope-specific uses and safety information.`,
+        intro: `${hub.symbol}-${mass} (${mass}${hub.symbol}) has an atomic mass of ${iso.atomicMass} u and makes up ${natural}. ${radioactivity} ${iso.about} Enriched ${hub.symbol}-${mass} is supplied for isotope-specific research and applications; the available form and enrichment depend on the supplier.`,
+        uses: [iso.about, `Enriched ${hub.symbol}-${mass} is used for isotope-specific research or applications; exact availability, enrichment and product form vary by supplier.`],
+      };
+    }
+  }
+  const gasSections = hub.symbol === 'Kr' ? hub.sdsPages?.sections : undefined;
+  hub.sdsPages = {
+    masses,
+    form,
+    hazards: SDS_HAZARDS[hub.symbol],
+    lead: '{isotope} accounts for {abundance} of the atoms in natural samples. This summary covers {form} enriched in this isotope. The supplier certificate gives the actual enrichment. {radioactivity} {application}',
+    sections: [],
+    sectionsFor: (iso) => gasSections
+      ? gasSections.map(({ title, text }) => ({
+          title,
+          text: text.replace(/krypton-84/gi, `Krypton-${iso.mass}`),
+        }))
+      : sdsSections(hub, iso, form),
+  };
+}
 
 /**
  * Elements whose isotopes people search for (Search Console, Dec 2026) but that have

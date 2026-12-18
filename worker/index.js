@@ -1,7 +1,7 @@
 // Cloudflare Worker for periodictablefree.com.
 //
-// Static pages are served straight from ./dist (see wrangler.jsonc). This script only
-// runs for /api/*:
+// Static pages are served straight from ./dist (see wrangler.jsonc). This script handles legacy
+// calculator redirects and /api/*:
 //   - /api/contact: the Contact page form. It validates the submission and emails it to
 //     CONTACT_TO through Cloudflare Email Routing, then redirects the visitor to
 //     /contact/thanks (the email itself is sent in the background).
@@ -26,6 +26,17 @@ export default {
    */
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
+    if (
+      pathname === '/articles/molar-mass-calculator' ||
+      pathname === '/articles/molar-mass-calculator/' ||
+      pathname === '/molar-mass-calculator' ||
+      pathname === '/molar-mass-calculator/'
+    ) {
+      return new Response(null, {
+        status: 301,
+        headers: { Location: 'https://periodictablefree.com/learn/molar-mass-calculator' },
+      });
+    }
     if (pathname === '/api/contact') return handleContact(request, env, ctx);
     if (pathname === '/api/compound-name') return handleCompoundName(request, env);
     return env.ASSETS.fetch(request);

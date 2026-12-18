@@ -8,7 +8,7 @@
 import Spell from '../../Spell.astro';
 import StabilityBadge from '../StabilityBadge.astro';
 import { url } from '../../../lib/elements';
-import { halfLifeSeconds, hubElement, isotopeAnchor, isotopeName, isotopeSymbol, neutrons, ownPagePath, type IsotopeSet } from '../../../lib/isotopes';
+import { halfLifeSeconds, hasSdsPage, hubElement, hubFor, isotopeAnchor, isotopeName, isotopeSymbol, neutrons, ownPagePath, sdsPath, type IsotopeSet } from '../../../lib/isotopes';
 import type { Isotope, IsotopeHub, NaturalIsotope } from '../../../data/isotopes';
 
 interface Props {
@@ -36,13 +36,15 @@ const cols: { label: string; sort?: 'number' }[] = [
   { label: 'Neutrons' },
   { label: 'Atomic mass (u)' },
   { label: 'Spin' },
+  { label: 'SDS' },
 ];
+const sdsHub = hubFor(hub.symbol);
 ---
 
 <div class="iso-table-wrap" tabindex="0" role="region" aria-label={`Table of natural ${elName} isotopes (scrolls sideways)`}>
   <table class="data-table iso-table" id={tableId} data-sortable>
     <caption class="sr-only">
-      Natural isotopes of {elName}: mass number, stability, natural abundance, half-life, neutrons, atomic mass and nuclear spin. Mass number,
+      Natural isotopes of {elName}: mass number, stability, natural abundance, half-life, neutrons, atomic mass, nuclear spin and SDS links where available. Mass number,
       abundance and half-life headers are buttons that sort the table.
     </caption>
     <thead>
@@ -68,7 +70,7 @@ const cols: { label: string; sort?: 'number' }[] = [
         hub.natural.map((iso) => {
           const hl = iso.status === 'stable' ? Infinity : iso.halfLife ? halfLifeSeconds(iso.halfLife) : null;
           return (
-            <tr aria-current={iso.mass === current ? 'true' : undefined} class={iso.mass === current ? 'iso-row-current' : undefined}>
+            <tr id={`row-${isotopeAnchor(hub, iso)}`} aria-current={iso.mass === current ? 'true' : undefined} class={iso.mass === current ? 'iso-row-current' : undefined}>
               <th scope="row" class="whitespace-nowrap">
                 {href(iso) ? (
                   <a href={href(iso)} class="font-medium">
@@ -109,6 +111,13 @@ const cols: { label: string; sort?: 'number' }[] = [
               <td class="tabular-nums">{neutrons(hub, iso)}</td>
               <td class="tabular-nums">{iso.atomicMass}</td>
               <td class="tabular-nums whitespace-nowrap" translate="no">{iso.spin}</td>
+              <td class="whitespace-nowrap">
+                {sdsHub && hasSdsPage(sdsHub, iso as Isotope) && (
+                  <a href={url(sdsPath(sdsHub, iso as Isotope))} aria-label={`${isotopeName(sdsHub, iso as Isotope)} safety data sheet summary`}>
+                    {sdsHub.symbol}-{iso.mass} SDS
+                  </a>
+                )}
+              </td>
             </tr>
           );
         })

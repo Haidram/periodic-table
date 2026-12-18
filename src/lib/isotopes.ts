@@ -46,9 +46,12 @@ export const hubFor = (symbol: string) => ISOTOPE_HUBS.find((h) => h.symbol === 
 /** Every isotope that has its own page. */
 export const isotopePages = () => ISOTOPE_HUBS.flatMap((hub) => hub.natural.filter((i) => i.page).map((iso) => ({ hub, iso })));
 
-/** Isotope pages that also get a /sds safety summary (only hubs with verified SDS data). */
-export const sdsPages = () => isotopePages().filter(({ hub }) => hub.sdsPages);
-export const hasSdsPage = (hub: IsotopeHub, iso: Isotope) => Boolean(hub.sdsPages && iso.page);
+/** Isotope records with an explicitly listed /sds summary (including articles such as W-184). */
+export const sdsPages = () => ISOTOPE_HUBS.flatMap((hub) =>
+  hub.natural.filter((iso) => hasSdsPage(hub, iso)).map((iso) => ({ hub, iso })),
+);
+export const hasSdsPage = (hub: IsotopeHub, iso: Isotope) =>
+  Boolean(hub.sdsPages?.masses?.includes(iso.mass) && (iso.page || articleFor(hub.symbol, iso.mass)));
 
 /** The other hubs, nearest atomic number first, for "related isotopes" links. */
 export const relatedHubs = (hub: IsotopeHub, count = 4) => relatedHubsByNumber(hubElement(hub).number, count);

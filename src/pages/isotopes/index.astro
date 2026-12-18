@@ -21,6 +21,9 @@ const pageUrl = absUrl('/isotopes', Astro.site);
  * article" links: the hub, or for an element without one its single-isotope pages
  * (ISOTOPE_ARTICLES). PLANNED_HUBS show their natural isotopes without links for now.
  */
+// Keep the index footers short. Each element hub lists its full set of pages and SDS links.
+const featuredLinks = new Set(['/isotopes/krypton-84', '/isotopes/krypton-84/sds', '/isotopes/tungsten-184']);
+
 const cards = [
   ...ISOTOPE_HUBS.map((hub) => ({
     el: hubElement(hub),
@@ -31,7 +34,8 @@ const cards = [
       .flatMap((iso) => [
         { href: ownPagePath(hub, iso)!, label: isotopeName(hub, iso) },
         ...(hasSdsPage(hub, iso) ? [{ href: sdsPath(hub, iso), label: `${isotopeName(hub, iso)} SDS` }] : []),
-      ]),
+      ])
+      .filter(({ href }) => featuredLinks.has(href)),
     articles: [{ href: hubPath(hub), label: `${hubElement(hub).name.toLowerCase()} isotopes` }],
   })),
   ...PLANNED_HUBS.map((p) => ({ el: elements.find((e) => e.symbol === p.symbol)!, hub: null, natural: p.natural, links: [], articles: [] })),

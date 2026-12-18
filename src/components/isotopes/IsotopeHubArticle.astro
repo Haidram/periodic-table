@@ -51,6 +51,7 @@ const withPage = hub.natural.flatMap((iso) => {
   return path ? [{ iso, path }] : [];
 });
 /** The spotlit isotope (shown full width first), then the others as cards. */
+const summaries = hub.natural.filter((iso) => hasSdsPage(hub, iso));
 const spot = hub.natural.find((i) => i.spotlight);
 const cards = [...(spot ? [spot] : []), ...hub.natural.filter((i) => i !== spot)];
 const radioactiveNatural = hub.natural.filter((i) => i.status === 'radioactive');
@@ -152,6 +153,18 @@ const jsonLd = [
       <Fragment slot="subtitle"><Spell text={subtitle} /></Fragment>
       <Spell text={hub.intro} />
     </ElementHero>
+    {summaries.length > 0 && (
+      <nav id="safety-sheets" aria-label={`${el.name} safety data sheets`}>
+        <span>Safety data sheets</span>
+        <div>
+          {summaries.map((iso) => (
+            <a href={url(sdsPath(hub, iso))} aria-label={`${isotopeName(hub, iso)} safety data sheet summary`}>
+              {hub.symbol}-{iso.mass}
+            </a>
+          ))}
+        </div>
+      </nav>
+    )}
     <IsotopeQuickFacts hub={hub} />
   </Fragment>
 
@@ -265,19 +278,14 @@ const jsonLd = [
   <ul>
     {hub.safety.points.map((p) => <li><strong>{p.label}:</strong> <Spell text={p.text} /></li>)}
   </ul>
-  {
-    withPage.filter(({ iso }) => hasSdsPage(hub, iso)).map(({ iso }) => (
-      <p>
-        Read the <a href={url(sdsPath(hub, iso))}>safety data summary for <Spell text={isotopeName(hub, iso)} /></a>, set out in the
-        16 standard SDS sections.
-        {hub.sdsPages?.supplierUrl && (
-          <>
-            {' '}The full safety data sheet is available from the <a href={hub.sdsPages.supplierUrl} rel="noopener">supplier</a>.
-          </>
-        )}
-      </p>
-    ))
-  }
+  {summaries.length > 0 && (
+    <p>
+      Choose an isotope from the <a href="#safety-sheets">safety data sheets</a> above to read its 16-section summary.
+      {hub.sdsPages?.supplierUrl && (
+        <>{' '}The full safety data sheet is available from the <a href={hub.sdsPages.supplierUrl} rel="noopener">supplier</a>.</>
+      )}
+    </p>
+  )}
 
   <ArticleFAQ id={S.faq.id} faqs={hub.faqs}><Spell text={S.faq.h} /></ArticleFAQ>
 
@@ -334,3 +342,35 @@ const jsonLd = [
     />
   </Fragment>
 </IsotopeArticleLayout>
+
+<style>
+  #safety-sheets {
+    margin-top: 1rem;
+    scroll-margin-top: 6rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  #safety-sheets div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-top: 0.5rem;
+  }
+  #safety-sheets a {
+    display: grid;
+    place-items: center;
+    min-height: 2.25rem;
+    padding-inline: 0.75rem;
+    border-radius: 0.5rem;
+    background: var(--iso-accent-soft);
+    color: var(--iso-accent-fg);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+  }
+  #safety-sheets a:is(:hover, :focus-visible) {
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
+</style>

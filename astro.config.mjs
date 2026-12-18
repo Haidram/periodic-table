@@ -67,7 +67,11 @@ export default defineConfig({
   trailingSlash: 'never',
   integrations: [
     sitemap({
-      filter: (page) => !/\/(contact\/thanks|404|500)\/?$/.test(page),
+      filter(page) {
+        const base = (process.env.BASE_PATH ?? '/').replace(/\/$/, '');
+        const path = new URL(page).pathname.slice(base.length).replace(/\/$/, '');
+        return !['/contact/thanks', '/404', '/500', '/articles/molar-mass-calculator', '/molar-mass-calculator'].includes(path);
+      },
       serialize(item) {
         const path = new URL(item.url).pathname.slice((process.env.BASE_PATH ?? '/').replace(/\/$/, '').length).replace(/\/$/, '') || '/';
         const date = lastmodByPath.get(path);
